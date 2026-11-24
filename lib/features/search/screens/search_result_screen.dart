@@ -42,12 +42,16 @@ class _SearchResultScreenState extends State<SearchResultScreen> {
 
     searchProvider.initHistoryList();
     searchProvider.initializeAllSortBy(notify: false);
-    searchProvider.saveSearchAddress(widget.searchString, isUpdate: false);
-    searchProvider.getSearchProduct(
-      offset: 1,
-      query: widget.searchString ?? '',
-      isUpdate: false,
-    );
+    if (widget.searchString == SearchProvider.visualSearchToken) {
+      searchProvider.searchProductsByImage(offset: 1, isUpdate: false);
+    } else {
+      searchProvider.saveSearchAddress(widget.searchString, isUpdate: false);
+      searchProvider.getSearchProduct(
+        offset: 1,
+        query: widget.searchString ?? '',
+        isUpdate: false,
+      );
+    }
 
     super.initState();
   }

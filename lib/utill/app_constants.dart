@@ -40,6 +40,7 @@ class AppConstants {
   static const String searchProductUri = '/api/v1/products/details/';
   static const String relatedProductsUri = '/api/v1/products/related-products/';
   static const String searchUri = '/api/v1/products/search';
+  static const String searchByImageUri = '/api/v1/products/search-by-image';
   static const String messageUri = '/api/v1/customer/message/get';
   static const String notificationUri = '/api/v1/notifications';
   static const String registerUri = '/api/v1/auth/register';

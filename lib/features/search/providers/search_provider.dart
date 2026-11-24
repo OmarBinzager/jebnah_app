@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../common/models/api_response_model.dart';
 import '../../../common/models/product_model.dart';
@@ -340,6 +341,57 @@ class SearchProvider with ChangeNotifier {
       sellers: _selectedSellers, // إضافة
       isUpdate: isUpdate,
     );
+  }
+
+  static const String visualSearchToken = '__visual_search__';
+
+  XFile? _visualSearchImage;
+  XFile? get visualSearchImage => _visualSearchImage;
+
+  void setVisualSearchImage(XFile? image) {
+    _visualSearchImage = image;
+    notifyListeners();
+  }
+
+  Future<void> searchProductsByImage({
+    required int offset,
+    bool isUpdate = true,
+  }) async {
+    if (_visualSearchImage == null) return;
+
+    if (offset == 1) {
+      _searchProductModel?.products = null;
+      if (isUpdate) {
+        notifyListeners();
+      }
+    }
+
+    ApiResponseModel apiResponse = await searchRepo!.searchProductsByImage(
+      image: _visualSearchImage!,
+      offset: offset,
+      priceLow: _lowerValue,
+      priceHigh: _upperValue,
+      sortBy: _selectedFilter,
+    );
+
+    if (apiResponse.response != null &&
+        apiResponse.response!.statusCode == 200) {
+      Map<String, dynamic> responseData = apiResponse.response?.data;
+      if (offset == 1) {
+        _searchProductModel = ProductModel.fromJson(responseData);
+      } else {
+        _searchProductModel?.totalSize = ProductModel.fromJson(responseData).totalSize;
+        _searchProductModel?.offset = ProductModel.fromJson(responseData).offset;
+        _searchProductModel?.products?.addAll(
+          ProductModel.fromJson(responseData).products ?? [],
+        );
+      }
+    } else {
+      _searchProductModel = ProductModel(products: []);
+      ApiCheckerHelper.checkApi(apiResponse);
+    }
+
+    notifyListeners();
   }
 
   void initHistoryList() {

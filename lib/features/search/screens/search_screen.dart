@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import 'package:provider/provider.dart';
 
@@ -105,7 +106,16 @@ class _SearchScreenState extends State<SearchScreen> {
                               },
                             ),
                           ),
-                          const SizedBox(width: Dimensions.paddingSizeSmall),
+                          const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+                          IconButton(
+                            tooltip: 'البحث بالصورة',
+                            icon: Icon(
+                              Icons.camera_alt_outlined,
+                              color: Theme.of(context).primaryColor,
+                            ),
+                            onPressed: () => _pickAndSearchByImage(context, searchProvider),
+                          ),
+                          const SizedBox(width: Dimensions.paddingSizeExtraSmall),
 
                           InkWell(
                             child: Stack(
@@ -303,5 +313,43 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _pickAndSearchByImage(
+    BuildContext context,
+    SearchProvider searchProvider,
+  ) async {
+    final ImageSource? source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt),
+              title: const Text('التقاط صورة بالكاميرا'),
+              onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('اختيار صورة من المعرض'),
+              onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (source == null) return;
+
+    final XFile? picked = await ImagePicker().pickImage(
+      source: source,
+      imageQuality: 80,
+      maxWidth: 1024,
+    );
+
+    if (picked == null) return;
+
+    searchProvider.setVisualSearchImage(picked);
+    RouteHelper.getSearchResultRoute(SearchProvider.visualSearchToken);
   }
 }

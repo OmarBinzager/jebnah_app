@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../common/models/api_response_model.dart';
@@ -93,6 +95,37 @@ class SearchRepo {
 
     try {
       final response = await dioClient!.get(url);
+      return ApiResponseModel.withSuccess(response);
+    } catch (e) {
+      return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
+    }
+  }
+
+  Future<ApiResponseModel> searchProductsByImage({
+    required XFile image,
+    required int offset,
+    String? sortBy,
+    double? priceLow,
+    double? priceHigh,
+  }) async {
+    try {
+      final bytes = await image.readAsBytes();
+      final formData = FormData.fromMap({
+        'image': MultipartFile.fromBytes(
+          bytes,
+          filename: image.name.isNotEmpty ? image.name : 'query.jpg',
+        ),
+        'limit': 10,
+        'offset': offset,
+        if (priceLow != null && priceLow > 0) 'price_low': priceLow,
+        if (priceHigh != null && priceHigh > 0) 'price_high': priceHigh,
+        if (sortBy != null && sortBy.isNotEmpty) 'sort_by': sortBy,
+      });
+
+      final response = await dioClient!.post(
+        AppConstants.searchByImageUri,
+        data: formData,
+      );
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
       return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
