@@ -14,19 +14,24 @@ class CartModel {
   String? _unit;
   int? _stock;
   Product? _product;
+  String? _colorCode;
+  String? _colorName;
 
 
   CartModel(this._id, this._image, this._name, this._price, this._discountedPrice, this._quantity, this._variation, this._discount,
-       this._tax, this._capacity, this._unit, this._stock, this._product);
+       this._tax, this._capacity, this._unit, this._stock, this._product, {String? colorCode, String? colorName}) {
+    _colorCode = colorCode ?? _variation?.colorCode;
+    _colorName = colorName ?? _variation?.colorName;
+  }
 
-  CartModel copyWith() {
+  CartModel copyWith({int? quantity, String? colorCode, String? colorName, String? image}) {
     return CartModel(
       _id,
-      _image,
+      image ?? _image,
       _name,
       _price,
       _discountedPrice,
-      _quantity,
+      quantity ?? _quantity,
       _variation != null ? Variations.fromJson(_variation!.toJson()) : null,
       _discount,
       _tax,
@@ -34,6 +39,8 @@ class CartModel {
       _unit,
       _stock,
       _product != null ? Product.fromJson(_product!.toJson()) : null,
+      colorCode: colorCode ?? _colorCode,
+      colorName: colorName ?? _colorName,
     );
   }
 
@@ -57,6 +64,8 @@ class CartModel {
   double? get tax => _tax;
   int? get stock => _stock;
   Product? get product =>_product;
+  String? get colorCode => _colorCode ?? _variation?.colorCode;
+  String? get colorName => _colorName ?? _variation?.colorName;
 
 
   CartModel.fromJson(Map<String, dynamic> json) {
@@ -72,7 +81,7 @@ class CartModel {
     _quantity = json['quantity'] is int
         ? json['quantity']
         : int.tryParse('${json['quantity']}');
-    _variation = json['variations'] != null ? Variations.fromJson(json['variations']) : null;
+    _variation = json['variations'] != null ? Variations.fromJson(Map<String, dynamic>.from(json['variations'])) : null;
     _discount = json['discount'] is double
         ? json['discount']
         : double.tryParse('${json['discount']}');
@@ -86,7 +95,9 @@ class CartModel {
     _stock = json['stock'] is int
         ? json['stock']
         : int.tryParse('${json['stock']}');
-    _product = json['product'] != null ? Product.fromJson(json['product']) : null;
+    _product = json['product'] != null ? Product.fromJson(Map<String, dynamic>.from(json['product'])) : null;
+    _colorCode = Product.normalizeHexColor((json['color_code'] ?? _variation?.colorCode)?.toString());
+    _colorName = (json['color_name'] ?? _variation?.colorName)?.toString();
   }
 
   Map<String, dynamic> toJson() {
@@ -107,6 +118,12 @@ class CartModel {
     data['stock'] = _stock;
     if (_product != null) {
       data['product'] = _product!.toJson();
+    }
+    if (_colorCode != null) {
+      data['color_code'] = _colorCode;
+    }
+    if (_colorName != null) {
+      data['color_name'] = _colorName;
     }
     return data;
   }

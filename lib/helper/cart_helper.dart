@@ -1,4 +1,5 @@
 import '../common/models/cart_model.dart';
+import '../common/models/place_order_model.dart';
 import '../common/models/product_model.dart';
 import '../helper/price_converter_helper.dart';
 
@@ -6,18 +7,31 @@ class CartHelper {
   static CartModel? getCartModel(
     Product product, {
     List<int>? variationIndexList,
+    String? selectedColorCode,
     int? quantity,
   }) {
     CartModel? cartModel;
     Variations? variation;
 
-    int? stock = 0;
-    List variationList = [];
+    final List<ColorImageModel> colorVariants = product.resolvedColorVariants;
+    String? resolvedColorCode = Product.normalizeHexColor(selectedColorCode);
+    if (resolvedColorCode == null && colorVariants.isNotEmpty) {
+      resolvedColorCode = colorVariants.first.code;
+    }
+    String? resolvedColorName;
+    for (final cv in colorVariants) {
+      if (cv.code == resolvedColorCode) {
+        resolvedColorName = cv.name;
+        break;
+      }
+    }
 
+    final bool hasVariations = product.variations?.isNotEmpty ?? false;
+    int? stock = hasVariations ? 0 : (product.totalStock ?? 0);
     double? price = product.price;
-    stock = product.totalStock;
     double? priceWithDiscount;
 
+    final List<String> variationList = [];
     for (int index = 0; index < (product.choiceOptions?.length ?? 0); index++) {
       final options = product.choiceOptions?[index].options;
       if (options != null && options.isNotEmpty) {
@@ -36,26 +50,22 @@ class CartHelper {
       }
     }
 
-    String variationType = '';
-    bool isFirst = true;
-    for (var variation in variationList) {
-      if (isFirst) {
-        variationType = '$variationType$variation';
-        isFirst = false;
-      } else {
-        variationType = '$variationType-$variation';
-      }
-    }
+    final String variationType = variationList.join('-');
 
-    for (Variations variationValue in product.variations ?? []) {
-      if (variationValue.type == variationType ||
-          variationValue.type?.replaceAll(' ', '') == variationType.replaceAll(' ', '')) {
-        price = (variationValue.price != null && variationValue.price! > 0)
-            ? variationValue.price
+    if (hasVariations) {
+      variation = product.findMatchingVariation(
+        colorCode: resolvedColorCode,
+        variationIndexList: variationIndexList,
+        fallbackType: variationType,
+      );
+
+      if (variation != null) {
+        price = (variation.price != null && variation.price! > 0)
+            ? variation.price
             : product.price;
-        variation = variationValue;
-        stock = variationValue.stock;
-        break;
+        stock = variation.stock ?? 0;
+        resolvedColorCode ??= variation.colorCode;
+        resolvedColorName ??= variation.colorName;
       }
     }
 
@@ -63,10 +73,11 @@ class CartHelper {
       price = product.price ?? 0.0;
     }
 
-    if (stock == null || stock <= 0) {
-      if (product.totalStock != null && product.totalStock! > 0) {
-        stock = product.totalStock;
-      }
+    String cartImage = '';
+    if (variation?.image != null && variation!.image!.trim().isNotEmpty) {
+      cartImage = variation.image!.trim();
+    } else {
+      cartImage = product.getPrimaryImageForColor(resolvedColorCode);
     }
 
     priceWithDiscount = PriceConverterHelper.convertProductDiscount(
@@ -76,28 +87,57 @@ class CartHelper {
       categoryDiscount: product.categoryDiscount,
     ).discount;
 
+    final double safeDiscounted = priceWithDiscount ?? price;
+    final double taxAmount = safeDiscounted -
+        (PriceConverterHelper.convertWithDiscount(
+              safeDiscounted,
+              product.tax,
+              product.taxType,
+            ) ??
+            safeDiscounted);
+
     cartModel = CartModel(
       product.id,
-      (product.image?.isNotEmpty ?? false) ? product.image![0] : '',
+      cartImage,
       product.name,
       price,
-      priceWithDiscount,
+      safeDiscounted,
       quantity,
       variation,
-      (price - (priceWithDiscount ?? 0)),
-      ((priceWithDiscount ?? 0) -
-          PriceConverterHelper.convertWithDiscount(
-            priceWithDiscount,
-            product.tax,
-            product.taxType,
-          )!),
+      (price - safeDiscounted),
+      taxAmount,
       product.capacity,
       product.unit,
       stock,
       product,
+      colorCode: resolvedColorCode,
+      colorName: resolvedColorName,
     );
 
     return cartModel;
+  }
+
+  static Cart toPlaceOrderCart(CartModel item) {
+    final String variantStr = item.variation?.type?.trim() ?? '';
+    final bool hasVariant = variantStr.isNotEmpty;
+    final bool hasColor = (item.colorCode?.trim().isNotEmpty ?? false);
+    return Cart(
+      productId: item.id,
+      price: item.price,
+      discountAmount: item.discountedPrice,
+      quantity: item.quantity,
+      taxAmount: item.tax,
+      variant: variantStr,
+      variation: (hasVariant || hasColor)
+          ? [
+              Variation(
+                type: hasVariant ? variantStr : null,
+                colorCode: item.colorCode,
+                colorName: item.colorName,
+              ),
+            ]
+          : [],
+    );
   }
 
   static double weightCalculation(List<CartModel> cartList) {

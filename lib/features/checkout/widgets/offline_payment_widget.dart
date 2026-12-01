@@ -15,6 +15,7 @@ import '../../../features/coupon/providers/coupon_provider.dart';
 import '../../../features/order/domain/models/offline_payment_model.dart';
 import '../../../features/order/domain/models/order_model.dart';
 import '../../../features/profile/providers/profile_provider.dart';
+import '../../../helper/cart_helper.dart';
 import '../../../helper/checkout_helper.dart';
 import '../../../helper/custom_snackbar_helper.dart';
 import '../../../helper/price_converter_helper.dart';
@@ -698,19 +699,7 @@ class _OfflinePaymentWidgetState extends State<OfflinePaymentWidget> {
     List<Cart> carts = [];
 
     for (int index = 0; index < cartList.length; index++) {
-      Cart cart = Cart(
-        productId: cartList[index].id,
-        price: cartList[index].price,
-        discountAmount: cartList[index].discountedPrice,
-        quantity: cartList[index].quantity,
-        taxAmount: cartList[index].tax,
-        variant: cartList[index].variation?.type ?? '',
-        variation: (cartList[index].variation?.type != null &&
-                cartList[index].variation!.type!.trim().isNotEmpty)
-            ? [Variation(type: cartList[index].variation?.type)]
-            : [],
-      );
-      carts.add(cart);
+      carts.add(CartHelper.toPlaceOrderCart(cartList[index]));
     }
 
     String? senderName;

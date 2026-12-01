@@ -167,22 +167,35 @@ class OrderHelper {
   }) {
     CartModel? cartModel;
 
-    if (product == null && product?.id != null && orderDetailsModel != null) {
+    if (product == null && orderDetailsModel != null) {
+      final rawImgs = orderDetailsModel.productDetails?.image ?? [];
+      final parsedImgs = rawImgs
+          .map((e) => e?.toString() ?? '')
+          .where((e) => e.isNotEmpty && e != 'null')
+          .toList();
+      final fallbackVarType =
+          (orderDetailsModel.variant != null &&
+                  orderDetailsModel.variant!.isNotEmpty &&
+                  orderDetailsModel.variant != 'null')
+              ? orderDetailsModel.variant
+              : getVariationValue(orderDetailsModel.formattedVariation);
       product = Product(
         id: orderDetailsModel.productId,
-        price: orderDetailsModel.productDetails?.price,
+        price: orderDetailsModel.productDetails?.price ?? orderDetailsModel.price,
         name: orderDetailsModel.productDetails?.name,
         capacity: orderDetailsModel.productDetails?.capacity,
-        image: orderDetailsModel.productDetails!.image!.isNotEmpty
-            ? orderDetailsModel.productDetails!.image![0]
-            : '',
+        image: parsedImgs,
         taxType: orderDetailsModel.productDetails?.taxType,
         tax: orderDetailsModel.productDetails?.tax,
+        colors: orderDetailsModel.productDetails?.colors,
+        colorImages: orderDetailsModel.productDetails?.colorImages,
         variations: [
           Variations(
-            type: getVariationValue(orderDetailsModel.formattedVariation),
-            price: orderDetailsModel.productDetails?.price,
+            type: fallbackVarType,
+            price: orderDetailsModel.price ?? orderDetailsModel.productDetails?.price,
             stock: 0,
+            colorCode: orderDetailsModel.colorCode,
+            image: orderDetailsModel.variantImage,
           ),
         ],
         discount: orderDetailsModel.productDetails?.discount,
@@ -196,45 +209,72 @@ class OrderHelper {
 
     if (product != null) {
       double? price = product.price;
-      int? stock = product.totalStock;
+      int? stock = (product.variations?.isNotEmpty ?? false) ? 0 : product.totalStock;
       Variations? selectedVariation;
 
-      for (Variations variation in product.variations!) {
-        if (selectVariationType != null &&
-            variation.type == selectVariationType) {
-          price = variation.price;
+      final String? lookupVariant = (selectVariationType != null &&
+              selectVariationType.isNotEmpty)
+          ? selectVariationType
+          : (orderDetailsModel?.variant != null &&
+                  orderDetailsModel!.variant!.isNotEmpty &&
+                  orderDetailsModel.variant != 'null')
+              ? orderDetailsModel.variant
+              : null;
+
+      for (Variations variation in (product.variations ?? [])) {
+        if (lookupVariant != null &&
+            Product.normalizeVariantKey(variation.type) ==
+                Product.normalizeVariantKey(lookupVariant)) {
+          price = variation.price ?? product.price;
           selectedVariation = variation;
-          stock = variation.stock;
+          stock = variation.stock ?? 0;
           break;
         }
       }
-      final double? discountedPrice =
+      final double basePrice = price ?? product.price ?? 0.0;
+      final double discountedPrice =
           PriceConverterHelper.convertProductDiscount(
-            price: product.price,
+            price: basePrice,
             discount: product.discount,
             discountType: product.discountType,
             categoryDiscount: product.categoryDiscount,
-          ).discount;
+          ).discount ??
+          basePrice;
+
+      final String? resolvedColorCode =
+          selectedVariation?.colorCode ?? orderDetailsModel?.colorCode;
+      String cartImage = orderDetailsModel?.resolvedImage ?? '';
+      if (cartImage.isEmpty) {
+        if (selectedVariation?.image != null &&
+            selectedVariation!.image!.isNotEmpty) {
+          cartImage = selectedVariation.image!;
+        } else {
+          cartImage = product.getPrimaryImageForColor(resolvedColorCode);
+        }
+      }
 
       cartModel = CartModel(
         product.id,
-        product.image!.isNotEmpty ? product.image![0] : '',
+        cartImage,
         product.name,
-        price,
+        basePrice,
         discountedPrice,
         1,
         selectedVariation,
-        (price! - discountedPrice!),
+        (basePrice - discountedPrice),
         (discountedPrice -
-            PriceConverterHelper.convertWithDiscount(
-              discountedPrice,
-              product.tax,
-              product.taxType,
-            )!),
+            (PriceConverterHelper.convertWithDiscount(
+                  discountedPrice,
+                  product.tax,
+                  product.taxType,
+                ) ??
+                discountedPrice)),
         product.capacity,
         product.unit,
         stock,
         product,
+        colorCode: resolvedColorCode,
+        colorName: selectedVariation?.colorName,
       );
     }
 
@@ -255,7 +295,7 @@ class OrderHelper {
 
     for (int i = 0; i < cartList.length; i++) {
       if (cartProvider.isExistInCart(cartList[i]) == null &&
-          (cartList[i].stock != null && cartList[i].stock! > 1)) {
+          (cartList[i].stock != null && cartList[i].stock! >= 1)) {
         availableCartList.add(cartList[i]);
       }
     }

@@ -55,8 +55,10 @@ class QuantityButtonWidget extends StatelessWidget {
               if (maxOrderQuantity == null ||
                   cartProvider.updatedCartList[cartIndex!].quantity! <
                       maxOrderQuantity!) {
+                final int effectiveStock =
+                    stock ?? cartProvider.updatedCartList[cartIndex!].stock ?? 0;
                 if (cartProvider.updatedCartList[cartIndex!].quantity! <
-                    cartProvider.updatedCartList[cartIndex!].stock!) {
+                    effectiveStock) {
                   cartProvider.initialUpdateCartQuantity(
                     true,
                     cartIndex,

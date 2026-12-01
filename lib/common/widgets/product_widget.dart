@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../common/models/cart_model.dart';
 import '../../../../common/models/product_model.dart';
+import '../../../../features/product/widgets/variation_widget.dart';
 import '../../../../helper/price_converter_helper.dart';
 import '../../../../utill/product_type.dart';
 import '../../../../helper/route_helper.dart';
@@ -20,7 +21,7 @@ import 'package:provider/provider.dart';
 
 import 'wish_button_widget.dart';
 
-class ProductWidget extends StatelessWidget {
+class ProductWidget extends StatefulWidget {
   final Product product;
   final String productType;
   final bool isGrid;
@@ -33,8 +34,147 @@ class ProductWidget extends StatelessWidget {
     this.isCenter = false,
   });
 
+  static String getBrandOrSellerImageUrl(BuildContext context, Product product) {
+    final brandImage = product.brand?.image;
+    if (brandImage != null && brandImage.trim().isNotEmpty) {
+      if (brandImage.startsWith('http://') || brandImage.startsWith('https://')) {
+        return brandImage;
+      }
+      final baseUrl = Provider.of<SplashProvider>(context, listen: false).baseUrls?.brandImageUrl;
+      return (baseUrl != null && baseUrl.isNotEmpty) ? '$baseUrl/$brandImage' : brandImage;
+    }
+
+    final sellerImage = (product.seller?.image != null && product.seller!.image!.trim().isNotEmpty)
+        ? product.seller!.image
+        : product.seller?.logo;
+    if (sellerImage != null && sellerImage.trim().isNotEmpty) {
+      if (sellerImage.startsWith('http://') || sellerImage.startsWith('https://')) {
+        return sellerImage;
+      }
+      final baseUrl = Provider.of<SplashProvider>(context, listen: false).baseUrls?.sellerImageUrl;
+      return (baseUrl != null && baseUrl.isNotEmpty) ? '$baseUrl/$sellerImage' : sellerImage;
+    }
+
+    return '';
+  }
+
+  static Widget buildCompactColorSwatches(
+    BuildContext context, {
+    required Product product,
+    required String? selectedColorCode,
+    required ValueChanged<String?> onSelectColor,
+  }) {
+    final List<ColorImageModel> variants = product.resolvedColorVariants;
+    if (variants.isEmpty) return const SizedBox.shrink();
+
+    const int maxShown = 4;
+    final List<ColorImageModel> visible = variants.take(maxShown).toList();
+    final int remaining = variants.length - visible.length;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ...visible.map((cv) {
+            final bool isSelected =
+                Product.normalizeHexColor(cv.code) ==
+                Product.normalizeHexColor(selectedColorCode);
+            final bool inStock = product.isColorInStock(cv.code);
+            final Color fill =
+                VariationWidget.parseHexColor(cv.code) ?? Theme.of(context).primaryColor;
+
+            return Padding(
+              padding: const EdgeInsetsDirectional.only(end: 5),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onSelectColor(cv.code),
+                child: Tooltip(
+                  message: cv.name ?? cv.code ?? '',
+                  child: Container(
+                    width: 17,
+                    height: 17,
+                    padding: const EdgeInsets.all(1.5),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: isSelected
+                            ? Theme.of(context).primaryColor
+                            : Theme.of(context).dividerColor,
+                        width: isSelected ? 1.6 : 0.8,
+                      ),
+                    ),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: inStock ? fill : fill.withValues(alpha: 0.4),
+                        border: Border.all(
+                          color: Colors.black.withValues(alpha: 0.12),
+                          width: 0.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+          if (remaining > 0)
+            Text(
+              '+$remaining',
+              style: poppinsRegular.copyWith(
+                fontSize: 10,
+                color: Theme.of(context).hintColor,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  State<ProductWidget> createState() => _ProductWidgetState();
+}
+
+class _ProductWidgetState extends State<ProductWidget> {
+  String? _selectedColorCode;
+
+  @override
+  void initState() {
+    super.initState();
+    _initSelectedColor();
+  }
+
+  @override
+  void didUpdateWidget(covariant ProductWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.product.id != widget.product.id) {
+      _initSelectedColor();
+    }
+  }
+
+  void _initSelectedColor() {
+    final variants = widget.product.resolvedColorVariants;
+    String? initial;
+    for (final cv in variants) {
+      if (widget.product.isColorInStock(cv.code)) {
+        initial = cv.code;
+        break;
+      }
+    }
+    if (initial == null && variants.isNotEmpty) {
+      initial = variants.first.code;
+    }
+    _selectedColorCode = initial;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final Product product = widget.product;
+    final String productType = widget.productType;
+    final bool isGrid = widget.isGrid;
+    final bool isCenter = widget.isCenter;
+
     double? startingPrice;
     if (product.variations?.isNotEmpty ?? false) {
       List<double> priceList = [];
@@ -61,7 +201,9 @@ class ProductWidget extends StatelessWidget {
       categoryDiscount: product.categoryDiscount,
     );
     final double? priceWithDiscount = discountValue.discount;
-    final String brandOrSellerImageUrl = getBrandOrSellerImageUrl(context, product);
+    final String brandOrSellerImageUrl = ProductWidget.getBrandOrSellerImageUrl(context, product);
+    final String displayImage = product.getPrimaryImageForColor(_selectedColorCode);
+
     return Consumer<CartProvider>(
       builder: (context, cartProvider, child) {
         double price = 0;
@@ -76,12 +218,7 @@ class ProductWidget extends StatelessWidget {
             if (price <= 0) {
               price = basePrice;
             }
-            stock = product.variations![index].stock;
-            if (stock == null || stock <= 0) {
-              if (product.totalStock != null && product.totalStock! > 0) {
-                stock = product.totalStock;
-              }
-            }
+            stock = product.variations![index].stock ?? 0;
             final double? variationDiscounted = PriceConverterHelper.convertProductDiscount(
               price: price,
               discount: product.discount,
@@ -90,7 +227,7 @@ class ProductWidget extends StatelessWidget {
             ).discount;
             cartModel = CartModel(
               product.id,
-              (product.image?.isNotEmpty ?? false) ? product.image![0] : '',
+              displayImage,
               product.name,
               price,
               variationDiscounted,
@@ -98,15 +235,17 @@ class ProductWidget extends StatelessWidget {
               product.variations![index],
               (price - (variationDiscounted ?? 0)),
               ((variationDiscounted ?? 0) -
-                  PriceConverterHelper.convertWithDiscount(
+                  (PriceConverterHelper.convertWithDiscount(
                     variationDiscounted,
                     product.tax,
                     product.taxType,
-                  )!),
+                  ) ?? (variationDiscounted ?? 0))),
               product.capacity,
               product.unit,
               stock,
               product,
+              colorCode: _selectedColorCode ?? product.variations![index].colorCode,
+              colorName: product.variations![index].colorName,
             );
             isExistInCart = cartProvider.isExistInCart(cartModel) != null;
             cardIndex = cartProvider.isExistInCart(cartModel);
@@ -115,12 +254,13 @@ class ProductWidget extends StatelessWidget {
               break;
             }
           }
+          stock = product.variations!.fold<int>(0, (sum, v) => sum + (v.stock ?? 0));
         } else {
           price = basePrice;
-          stock = product.totalStock;
+          stock = product.totalStock ?? 0;
           cartModel = CartModel(
             product.id,
-            (product.image?.isNotEmpty ?? false) ? product.image![0] : '',
+            displayImage,
             product.name,
             price,
             priceWithDiscount,
@@ -128,15 +268,16 @@ class ProductWidget extends StatelessWidget {
             null,
             (price - (priceWithDiscount ?? 0)),
             ((priceWithDiscount ?? 0) -
-                PriceConverterHelper.convertWithDiscount(
+                (PriceConverterHelper.convertWithDiscount(
                   priceWithDiscount,
                   product.tax,
                   product.taxType,
-                )!),
+                ) ?? (priceWithDiscount ?? 0))),
             product.capacity,
             product.unit,
             stock,
             product,
+            colorCode: _selectedColorCode,
           );
 
           isExistInCart = cartProvider.isExistInCart(cartModel) != null;
@@ -161,6 +302,13 @@ class ProductWidget extends StatelessWidget {
                   productType: productType,
                   cartModel: cartModel,
                   stock: stock,
+                  displayImage: displayImage,
+                  selectedColorCode: _selectedColorCode,
+                  onSelectColor: (code) {
+                    setState(() {
+                      _selectedColorCode = code;
+                    });
+                  },
                 ),
               )
             : Padding(
@@ -172,6 +320,7 @@ class ProductWidget extends StatelessWidget {
                   onTap: () => RouteHelper.getProductDetailsRoute(
                     productId: product.id,
                     formSearch: productType == ProductType.searchItem,
+                    initialColorCode: _selectedColorCode,
                   ),
                   child: OnHoverWidget(
                     isItem: true,
@@ -202,7 +351,7 @@ class ProductWidget extends StatelessWidget {
                                 ),
                                 child: CustomImageWidget(
                                   image:
-                                      '${Provider.of<SplashProvider>(context, listen: false).baseUrls!.productImageUrl}/${(product.image?.isNotEmpty ?? false) ? product.image![0] : ''}',
+                                      '${Provider.of<SplashProvider>(context, listen: false).baseUrls!.productImageUrl}/$displayImage',
                                   height: 180,
                                   width: double.infinity,
                                   fit: BoxFit.contain,
@@ -327,7 +476,18 @@ class ProductWidget extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                 ),
 
-                                const SizedBox(height: 8),
+                                const SizedBox(height: 6),
+
+                                ProductWidget.buildCompactColorSwatches(
+                                  context,
+                                  product: product,
+                                  selectedColorCode: _selectedColorCode,
+                                  onSelectColor: (code) {
+                                    setState(() {
+                                      _selectedColorCode = code;
+                                    });
+                                  },
+                                ),
 
                                 // Price Section - Made clearer
                                 Row(
@@ -395,32 +555,6 @@ class ProductWidget extends StatelessWidget {
               );
       },
     );
-  }
-
-  static String getBrandOrSellerImageUrl(BuildContext context, Product product) {
-    // 1. Check brand image
-    final brandImage = product.brand?.image;
-    if (brandImage != null && brandImage.trim().isNotEmpty) {
-      if (brandImage.startsWith('http://') || brandImage.startsWith('https://')) {
-        return brandImage;
-      }
-      final baseUrl = Provider.of<SplashProvider>(context, listen: false).baseUrls?.brandImageUrl;
-      return (baseUrl != null && baseUrl.isNotEmpty) ? '$baseUrl/$brandImage' : brandImage;
-    }
-
-    // 2. Check seller image / logo
-    final sellerImage = (product.seller?.image != null && product.seller!.image!.trim().isNotEmpty)
-        ? product.seller!.image
-        : product.seller?.logo;
-    if (sellerImage != null && sellerImage.trim().isNotEmpty) {
-      if (sellerImage.startsWith('http://') || sellerImage.startsWith('https://')) {
-        return sellerImage;
-      }
-      final baseUrl = Provider.of<SplashProvider>(context, listen: false).baseUrls?.sellerImageUrl;
-      return (baseUrl != null && baseUrl.isNotEmpty) ? '$baseUrl/$sellerImage' : sellerImage;
-    }
-
-    return '';
   }
 
   String _getDiscountPercentage(Product product, dynamic discountValue, double basePrice) {
@@ -576,6 +710,7 @@ class ProductWidget extends StatelessWidget {
             RouteHelper.getProductDetailsRoute(
               productId: product.id,
               formSearch: productType == ProductType.searchItem,
+              initialColorCode: _selectedColorCode,
             );
           }
         },
@@ -616,6 +751,9 @@ class _ProductGridWidget extends StatelessWidget {
   final Product product;
   final String productType;
   final bool isCenter;
+  final String displayImage;
+  final String? selectedColorCode;
+  final ValueChanged<String?> onSelectColor;
 
   const _ProductGridWidget({
     required this.isExistInCart,
@@ -628,6 +766,9 @@ class _ProductGridWidget extends StatelessWidget {
     required this.productType,
     required this.isCenter,
     required this.discountType,
+    required this.displayImage,
+    required this.selectedColorCode,
+    required this.onSelectColor,
   });
 
   @override
@@ -640,7 +781,7 @@ class _ProductGridWidget extends StatelessWidget {
 
     return SizedBox(
       width: ResponsiveHelper.isDesktop(context) ? 220 : 185,
-      height: ResponsiveHelper.isDesktop(context) ? 310 : 275,
+      height: ResponsiveHelper.isDesktop(context) ? 326 : 292,
       child: InkWell(
         hoverColor: Colors.transparent,
         borderRadius: BorderRadius.circular(12),
@@ -648,6 +789,7 @@ class _ProductGridWidget extends StatelessWidget {
           RouteHelper.getProductDetailsRoute(
             productId: product.id,
             formSearch: productType == ProductType.searchItem,
+            initialColorCode: selectedColorCode,
           );
         },
         child: Container(
@@ -682,7 +824,7 @@ class _ProductGridWidget extends StatelessWidget {
                           width: double.infinity,
                           height: double.infinity,
                           image:
-                              '${Provider.of<SplashProvider>(context, listen: false).baseUrls!.productImageUrl}/${(product.image?.isNotEmpty ?? false) ? product.image![0] : ''}',
+                              '${Provider.of<SplashProvider>(context, listen: false).baseUrls!.productImageUrl}/$displayImage',
                         ),
                       ),
                     ),
@@ -808,7 +950,14 @@ class _ProductGridWidget extends StatelessWidget {
                       ),
                     ),
 
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 3),
+
+                    ProductWidget.buildCompactColorSwatches(
+                      context,
+                      product: product,
+                      selectedColorCode: selectedColorCode,
+                      onSelectColor: onSelectColor,
+                    ),
 
                     // Price Section - Made clearer
                     Row(
@@ -1031,6 +1180,7 @@ class _ProductGridWidget extends StatelessWidget {
             RouteHelper.getProductDetailsRoute(
               productId: product.id,
               formSearch: productType == ProductType.searchItem,
+              initialColorCode: selectedColorCode,
             );
           }
         },

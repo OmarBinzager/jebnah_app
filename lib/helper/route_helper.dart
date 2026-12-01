@@ -319,11 +319,15 @@ class RouteHelper {
   static String getProductDetailsRoute({
     required int? productId,
     bool formSearch = false,
+    String? initialColorCode,
     RouteAction? action,
   }) {
     String fromSearch = jsonEncode(formSearch);
+    final String colorParam = (initialColorCode != null && initialColorCode.trim().isNotEmpty)
+        ? '&color=${Uri.encodeComponent(initialColorCode.trim())}'
+        : '';
     return _navigateRoute(
-      '$productDetails?product_id=$productId&search=$fromSearch',
+      '$productDetails?product_id=$productId&search=$fromSearch$colorParam',
       route: action,
     );
   }
@@ -822,6 +826,7 @@ class RouteHelper {
             child: ProductDetailsScreen(
               productId: state.uri.queryParameters['product_id'],
               fromSearch: fromSearch,
+              initialColorCode: state.uri.queryParameters['color'],
             ),
           );
         },

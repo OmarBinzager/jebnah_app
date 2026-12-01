@@ -25,10 +25,18 @@ class SelectedImageWidget extends StatelessWidget {
       listen: false,
     );
 
-    return Consumer<ProductProvider>(
-      builder: (context, productProvider, child) {
+    return Consumer2<CartProvider, ProductProvider>(
+      builder: (context, cartState, productProvider, child) {
+        final Product? activeProduct = productModel ?? productProvider.product;
+        final List<String> activeImages =
+            activeProduct?.imagesForColor(cartState.selectedColorCode) ?? [];
+
+        if (activeImages.isEmpty) {
+          return const SizedBox.shrink();
+        }
+
         return ListView.builder(
-          itemCount: productProvider.product?.image?.length,
+          itemCount: activeImages.length,
           scrollDirection: Axis.horizontal,
           padding: EdgeInsets.symmetric(
             horizontal: ResponsiveHelper.isDesktop(context)
@@ -36,6 +44,7 @@ class SelectedImageWidget extends StatelessWidget {
                 : Dimensions.paddingSizeLarge,
           ),
           itemBuilder: (context, index) {
+            final bool isSelected = cartState.productSelect == index;
             return Padding(
               padding: const EdgeInsets.only(
                 right: Dimensions.paddingSizeSmall,
@@ -43,16 +52,17 @@ class SelectedImageWidget extends StatelessWidget {
               child: InkWell(
                 onTap: () {
                   cartProvider.onSelectProductStatus(index, true);
+                  productProvider.setImageSliderSelectedIndex(index);
                 },
                 child: Container(
-                  padding: EdgeInsets.all(2), // Border width
+                  padding: const EdgeInsets.all(2),
                   decoration: BoxDecoration(
-                    gradient: cartProvider.productSelect == index
-                        ? LinearGradient(
+                    gradient: isSelected
+                        ? const LinearGradient(
                             colors: [Color(0xff01684B), Color(0xff02CE95)],
                           )
                         : null,
-                    border: cartProvider.productSelect != index
+                    border: !isSelected
                         ? Border.all(
                             color: ColorResources.getGreyColor(context),
                             width: 1,
@@ -62,7 +72,7 @@ class SelectedImageWidget extends StatelessWidget {
                   ),
                   child: Container(
                     padding: EdgeInsets.all(
-                      cartProvider.productSelect == index ? 3 : 2,
+                      isSelected ? 3 : 2,
                     ),
                     width: ResponsiveHelper.isDesktop(context) ? 70 : 60,
                     decoration: BoxDecoration(
@@ -77,7 +87,7 @@ class SelectedImageWidget extends StatelessWidget {
                       ),
                       child: CustomImageWidget(
                         image:
-                            '${splashProvider.baseUrls?.productImageUrl}/${productProvider.product?.image?[index]}',
+                            '${splashProvider.baseUrls?.productImageUrl}/${activeImages[index]}',
                         width: ResponsiveHelper.isDesktop(context) ? 70 : 60,
                         fit: BoxFit.contain,
                       ),

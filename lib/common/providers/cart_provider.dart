@@ -18,6 +18,7 @@ class CartProvider extends ChangeNotifier {
   int? _cartIndex;
   int _quantity = 1;
   List<int>? _variationIndex;
+  String? _selectedColorCode;
 
   int get productSelect => _productSelect;
   List<CartModel> get cartList => _cartList;
@@ -26,6 +27,7 @@ class CartProvider extends ChangeNotifier {
   int? get cartIndex => _cartIndex;
   int get quantity => _quantity;
   List<int>? get variationIndex => _variationIndex;
+  String? get selectedColorCode => _selectedColorCode;
 
   void getCartData({bool isUpdate = false}) {
     _cartList = [];
@@ -150,14 +152,20 @@ class CartProvider extends ChangeNotifier {
   }
 
   int? isExistInCart(CartModel? cartModel) {
+    if (cartModel == null) return null;
+    final String incomingVar = Product.normalizeVariantKey(cartModel.variation?.type);
+    final String incomingColor = Product.normalizeHexColor(cartModel.colorCode) ?? '';
+
     for (int index = 0; index < _cartList.length; index++) {
-      if (_cartList[index].id == cartModel?.id) {
-        if ((_cartList[index].variation == null
-            ? true
-            : _cartList[index].variation?.type == cartModel?.variation?.type)) {
-          return index;
-        }
-      }
+      final existing = _cartList[index];
+      if (existing.id != cartModel.id) continue;
+
+      final String existingVar = Product.normalizeVariantKey(existing.variation?.type);
+      final String existingColor = Product.normalizeHexColor(existing.colorCode) ?? '';
+
+      if (existingVar != incomingVar) continue;
+      if (existingColor != incomingColor) continue;
+      return index;
     }
     return null;
   }
@@ -166,15 +174,137 @@ class CartProvider extends ChangeNotifier {
     _cartIndex = cartIndex;
   }
 
-  void initData(Product product) {
+  void _applyVariationIndicesFromVariation(Product product, Variations targetVar) {
+    if (product.choiceOptions == null || _variationIndex == null) return;
+    for (int i = 0; i < product.choiceOptions!.length && i < _variationIndex!.length; i++) {
+      final choice = product.choiceOptions![i];
+      final opts = choice.options ?? [];
+      if (opts.isEmpty) continue;
+      int pickedIdx = -1;
+      final String? choiceName = choice.name;
+      final String? targetVal =
+          (choiceName != null && targetVar.options != null)
+              ? targetVar.options![choiceName]
+              : null;
+      if (targetVal != null) {
+        pickedIdx = opts.indexWhere(
+          (o) => Product.normalizeVariantKey(o) == Product.normalizeVariantKey(targetVal),
+        );
+      }
+      if (pickedIdx < 0) {
+        final parts = (targetVar.type ?? '')
+            .split('-')
+            .map(Product.normalizeVariantKey)
+            .toList();
+        pickedIdx = opts.indexWhere(
+          (o) => parts.contains(Product.normalizeVariantKey(o)),
+        );
+      }
+      if (pickedIdx >= 0) {
+        _variationIndex![i] = pickedIdx;
+      }
+    }
+  }
+
+  void initData(Product product, {String? initialColorCode}) {
     _variationIndex = [];
     _cartIndex = null;
     _quantity = 1;
+    _productSelect = 0;
+    _pendingCartList.clear();
+
     if (product.choiceOptions != null) {
       for (int i = 0; i < product.choiceOptions!.length; i++) {
         _variationIndex!.add(0);
       }
     }
+
+    final colorVariants = product.resolvedColorVariants;
+    String? chosenColor = Product.normalizeHexColor(initialColorCode);
+    if (chosenColor != null && !colorVariants.any((c) => c.code == chosenColor)) {
+      chosenColor = null;
+    }
+
+    final vars = product.variations ?? [];
+    Variations? firstInStock;
+    for (final v in vars) {
+      if ((v.stock ?? 0) > 0) {
+        firstInStock = v;
+        break;
+      }
+    }
+
+    if (chosenColor == null && colorVariants.isNotEmpty) {
+      if (firstInStock != null) {
+        for (final cv in colorVariants) {
+          if (product.variationMatchesColor(firstInStock, cv.code, colorName: cv.name)) {
+            chosenColor = cv.code;
+            break;
+          }
+        }
+      }
+      if (chosenColor == null) {
+        for (final cv in colorVariants) {
+          if (product.isColorInStock(cv.code)) {
+            chosenColor = cv.code;
+            break;
+          }
+        }
+      }
+      chosenColor ??= colorVariants.first.code;
+    }
+    _selectedColorCode = chosenColor;
+
+    Variations? targetVar;
+    if (vars.isNotEmpty) {
+      if (chosenColor != null) {
+        for (final v in vars) {
+          if ((v.stock ?? 0) > 0 && product.variationMatchesColor(v, chosenColor)) {
+            targetVar = v;
+            break;
+          }
+        }
+        if (targetVar == null) {
+          for (final v in vars) {
+            if (product.variationMatchesColor(v, chosenColor)) {
+              targetVar = v;
+              break;
+            }
+          }
+        }
+      }
+      targetVar ??= firstInStock;
+    }
+
+    if (targetVar != null) {
+      _applyVariationIndicesFromVariation(product, targetVar);
+    }
+  }
+
+  void setSelectedColor(String? colorCode, {Product? product}) {
+    _selectedColorCode = Product.normalizeHexColor(colorCode);
+    _productSelect = 0;
+    _quantity = 1;
+    _cartIndex = null;
+    _pendingCartList.clear();
+
+    if (product != null &&
+        (product.choiceOptions?.isNotEmpty ?? false) &&
+        (_variationIndex != null && _variationIndex!.isNotEmpty)) {
+      final currentMatch = product.findMatchingVariation(
+        colorCode: _selectedColorCode,
+        variationIndexList: _variationIndex,
+      );
+      if (currentMatch == null || (currentMatch.stock ?? 0) <= 0) {
+        for (final v in (product.variations ?? [])) {
+          if ((v.stock ?? 0) > 0 && product.variationMatchesColor(v, _selectedColorCode)) {
+            _applyVariationIndicesFromVariation(product, v);
+            break;
+          }
+        }
+      }
+    }
+    notifyListeners();
   }
 
   void setQuantity(bool isIncrement) {
@@ -187,10 +317,28 @@ class CartProvider extends ChangeNotifier {
   }
 
   void setCartVariationIndex(int index, int i) {
-    _variationIndex![index] = i;
+    if (_variationIndex != null && index >= 0 && index < _variationIndex!.length) {
+      _variationIndex![index] = i;
+    }
     _pendingCartList.clear();
     _quantity = 1;
     notifyListeners();
+  }
+
+  int getExistingCartQuantity(int? productId, {Variations? variation, String? colorCode}) {
+    if (productId == null) return 0;
+    final normColor = Product.normalizeHexColor(colorCode ?? variation?.colorCode) ?? '';
+    final varKey = Product.normalizeVariantKey(variation?.type);
+    int total = 0;
+    for (final cart in _cartList) {
+      if (cart.id != productId) continue;
+      final cartVarKey = Product.normalizeVariantKey(cart.variation?.type);
+      final cartColor = Product.normalizeHexColor(cart.colorCode) ?? '';
+      if (cartVarKey == varKey && cartColor == normColor) {
+        total += cart.quantity ?? 0;
+      }
+    }
+    return total;
   }
 
   int getTotalCartQuantity() {

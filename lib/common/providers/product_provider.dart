@@ -205,6 +205,7 @@ class ProductProvider extends ChangeNotifier {
   Future<Product?> getProductDetails(
     String productID, {
     bool searchQuery = false,
+    String? initialColorCode,
   }) async {
     final CartProvider cartProvider = Provider.of<CartProvider>(
       Get.context!,
@@ -220,7 +221,7 @@ class ProductProvider extends ChangeNotifier {
     if (apiResponse.response != null &&
         apiResponse.response!.statusCode == 200) {
       _product = Product.fromJson(apiResponse.response!.data);
-      cartProvider.initData(_product!);
+      cartProvider.initData(_product!, initialColorCode: initialColorCode);
     } else {
       ApiCheckerHelper.checkApi(apiResponse);
     }

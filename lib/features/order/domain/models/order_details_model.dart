@@ -1,3 +1,4 @@
+import 'dart:convert';
 import '../../../../common/models/product_model.dart';
 
 class OrderDetailsModel {
@@ -13,6 +14,8 @@ class OrderDetailsModel {
   String? createdAt;
   String? updatedAt;
   String? variant;
+  String? colorCode;
+  String? variantImage;
   int? timeSlotId;
   // String? variation;
   bool? isVatInclude;
@@ -20,6 +23,47 @@ class OrderDetailsModel {
   Seller? seller;
 
   Seller? get actualSeller => seller ?? productDetails?.seller;
+
+  String? get resolvedImage {
+    if (variantImage != null && variantImage!.trim().isNotEmpty && variantImage != 'null') {
+      return variantImage!.trim();
+    }
+    if (productDetails != null) {
+      final variants = productDetails!.colorImages ?? [];
+      if (colorCode != null && colorCode!.isNotEmpty) {
+        final codeNorm = Product.normalizeHexColor(colorCode);
+        for (final c in variants) {
+          if (Product.normalizeHexColor(c.code) == codeNorm &&
+              (c.images?.isNotEmpty ?? false)) {
+            return c.images!.first;
+          }
+        }
+      }
+      if (variant != null && variant!.isNotEmpty && variant != 'null') {
+        final vNorm = Product.normalizeVariantKey(variant);
+        for (final v in (productDetails!.variations ?? [])) {
+          if (Product.normalizeVariantKey(v.type) == vNorm) {
+            if (v.image != null && v.image!.trim().isNotEmpty) {
+              return v.image!.trim();
+            }
+            if (v.colorCode != null && v.colorCode!.isNotEmpty) {
+              final cNorm = Product.normalizeHexColor(v.colorCode);
+              for (final c in variants) {
+                if (Product.normalizeHexColor(c.code) == cNorm &&
+                    (c.images?.isNotEmpty ?? false)) {
+                  return c.images!.first;
+                }
+              }
+            }
+          }
+        }
+      }
+      if (productDetails!.image?.isNotEmpty ?? false) {
+        return productDetails!.image!.first?.toString();
+      }
+    }
+    return null;
+  }
 
   OrderDetailsModel(
       {this.id,
@@ -34,6 +78,8 @@ class OrderDetailsModel {
       this.createdAt,
       this.updatedAt,
       this.variant,
+      this.colorCode,
+      this.variantImage,
         this.timeSlotId,
         // this.variation,
         this.isVatInclude,
@@ -58,6 +104,12 @@ class OrderDetailsModel {
     if(json['variant'] != null){
       variant = json['variant'];
     }
+    if (json['color_code'] != null) {
+      colorCode = Product.normalizeHexColor(json['color_code']?.toString());
+    }
+    if (json['variant_image'] != null) {
+      variantImage = json['variant_image']?.toString();
+    }
     timeSlotId = json['time_slot_id'] != null ? int.tryParse('${json['time_slot_id']}') : null;
     formattedVariation = json['formatted_variation'];
     if (json['seller'] != null && json['seller'] is Map<String, dynamic>) {
@@ -81,6 +133,8 @@ class OrderDetailsModel {
     data['created_at'] = createdAt;
     data['updated_at'] = updatedAt;
     data['variant'] = variant;
+    data['color_code'] = colorCode;
+    data['variant_image'] = variantImage;
     data['time_slot_id'] = timeSlotId;
     // data['variation'] = variation;
     data['formatted_variation'] = formattedVariation;
@@ -108,6 +162,9 @@ class ProductDetails {
   double? discount;
   String? discountType;
   String? taxType;
+  List<String>? colors;
+  List<ColorImageModel>? colorImages;
+  List<Variations>? variations;
   Seller? seller;
 
   ProductDetails(
@@ -126,6 +183,9 @@ class ProductDetails {
       this.discount,
       this.discountType,
       this.taxType,
+      this.colors,
+      this.colorImages,
+      this.variations,
       this.seller});
 
   ProductDetails.fromJson(Map<String, dynamic> json) {
@@ -149,6 +209,24 @@ class ProductDetails {
     discount = double.tryParse('${json['discount']}') ?? 0.0;
     discountType = json['discount_type'];
     taxType = json['tax_type'];
+    colors = Product.parseColorsList(json['colors']);
+    colorImages = Product.parseColorImagesList(json['color_images']);
+    dynamic varData = json['variations'];
+    if (varData is String && varData.trim().isNotEmpty) {
+      try {
+        varData = jsonDecode(varData);
+      } catch (_) {}
+    }
+    if (varData is List) {
+      variations = [];
+      for (final v in varData) {
+        if (v is Map) {
+          try {
+            variations!.add(Variations.fromJson(Map<String, dynamic>.from(v)));
+          } catch (_) {}
+        }
+      }
+    }
     if (json['seller'] != null && json['seller'] is Map<String, dynamic>) {
       seller = Seller.fromJson(json['seller']);
     }
@@ -173,6 +251,15 @@ class ProductDetails {
     data['discount'] = discount;
     data['discount_type'] = discountType;
     data['tax_type'] = taxType;
+    if (colors != null) {
+      data['colors'] = colors;
+    }
+    if (colorImages != null) {
+      data['color_images'] = colorImages!.map((e) => e.toJson()).toList();
+    }
+    if (variations != null) {
+      data['variations'] = variations!.map((e) => e.toJson()).toList();
+    }
     if (seller != null) {
       data['seller'] = seller!.toJson();
     }

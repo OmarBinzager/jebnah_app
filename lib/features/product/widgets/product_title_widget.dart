@@ -44,9 +44,12 @@ class ProductTitleWidget extends StatelessWidget {
                 ? CartHelper.getCartModel(
                     product!,
                     variationIndexList: cartProvider.variationIndex,
+                    selectedColorCode: cartProvider.selectedColorCode,
                   )
                 : null) ??
             cartModel;
+
+        final int effectiveStock = activeCartModel?.stock ?? stock ?? 0;
 
         double? currentPrice;
         double? currentPriceWithDiscount;
@@ -150,6 +153,32 @@ class ProductTitleWidget extends StatelessWidget {
                       ),
                     ),
                 ],
+              ),
+
+              const SizedBox(height: 10),
+
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: effectiveStock > 0
+                      ? Colors.green.withValues(alpha: 0.1)
+                      : Colors.red.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: effectiveStock > 0
+                        ? Colors.green.withValues(alpha: 0.3)
+                        : Colors.red.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Text(
+                  effectiveStock > 0
+                      ? '${getTranslated('in_stock', context)} ($effectiveStock)'
+                      : getTranslated('out_of_stock', context),
+                  style: poppinsMedium.copyWith(
+                    fontSize: Dimensions.fontSizeSmall,
+                    color: effectiveStock > 0 ? Colors.green[700] : Colors.red[700],
+                  ),
+                ),
               ),
             ],
           ),

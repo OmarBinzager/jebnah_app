@@ -252,18 +252,22 @@ class Cart {
   double? get taxAmount => _taxAmount;
 
   Cart.fromJson(Map<String, dynamic> json) {
-    _productId = json['product_id'];
-    _price = json['price'].toDouble();
-    _variant = json['variant'];
+    _productId = json['product_id'] is int
+        ? json['product_id']
+        : int.tryParse('${json['product_id']}');
+    _price = double.tryParse('${json['price']}') ?? 0.0;
+    _variant = json['variant']?.toString();
     if (json['variation'] != null) {
       _variation = [];
       json['variation'].forEach((v) {
-        _variation!.add(Variation.fromJson(v));
+        _variation!.add(Variation.fromJson(Map<String, dynamic>.from(v)));
       });
     }
-    _discountAmount = json['discount_amount'].toDouble();
-    _quantity = json['quantity'];
-    _taxAmount = json['tax_amount'].toDouble();
+    _discountAmount = double.tryParse('${json['discount_amount']}') ?? 0.0;
+    _quantity = json['quantity'] is int
+        ? json['quantity']
+        : int.tryParse('${json['quantity']}');
+    _taxAmount = double.tryParse('${json['tax_amount']}') ?? 0.0;
   }
 
   Map<String, dynamic> toJson() {
@@ -283,20 +287,34 @@ class Cart {
 
 class Variation {
   String? _type;
+  String? _colorCode;
+  String? _colorName;
 
-  Variation({String? type}) {
+  Variation({String? type, String? colorCode, String? colorName}) {
     _type = type;
+    _colorCode = colorCode;
+    _colorName = colorName;
   }
 
   String? get type => _type;
+  String? get colorCode => _colorCode;
+  String? get colorName => _colorName;
 
   Variation.fromJson(Map<String, dynamic> json) {
-    _type = json['type'];
+    _type = json['type']?.toString();
+    _colorCode = json['color_code']?.toString();
+    _colorName = json['color_name']?.toString();
   }
 
   Map<String, dynamic> toJson() {
     final Map<String, dynamic> data = <String, dynamic>{};
     data['type'] = _type;
+    if (_colorCode != null && _colorCode!.isNotEmpty) {
+      data['color_code'] = _colorCode;
+    }
+    if (_colorName != null && _colorName!.isNotEmpty) {
+      data['color_name'] = _colorName;
+    }
     return data;
   }
 }

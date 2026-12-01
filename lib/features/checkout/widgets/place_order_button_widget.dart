@@ -23,6 +23,7 @@ import '../../../features/order/enums/delivery_charge_type.dart';
 import '../../../features/order/providers/order_provider.dart';
 import '../../../features/profile/providers/profile_provider.dart';
 import '../../../features/splash/providers/splash_provider.dart';
+import '../../../helper/cart_helper.dart';
 import '../../../helper/checkout_helper.dart';
 import '../../../helper/custom_snackbar_helper.dart';
 import '../../../helper/price_converter_helper.dart';
@@ -271,23 +272,9 @@ class PlaceOrderButtonWidget extends StatelessWidget {
                                 index < cartList.length;
                                 index++
                               ) {
-                                Cart cart = Cart(
-                                  productId: cartList[index].id,
-                                  price: cartList[index].price,
-                                  discountAmount: cartList[index].discountedPrice,
-                                  quantity: cartList[index].quantity,
-                                  taxAmount: cartList[index].tax,
-                                  variant: cartList[index].variation?.type ?? '',
-                                  variation: (cartList[index].variation?.type != null &&
-                                          cartList[index].variation!.type!.trim().isNotEmpty)
-                                      ? [
-                                          Variation(
-                                            type: cartList[index].variation?.type,
-                                          ),
-                                        ]
-                                      : [],
+                                carts.add(
+                                  CartHelper.toPlaceOrderCart(cartList[index]),
                                 );
-                                carts.add(cart);
                               }
 
                               int? branchId;

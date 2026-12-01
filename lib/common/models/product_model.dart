@@ -88,6 +88,8 @@ class Product {
   int? _warrantyYears;
   Brand? _brand;
   Seller? _seller;
+  List<String>? _colors;
+  List<ColorImageModel>? _colorImages;
 
   Product({
     int? id,
@@ -116,6 +118,8 @@ class Product {
     int? brandId,
     int? sellerId,
     int? warrantyYears,
+    List<String>? colors,
+    List<ColorImageModel>? colorImages,
   }) {
     _id = id;
     _name = name;
@@ -143,6 +147,8 @@ class Product {
     _brandId = brandId;
     _sellerId = sellerId;
     _warrantyYears = warrantyYears;
+    _colors = colors;
+    _colorImages = colorImages;
   }
 
   int? get id => _id;
@@ -173,6 +179,242 @@ class Product {
   // أضف هذين الـ getters
   Brand? get brand => _brand;
   Seller? get seller => _seller;
+  List<String>? get colors => _colors;
+  List<ColorImageModel>? get colorImages => _colorImages;
+
+  static String? normalizeHexColor(String? code) {
+    if (code == null) return null;
+    final trimmed = code.trim().toUpperCase();
+    if (trimmed.isEmpty || trimmed == 'NULL') return null;
+    return trimmed.startsWith('#') ? trimmed : '#$trimmed';
+  }
+
+  static String normalizeVariantKey(String? value) {
+    if (value == null) return '';
+    return value.trim().replaceAll(RegExp(r'\s+'), '').toLowerCase();
+  }
+
+  static List<String> parseColorsList(dynamic rawColors) {
+    dynamic data = rawColors;
+    if (data is String && data.trim().isNotEmpty) {
+      try {
+        data = jsonDecode(data);
+      } catch (_) {}
+    }
+    if (data is! List) return [];
+    final Set<String> seen = {};
+    final List<String> result = [];
+    for (final item in data) {
+      final norm = normalizeHexColor(item?.toString());
+      if (norm != null && seen.add(norm)) {
+        result.add(norm);
+      }
+    }
+    return result;
+  }
+
+  static List<ColorImageModel> parseColorImagesList(dynamic rawColorImages) {
+    dynamic data = rawColorImages;
+    if (data is String && data.trim().isNotEmpty) {
+      try {
+        data = jsonDecode(data);
+      } catch (_) {}
+    }
+    if (data is! List) return [];
+    final List<ColorImageModel> list = [];
+    for (final item in data) {
+      if (item is Map) {
+        try {
+          list.add(ColorImageModel.fromJson(Map<String, dynamic>.from(item)));
+        } catch (_) {}
+      }
+    }
+    return list;
+  }
+
+  List<ColorImageModel> get resolvedColorVariants {
+    final List<ColorImageModel> list = [];
+    final Set<String> seen = {};
+
+    for (final entry in (_colorImages ?? [])) {
+      final code = normalizeHexColor(entry.code);
+      if (code != null && seen.add(code)) {
+        list.add(ColorImageModel(
+          colorId: entry.colorId,
+          code: code,
+          name: entry.name ?? code,
+          images: entry.images ?? [],
+        ));
+      }
+    }
+
+    for (final code in (_colors ?? [])) {
+      final norm = normalizeHexColor(code);
+      if (norm != null && seen.add(norm)) {
+        list.add(ColorImageModel(
+          colorId: null,
+          code: norm,
+          name: norm,
+          images: [],
+        ));
+      }
+    }
+
+    return list;
+  }
+
+  List<String> imagesForColor(String? colorCode) {
+    final norm = normalizeHexColor(colorCode);
+    if (norm != null) {
+      for (final cv in resolvedColorVariants) {
+        if (cv.code == norm && (cv.images?.isNotEmpty ?? false)) {
+          return List<String>.from(cv.images!);
+        }
+      }
+    }
+    return List<String>.from(_image ?? []);
+  }
+
+  List<String> get allGalleryImages {
+    final Set<String> seen = {};
+    final List<String> all = [];
+    for (final cv in resolvedColorVariants) {
+      for (final img in (cv.images ?? [])) {
+        if (img.isNotEmpty && seen.add(img)) {
+          all.add(img);
+        }
+      }
+    }
+    for (final img in (_image ?? [])) {
+      if (img.isNotEmpty && seen.add(img)) {
+        all.add(img);
+      }
+    }
+    return all;
+  }
+
+  String getPrimaryImageForColor(String? colorCode) {
+    final imgs = imagesForColor(colorCode);
+    if (imgs.isNotEmpty) return imgs.first;
+    if (_image != null && _image!.isNotEmpty) return _image!.first;
+    return '';
+  }
+
+  bool variationMatchesColor(Variations v, String? colorCode, {String? colorName}) {
+    final normCode = normalizeHexColor(colorCode);
+    final vColor = normalizeHexColor(v.colorCode);
+    if (normCode != null && vColor != null) {
+      return vColor == normCode;
+    }
+    String? resolvedName = colorName;
+    if (resolvedName == null && normCode != null) {
+      for (final c in resolvedColorVariants) {
+        if (c.code == normCode) {
+          resolvedName = c.name;
+          break;
+        }
+      }
+    }
+    if (resolvedName != null && resolvedName.isNotEmpty && resolvedName != normCode) {
+      final nameKey = normalizeVariantKey(resolvedName);
+      if (normalizeVariantKey(v.colorName) == nameKey) return true;
+      final parts = (v.type ?? '').split('-').map(normalizeVariantKey).toList();
+      if (parts.contains(nameKey)) return true;
+    }
+    return false;
+  }
+
+  bool isColorInStock(String? colorCode) {
+    final vars = _variations ?? [];
+    if (vars.isEmpty) {
+      return (_totalStock ?? 0) > 0;
+    }
+    final normCode = normalizeHexColor(colorCode);
+    if (normCode == null) {
+      return vars.any((v) => (v.stock ?? 0) > 0);
+    }
+    final matching = vars.where((v) => variationMatchesColor(v, normCode)).toList();
+    if (matching.isEmpty) {
+      return (_totalStock ?? 0) > 0;
+    }
+    return matching.any((v) => (v.stock ?? 0) > 0);
+  }
+
+  bool hasAttributeValueInStock(String choiceName, String optionValue, {String? colorCode}) {
+    final vars = _variations ?? [];
+    if (vars.isEmpty) {
+      return (_totalStock ?? 0) > 0;
+    }
+    final optKey = normalizeVariantKey(optionValue);
+    final normColor = normalizeHexColor(colorCode);
+    return vars.any((v) {
+      if ((v.stock ?? 0) <= 0) return false;
+      if (normColor != null && !variationMatchesColor(v, normColor)) return false;
+      final opts = v.options;
+      if (opts != null && opts.containsKey(choiceName)) {
+        return normalizeVariantKey(opts[choiceName]) == optKey;
+      }
+      final parts = (v.type ?? '').split('-').map(normalizeVariantKey).toList();
+      return parts.contains(optKey);
+    });
+  }
+
+  Variations? findMatchingVariation({
+    String? colorCode,
+    List<int>? variationIndexList,
+    String? fallbackType,
+  }) {
+    final vars = _variations ?? [];
+    if (vars.isEmpty) return null;
+
+    final normColor = normalizeHexColor(colorCode);
+    final Map<String, String> selectedOptions = {};
+    final List<String> selectedSegments = [];
+
+    if (_choiceOptions != null && variationIndexList != null) {
+      for (int i = 0; i < _choiceOptions!.length; i++) {
+        final opts = _choiceOptions![i].options ?? [];
+        if (i < variationIndexList.length && opts.isNotEmpty) {
+          final safeIdx = variationIndexList[i].clamp(0, opts.length - 1);
+          final chosenVal = opts[safeIdx].trim();
+          selectedSegments.add(chosenVal);
+          if (_choiceOptions![i].name != null) {
+            selectedOptions[_choiceOptions![i].name!] = chosenVal;
+          }
+        }
+      }
+    }
+
+    for (final v in vars) {
+      if (normColor != null && !variationMatchesColor(v, normColor)) {
+        continue;
+      }
+      if (selectedOptions.isNotEmpty) {
+        if (v.options != null && v.options!.isNotEmpty) {
+          final bool allMatch = selectedOptions.entries.every(
+            (e) => normalizeVariantKey(v.options![e.key]) == normalizeVariantKey(e.value),
+          );
+          if (allMatch) return v;
+        }
+        final vParts = (v.type ?? '').split('-').map(normalizeVariantKey).toList();
+        final bool segMatch = selectedSegments.every(
+          (seg) => vParts.contains(normalizeVariantKey(seg)),
+        );
+        if (segMatch) return v;
+      } else if (normColor != null) {
+        return v;
+      }
+    }
+
+    if (fallbackType != null && fallbackType.isNotEmpty) {
+      final key = normalizeVariantKey(fallbackType);
+      for (final v in vars) {
+        if (normalizeVariantKey(v.type) == key) return v;
+      }
+    }
+
+    return null;
+  }
 
   // 🔴 هذ هما التعديل المهم 🔴
   int? get sellerId => _sellerId;
@@ -395,6 +637,9 @@ class Product {
       } else {
         _seller = null;
       }
+
+      _colors = Product.parseColorsList(json['colors']);
+      _colorImages = Product.parseColorImagesList(json['color_images']);
     } catch (e) {
       debugPrint('❌ Error parsing product: $e');
     }
@@ -453,8 +698,80 @@ class Product {
     if (_seller != null) {
       data['seller'] = _seller!.toJson();
     }
+    if (_colors != null) {
+      data['colors'] = _colors;
+    }
+    if (_colorImages != null) {
+      data['color_images'] = _colorImages!.map((e) => e.toJson()).toList();
+    }
 
     return data;
+  }
+}
+
+class ColorImageModel {
+  int? _colorId;
+  String? _code;
+  String? _name;
+  List<String>? _images;
+
+  ColorImageModel({
+    int? colorId,
+    String? code,
+    String? name,
+    List<String>? images,
+  }) {
+    _colorId = colorId;
+    _code = code;
+    _name = name;
+    _images = images;
+  }
+
+  int? get colorId => _colorId;
+  String? get code => _code;
+  String? get name => _name;
+  List<String>? get images => _images;
+
+  ColorImageModel.fromJson(Map<String, dynamic> json) {
+    _colorId = json['color_id'] is int
+        ? json['color_id']
+        : int.tryParse(json['color_id']?.toString() ?? '');
+    _code = Product.normalizeHexColor(
+      (json['code'] ?? json['color_code'])?.toString(),
+    );
+    _name = json['name']?.toString();
+    final dynamic rawImgs = json['images'];
+    if (rawImgs is List) {
+      _images = rawImgs
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty && e != 'null')
+          .toList();
+    } else if (rawImgs is String && rawImgs.trim().isNotEmpty) {
+      try {
+        final decoded = jsonDecode(rawImgs);
+        if (decoded is List) {
+          _images = decoded
+              .map((e) => e.toString().trim())
+              .where((e) => e.isNotEmpty && e != 'null')
+              .toList();
+        } else {
+          _images = [rawImgs.trim()];
+        }
+      } catch (_) {
+        _images = [rawImgs.trim()];
+      }
+    } else {
+      _images = [];
+    }
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'color_id': _colorId,
+      'code': _code,
+      'name': _name,
+      'images': _images ?? [],
+    };
   }
 }
 
@@ -462,21 +779,66 @@ class Variations {
   String? _type;
   double? _price;
   int? _stock;
+  int? _colorId;
+  String? _colorCode;
+  String? _colorName;
+  Map<String, String>? _options;
+  String? _image;
+  String? _sku;
 
-  Variations({String? type, double? price, int? stock}) {
+  Variations({
+    String? type,
+    double? price,
+    int? stock,
+    int? colorId,
+    String? colorCode,
+    String? colorName,
+    Map<String, String>? options,
+    String? image,
+    String? sku,
+  }) {
     _type = type;
     _price = price;
     _stock = stock;
+    _colorId = colorId;
+    _colorCode = colorCode;
+    _colorName = colorName;
+    _options = options;
+    _image = image;
+    _sku = sku;
   }
 
   String? get type => _type;
   double? get price => _price;
   int? get stock => _stock;
+  int? get colorId => _colorId;
+  String? get colorCode => _colorCode;
+  String? get colorName => _colorName;
+  Map<String, String>? get options => _options;
+  String? get image => _image;
+  String? get sku => _sku;
 
   Variations.fromJson(Map<String, dynamic> json) {
     _type = json['type']?.toString();
     _price = double.tryParse(json['price']?.toString() ?? '0') ?? 0.0;
-    _stock = json['stock'] is int ? json['stock'] : int.tryParse(json['stock']?.toString() ?? '0');
+    _stock = json['stock'] is int
+        ? json['stock']
+        : int.tryParse(json['stock']?.toString() ?? '0') ?? 0;
+    _colorId = json['color_id'] is int
+        ? json['color_id']
+        : int.tryParse(json['color_id']?.toString() ?? '');
+    _colorCode = Product.normalizeHexColor(json['color_code']?.toString());
+    _colorName = json['color_name']?.toString();
+    if (json['options'] is Map) {
+      _options = {};
+      (json['options'] as Map).forEach((k, v) {
+        if (k != null && v != null) {
+          _options![k.toString()] = v.toString();
+        }
+      });
+    }
+    _image = json['image']?.toString();
+    _sku = json['sku']?.toString();
   }
 
   Map<String, dynamic> toJson() {
@@ -484,6 +846,12 @@ class Variations {
     data['type'] = _type;
     data['price'] = _price;
     data['stock'] = _stock;
+    if (_colorId != null) data['color_id'] = _colorId;
+    if (_colorCode != null) data['color_code'] = _colorCode;
+    if (_colorName != null) data['color_name'] = _colorName;
+    if (_options != null) data['options'] = _options;
+    if (_image != null) data['image'] = _image;
+    if (_sku != null) data['sku'] = _sku;
     return data;
   }
 }
@@ -524,9 +892,35 @@ class ChoiceOptions {
   List<String>? get options => _options;
 
   ChoiceOptions.fromJson(Map<String, dynamic> json) {
-    _name = json['name'];
-    _title = json['title'];
-    _options = json['options'].cast<String>();
+    _name = json['name']?.toString();
+    _title = json['title']?.toString();
+    final rawOptions = json['options'];
+    if (rawOptions is List) {
+      _options = rawOptions
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+    } else if (rawOptions is String && rawOptions.trim().isNotEmpty) {
+      try {
+        final decoded = jsonDecode(rawOptions);
+        if (decoded is List) {
+          _options = decoded
+              .map((e) => e.toString().trim())
+              .where((e) => e.isNotEmpty)
+              .toList();
+        } else {
+          _options = [rawOptions.trim()];
+        }
+      } catch (_) {
+        _options = rawOptions
+            .split(',')
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .toList();
+      }
+    } else {
+      _options = [];
+    }
   }
 
   Map<String, dynamic> toJson() {

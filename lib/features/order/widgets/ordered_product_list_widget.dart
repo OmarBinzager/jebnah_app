@@ -80,7 +80,7 @@ class OrderedProductItem extends StatelessWidget {
               placeholder: Images.placeHolder,
               image:
                   '${splashProvider.baseUrls!.productImageUrl}/'
-                  '${orderDetailsModel.productDetails!.image!.isNotEmpty ? orderDetailsModel.productDetails!.image![0] : ''}',
+                  '${orderDetailsModel.resolvedImage ?? ''}',
               height: 80,
               width: 80,
               fit: BoxFit.cover,

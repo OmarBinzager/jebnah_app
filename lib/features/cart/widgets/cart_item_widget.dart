@@ -7,6 +7,7 @@ import '../../../common/widgets/custom_image_widget.dart';
 import '../../../common/widgets/custom_tooltip.dart';
 import '../../../features/cart/widgets/discounted_price_widget.dart';
 import '../../../features/coupon/providers/coupon_provider.dart';
+import '../../../features/product/widgets/variation_widget.dart';
 import '../../../features/splash/providers/splash_provider.dart';
 import '../../../helper/custom_snackbar_helper.dart';
 import '../../../helper/responsive_helper.dart';
@@ -46,7 +47,10 @@ class CartItemWidget extends StatelessWidget {
       ),
       child: InkWell(
         onTap: () {
-          RouteHelper.getProductDetailsRoute(productId: cart.product?.id);
+          RouteHelper.getProductDetailsRoute(
+            productId: cart.product?.id ?? cart.id,
+            initialColorCode: cart.colorCode,
+          );
         },
         child: Stack(
           children: [
@@ -137,30 +141,10 @@ class CartItemWidget extends StatelessWidget {
                                   height: Dimensions.paddingSizeExtraSmall,
                                 ),
 
-                                if (cart.product?.variations?.isNotEmpty ??
-                                    false)
-                                  Row(
-                                    children: [
-                                      Text(
-                                        '${getTranslated('variation', context)}: ',
-                                        style: poppinsRegular.copyWith(
-                                          fontSize: Dimensions.fontSizeSmall,
-                                        ),
-                                      ),
-
-                                      Flexible(
-                                        child: Text(
-                                          variationText!,
-                                          style: poppinsRegular.copyWith(
-                                            fontSize: Dimensions.fontSizeSmall,
-                                            color: Theme.of(
-                                              context,
-                                            ).disabledColor,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                                if ((variationText != null &&
+                                        variationText.isNotEmpty) ||
+                                    (cart.colorCode?.isNotEmpty ?? false))
+                                  _buildVariationRow(context, variationText),
 
                                 Text(
                                   '${cart.capacity} ${cart.unit}',
@@ -215,33 +199,10 @@ class CartItemWidget extends StatelessWidget {
                                             Dimensions.paddingSizeExtraSmall,
                                       ),
 
-                                      if (cart
-                                              .product
-                                              ?.variations
-                                              ?.isNotEmpty ??
-                                          false)
-                                        Wrap(
-                                          children: [
-                                            Text(
-                                              '${getTranslated('variation', context)}: ',
-                                              style: poppinsRegular.copyWith(
-                                                fontSize: Dimensions
-                                                    .fontSizeExtraSmall,
-                                              ),
-                                            ),
-
-                                            Text(
-                                              variationText!,
-                                              style: poppinsRegular.copyWith(
-                                                fontSize:
-                                                    Dimensions.fontSizeSmall,
-                                                color: Theme.of(
-                                                  context,
-                                                ).disabledColor,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
+                                      if ((variationText != null &&
+                                              variationText.isNotEmpty) ||
+                                          (cart.colorCode?.isNotEmpty ?? false))
+                                        _buildVariationRow(context, variationText),
 
                                       DiscountedPriceWidget(
                                         cart: cart,
@@ -488,22 +449,66 @@ class CartItemWidget extends StatelessWidget {
     );
   }
 
+  Widget _buildVariationRow(BuildContext context, String? variationText) {
+    final Color? swatchColor = VariationWidget.parseHexColor(cart.colorCode);
+    final String label = variationText?.trim() ?? '';
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '${getTranslated('variation', context)}: ',
+            style: poppinsRegular.copyWith(
+              fontSize: Dimensions.fontSizeSmall,
+            ),
+          ),
+          if (swatchColor != null) ...[
+            Container(
+              width: 11,
+              height: 11,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: swatchColor,
+                border: Border.all(color: Colors.black26, width: 0.7),
+              ),
+            ),
+            const SizedBox(width: 4),
+          ],
+          if (label.isNotEmpty)
+            Flexible(
+              child: Text(
+                label,
+                style: poppinsRegular.copyWith(
+                  fontSize: Dimensions.fontSizeSmall,
+                  color: Theme.of(context).disabledColor,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   String? _getVariationValue() {
-    String? variationText = '';
-    if (cart.variation != null) {
-      List<String> variationTypes = cart.variation?.type?.split('-') ?? [];
-      if (variationTypes.length == cart.product?.choiceOptions?.length) {
-        int index = 0;
-        for (var choice in cart.product?.choiceOptions ?? []) {
-          variationText =
-              '$variationText${(index == 0) ? '' : ',  '}${choice.title} - ${variationTypes[index]}';
-          index = index + 1;
-        }
-      } else {
-        variationText = cart.product?.variations?[0].type;
-      }
+    final String varType = cart.variation?.type?.trim() ?? '';
+    final String colorLabel = cart.colorName?.trim() ?? '';
+    if (varType.isEmpty) {
+      return colorLabel.isNotEmpty && colorLabel != cart.colorCode ? colorLabel : null;
     }
 
-    return variationText;
+    final List<String> variationTypes = varType.split('-');
+    final choices = cart.product?.choiceOptions ?? [];
+    if (variationTypes.isNotEmpty && variationTypes.length == choices.length) {
+      final List<String> parts = [];
+      for (int i = 0; i < choices.length; i++) {
+        parts.add('${choices[i].title} - ${variationTypes[i]}');
+      }
+      return parts.join(', ');
+    }
+
+    return varType;
   }
 }

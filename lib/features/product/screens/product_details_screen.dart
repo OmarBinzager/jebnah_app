@@ -36,10 +36,12 @@ import 'package:provider/provider.dart';
 class ProductDetailsScreen extends StatefulWidget {
   final String? productId;
   final bool? fromSearch;
+  final String? initialColorCode;
   const ProductDetailsScreen({
     super.key,
     required this.productId,
     this.fromSearch = false,
+    this.initialColorCode,
   });
 
   @override
@@ -57,7 +59,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
     final ProductProvider productProvider = Provider.of(context, listen: false);
     productProvider.getProductDetails(
       '${widget.productId}',
-      searchQuery: widget.fromSearch!,
+      searchQuery: widget.fromSearch ?? false,
+      initialColorCode: widget.initialColorCode,
     );
     Provider.of<CartProvider>(context, listen: false).getCartData();
     Provider.of<CartProvider>(
@@ -111,6 +114,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
                     productProvider.product!,
                     quantity: cartProvider.quantity,
                     variationIndexList: cartProvider.variationIndex,
+                    selectedColorCode: cartProvider.selectedColorCode,
                   );
 
                   cartProvider.setExistData(
@@ -145,6 +149,12 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
                   }
                 }
 
+                final List<String> activeImages =
+                    productProvider.product?.imagesForColor(
+                      cartProvider.selectedColorCode,
+                    ) ??
+                    [];
+
                 return productProvider.product != null
                     ? !ResponsiveHelper.isDesktop(context)
                           ? Column(
@@ -171,10 +181,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
                                                 SizedBox(
                                                   height: 60,
                                                   child:
-                                                      productProvider
-                                                              .product
-                                                              ?.image !=
-                                                          null
+                                                      activeImages.isNotEmpty
                                                       ? SelectedImageWidget(
                                                           productModel:
                                                               productProvider
@@ -515,7 +522,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
                                                                     ),
                                                                 child: CustomImageWidget(
                                                                   image:
-                                                                      '${splashProvider.baseUrls?.productImageUrl}/${(productProvider.product?.image?.isNotEmpty ?? false) ? productProvider.product!.image![cartProvider.productSelect] : ''}',
+                                                                      '${splashProvider.baseUrls?.productImageUrl}/${activeImages.isNotEmpty ? activeImages[cartProvider.productSelect.clamp(0, activeImages.length - 1)] : ''}',
                                                                   fit: BoxFit
                                                                       .contain,
                                                                 ),
@@ -548,10 +555,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
                                                     SizedBox(
                                                       height: 70,
                                                       child:
-                                                          productProvider
-                                                                  .product!
-                                                                  .image !=
-                                                              null
+                                                          activeImages.isNotEmpty
                                                           ? SelectedImageWidget(
                                                               productModel:
                                                                   productProvider

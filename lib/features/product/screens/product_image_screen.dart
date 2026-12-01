@@ -29,12 +29,19 @@ class _ProductImageScreenState extends State<ProductImageScreen> {
   @override
   void initState() {
     super.initState();
-    pageIndex = Provider.of<ProductProvider>(
+    final int sliderIdx = Provider.of<ProductProvider>(
       context,
       listen: false,
-    ).imageSliderIndex;
-    _pageController = PageController(initialPage: pageIndex = 0);
-    //NetworkInfo.checkConnectivity(context);
+    ).imageSliderIndex ?? 0;
+    final int count = widget.imageList?.length ?? 0;
+    pageIndex = count > 0 ? sliderIdx.clamp(0, count - 1) : 0;
+    _pageController = PageController(initialPage: pageIndex!);
+  }
+
+  @override
+  void dispose() {
+    _pageController?.dispose();
+    super.dispose();
   }
 
   @override
@@ -71,7 +78,7 @@ class _ProductImageScreenState extends State<ProductImageScreen> {
                         backgroundDecoration: BoxDecoration(
                           color: Theme.of(context).cardColor,
                         ),
-                        itemCount: widget.imageList!.length,
+                        itemCount: widget.imageList?.length ?? 0,
                         loadingBuilder: (context, event) => Center(
                           child: SizedBox(
                             width: 20.0,
@@ -143,7 +150,7 @@ class _ProductImageScreenState extends State<ProductImageScreen> {
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             border: Border.all(
-                              color: pageIndex != widget.imageList!.length - 1
+                              color: (widget.imageList != null && pageIndex! < widget.imageList!.length - 1)
                                   ? Theme.of(
                                       context,
                                     ).textTheme.bodyMedium!.color!
@@ -154,7 +161,7 @@ class _ProductImageScreenState extends State<ProductImageScreen> {
                           ),
                           child: InkWell(
                             onTap: () {
-                              if (pageIndex! < widget.imageList!.length) {
+                              if (widget.imageList != null && pageIndex! < widget.imageList!.length - 1) {
                                 _pageController!.animateToPage(
                                   pageIndex! + 1,
                                   duration: const Duration(milliseconds: 500),
@@ -165,7 +172,7 @@ class _ProductImageScreenState extends State<ProductImageScreen> {
                             child: Icon(
                               Icons.arrow_forward_rounded,
                               size: 40,
-                              color: pageIndex != widget.imageList!.length - 1
+                              color: (widget.imageList != null && pageIndex! < widget.imageList!.length - 1)
                                   ? Theme.of(
                                       context,
                                     ).textTheme.bodyMedium!.color!
