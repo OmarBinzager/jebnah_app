@@ -724,11 +724,13 @@ class _OfflinePaymentWidgetState extends State<OfflinePaymentWidget> {
       branchId = configModel.branches![orderProvider.branchIndex].id ?? 1;
     }
 
+    final String trimmedNote = (checkOutData?.orderNote ?? '').trim();
+
     PlaceOrderModel placeOrderBody = PlaceOrderModel(
       cart: carts,
       orderType: checkOutData?.orderType,
       couponCode: checkOutData?.couponCode,
-      orderNote: checkOutData?.orderNote,
+      orderNote: trimmedNote.isNotEmpty ? trimmedNote : null,
       branchId: branchId,
       deliveryAddressId: (orderProvider.addressIndex != -1 &&
               Provider.of<LocationProvider>(

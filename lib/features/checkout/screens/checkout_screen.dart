@@ -78,8 +78,26 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   @override
   void initState() {
     super.initState();
+    _noteController.addListener(_syncOrderNote);
 
     initLoading();
+  }
+
+  void _syncOrderNote() {
+    if (!mounted) return;
+    Provider.of<OrderProvider>(
+      context,
+      listen: false,
+    ).getCheckOutData?.copyWith(orderNote: _noteController.text);
+  }
+
+  @override
+  void dispose() {
+    _noteController.removeListener(_syncOrderNote);
+    _noteController.dispose();
+    searchController.dispose();
+    scrollController.dispose();
+    super.dispose();
   }
 
   @override
@@ -790,6 +808,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                                         dropdownKey:
                                                             dropDownKey,
                                                         weight: weightCharge,
+                                                        noteController:
+                                                            _noteController,
                                                       ),
                                                     ),
                                                   ],
@@ -820,6 +840,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         scrollController: scrollController,
                         dropdownKey: dropDownKey,
                         weight: weightCharge,
+                        noteController: _noteController,
                       ),
                     ),
                 ],
@@ -889,7 +910,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       amount: widget.amount,
       placeOrderDiscount: widget.discount,
       couponCode: widget.couponCode,
-      orderNote: null,
+      orderNote: _noteController.text,
     );
 
     if (_isLoggedIn || CheckOutHelper.isGuestCheckout()) {

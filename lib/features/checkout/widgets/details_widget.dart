@@ -74,6 +74,12 @@ class DetailsWidget extends StatelessWidget {
                 inputType: TextInputType.multiline,
                 inputAction: TextInputAction.newline,
                 capitalization: TextCapitalization.sentences,
+                onChanged: (String value) {
+                  Provider.of<OrderProvider>(
+                    context,
+                    listen: false,
+                  ).getCheckOutData?.copyWith(orderNote: value);
+                },
               ),
             ],
           ),

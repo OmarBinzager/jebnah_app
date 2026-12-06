@@ -46,6 +46,7 @@ class PlaceOrderButtonWidget extends StatelessWidget {
   final ScrollController? scrollController;
   final GlobalKey? dropdownKey;
   final String? orderId;
+  final TextEditingController? noteController;
   const PlaceOrderButtonWidget({
     super.key,
     this.fromOfflinePayment = false,
@@ -56,6 +57,7 @@ class PlaceOrderButtonWidget extends StatelessWidget {
     this.dropdownKey,
     this.weight,
     this.orderId,
+    this.noteController,
   });
 
   void _openDropdown() {
@@ -294,15 +296,28 @@ class PlaceOrderButtonWidget extends StatelessWidget {
                                   ? dateList[orderProvider.selectDateSlot]
                                   : (dateList.isNotEmpty ? dateList[0] : '');
 
+                              final CheckOutModel? latestCheckOutData =
+                                  orderProvider.getCheckOutData ?? checkOutData;
+                              final String rawOrderNote =
+                                  (noteController?.text ??
+                                          latestCheckOutData?.orderNote ??
+                                          '')
+                                      .trim();
+                              final String? effectiveOrderNote =
+                                  rawOrderNote.isNotEmpty ? rawOrderNote : null;
+                              latestCheckOutData?.copyWith(
+                                orderNote: rawOrderNote,
+                              );
+
                               final String selectedPaymentMethodStr = hasValidOffline
                                   ? 'offline_payment'
                                   : (orderProvider.selectedPaymentMethod?.getWay ?? 'cash_on_delivery');
 
                               PlaceOrderModel placeOrderBody = PlaceOrderModel(
                                 cart: carts,
-                                orderType: checkOutData?.orderType,
-                                couponCode: checkOutData?.couponCode,
-                                orderNote: checkOutData?.orderNote,
+                                orderType: latestCheckOutData?.orderType,
+                                couponCode: latestCheckOutData?.couponCode,
+                                orderNote: effectiveOrderNote,
                                 branchId: branchId,
                                 deliveryAddressId: (orderProvider.addressIndex != -1 &&
                                         Provider.of<LocationProvider>(
