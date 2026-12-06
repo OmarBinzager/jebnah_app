@@ -148,13 +148,29 @@ class _ProductWidgetState extends State<ProductWidget> {
   @override
   void didUpdateWidget(covariant ProductWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.product.id != widget.product.id) {
+    if (oldWidget.product.id != widget.product.id ||
+        oldWidget.product.matchedColorCode != widget.product.matchedColorCode ||
+        oldWidget.product.matchedImage != widget.product.matchedImage) {
       _initSelectedColor();
     }
   }
 
   void _initSelectedColor() {
     final variants = widget.product.resolvedColorVariants;
+    final matchedCode = Product.normalizeHexColor(widget.product.matchedColorCode);
+    if (matchedCode != null) {
+      for (final cv in variants) {
+        if (Product.normalizeHexColor(cv.code) == matchedCode) {
+          _selectedColorCode = cv.code;
+          return;
+        }
+      }
+      if (variants.isEmpty) {
+        _selectedColorCode = matchedCode;
+        return;
+      }
+    }
+
     String? initial;
     for (final cv in variants) {
       if (widget.product.isColorInStock(cv.code)) {
@@ -202,7 +218,12 @@ class _ProductWidgetState extends State<ProductWidget> {
     );
     final double? priceWithDiscount = discountValue.discount;
     final String brandOrSellerImageUrl = ProductWidget.getBrandOrSellerImageUrl(context, product);
-    final String displayImage = product.getPrimaryImageForColor(_selectedColorCode);
+    final String? matchedColor = Product.normalizeHexColor(product.matchedColorCode);
+    final String? currentColor = Product.normalizeHexColor(_selectedColorCode);
+    final bool usingMatchedColor = matchedColor != null && currentColor == matchedColor;
+    final String displayImage = (usingMatchedColor && (product.matchedImage?.trim().isNotEmpty ?? false))
+        ? product.matchedImage!.trim()
+        : product.getPrimaryImageForColor(_selectedColorCode);
 
     return Consumer<CartProvider>(
       builder: (context, cartProvider, child) {

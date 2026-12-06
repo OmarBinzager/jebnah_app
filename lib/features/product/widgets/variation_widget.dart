@@ -166,110 +166,130 @@ class VariationWidget extends StatelessWidget {
                 if (choices.isNotEmpty) const SizedBox(height: 16),
               ],
 
-              ...List.generate(choices.length, (attrIdx) {
-                final choice = choices[attrIdx];
-                final List<String> opts = choice.options ?? [];
-                if (opts.isEmpty) return const SizedBox.shrink();
+              ...() {
+                final Map<String, String> priorOptions = {};
+                return List.generate(choices.length, (attrIdx) {
+                  final choice = choices[attrIdx];
+                  final List<String> opts = choice.options ?? [];
+                  if (opts.isEmpty) return const SizedBox.shrink();
 
-                final int selectedIdx = (cartProvider.variationIndex != null &&
-                        attrIdx < cartProvider.variationIndex!.length)
-                    ? cartProvider.variationIndex![attrIdx]
-                    : 0;
+                  final List<int> validIndices = product!.validOptionIndicesForChoice(
+                    attrIdx,
+                    colorCode: selectedColorCode,
+                    priorOptions: priorOptions,
+                  );
+                  if (validIndices.isEmpty) return const SizedBox.shrink();
 
-                return Padding(
-                  padding: EdgeInsets.only(
-                    bottom: attrIdx < choices.length - 1 ? 14 : 0,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${choice.title ?? choice.name ?? ''}:',
-                        style: poppinsMedium.copyWith(
-                          fontSize: Dimensions.fontSizeDefault,
-                          fontWeight: FontWeight.w600,
+                  final int rawSelectedIdx = (cartProvider.variationIndex != null &&
+                          attrIdx < cartProvider.variationIndex!.length)
+                      ? cartProvider.variationIndex![attrIdx]
+                      : validIndices.first;
+                  final int selectedIdx = validIndices.contains(rawSelectedIdx)
+                      ? rawSelectedIdx
+                      : validIndices.first;
+
+                  final Map<String, String> currentPrior = Map<String, String>.from(priorOptions);
+                  if (choice.name != null && selectedIdx >= 0 && selectedIdx < opts.length) {
+                    priorOptions[choice.name!] = opts[selectedIdx].trim();
+                  }
+
+                  return Padding(
+                    padding: EdgeInsets.only(
+                      bottom: attrIdx < choices.length - 1 ? 14 : 0,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${choice.title ?? choice.name ?? ''}:',
+                          style: poppinsMedium.copyWith(
+                            fontSize: Dimensions.fontSizeDefault,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: List.generate(opts.length, (valIdx) {
-                          final String label = opts[valIdx].trim();
-                          final bool isSelected = selectedIdx == valIdx;
-                          final bool isOptionAvailable =
-                              product!.hasAttributeValueInStock(
-                            choice.name ?? '',
-                            label,
-                            colorCode: selectedColorCode,
-                          );
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: validIndices.map((valIdx) {
+                            final String label = opts[valIdx].trim();
+                            final bool isSelected = selectedIdx == valIdx;
+                            final bool isOptionAvailable =
+                                product!.hasAttributeValueInStock(
+                              choice.name ?? '',
+                              label,
+                              colorCode: selectedColorCode,
+                              priorOptions: currentPrior,
+                            );
 
-                          return InkWell(
-                            borderRadius: BorderRadius.circular(
-                              Dimensions.radiusSizeTen,
-                            ),
-                            onTap: () {
-                              cartProvider.setCartVariationIndex(
-                                attrIdx,
-                                valIdx,
-                              );
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 8,
+                            return InkWell(
+                              borderRadius: BorderRadius.circular(
+                                Dimensions.radiusSizeTen,
                               ),
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? Theme.of(context)
-                                        .primaryColor
-                                        .withValues(alpha: 0.12)
-                                    : isOptionAvailable
-                                        ? Theme.of(context).canvasColor
-                                        : Theme.of(context)
-                                            .disabledColor
-                                            .withValues(alpha: 0.08),
-                                borderRadius: BorderRadius.circular(
-                                  Dimensions.radiusSizeTen,
+                              onTap: () {
+                                cartProvider.setCartVariationIndex(
+                                  attrIdx,
+                                  valIdx,
+                                  product: product,
+                                );
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 8,
                                 ),
-                                border: Border.all(
+                                decoration: BoxDecoration(
                                   color: isSelected
-                                      ? Theme.of(context).primaryColor
+                                      ? Theme.of(context)
+                                          .primaryColor
+                                          .withValues(alpha: 0.12)
                                       : isOptionAvailable
-                                          ? Theme.of(context)
-                                              .dividerColor
-                                              .withValues(alpha: 0.4)
+                                          ? Theme.of(context).canvasColor
                                           : Theme.of(context)
                                               .disabledColor
-                                              .withValues(alpha: 0.25),
-                                  width: isSelected ? 1.5 : 1,
+                                              .withValues(alpha: 0.08),
+                                  borderRadius: BorderRadius.circular(
+                                    Dimensions.radiusSizeTen,
+                                  ),
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? Theme.of(context).primaryColor
+                                        : isOptionAvailable
+                                            ? Theme.of(context)
+                                                .dividerColor
+                                                .withValues(alpha: 0.4)
+                                            : Theme.of(context)
+                                                .disabledColor
+                                                .withValues(alpha: 0.25),
+                                    width: isSelected ? 1.5 : 1,
+                                  ),
+                                ),
+                                child: Text(
+                                  label,
+                                  style: poppinsMedium.copyWith(
+                                    fontSize: Dimensions.fontSizeDefault,
+                                    decoration: isOptionAvailable
+                                        ? TextDecoration.none
+                                        : TextDecoration.lineThrough,
+                                    color: isSelected
+                                        ? Theme.of(context).primaryColor
+                                        : isOptionAvailable
+                                            ? Theme.of(context)
+                                                .textTheme
+                                                .bodyLarge
+                                                ?.color
+                                            : Theme.of(context).disabledColor,
+                                  ),
                                 ),
                               ),
-                              child: Text(
-                                label,
-                                style: poppinsMedium.copyWith(
-                                  fontSize: Dimensions.fontSizeDefault,
-                                  decoration: isOptionAvailable
-                                      ? TextDecoration.none
-                                      : TextDecoration.lineThrough,
-                                  color: isSelected
-                                      ? Theme.of(context).primaryColor
-                                      : isOptionAvailable
-                                          ? Theme.of(context)
-                                              .textTheme
-                                              .bodyLarge
-                                              ?.color
-                                          : Theme.of(context).disabledColor,
-                                ),
-                              ),
-                            ),
-                          );
-                        }),
-                      ),
-                    ],
-                  ),
-                );
-              }),
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                    ),
+                  );
+                });
+              }(),
             ],
           ),
         );

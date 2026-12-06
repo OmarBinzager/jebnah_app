@@ -90,6 +90,9 @@ class Product {
   Seller? _seller;
   List<String>? _colors;
   List<ColorImageModel>? _colorImages;
+  String? _matchedColorCode;
+  String? _matchedColorName;
+  String? _matchedImage;
 
   Product({
     int? id,
@@ -120,6 +123,9 @@ class Product {
     int? warrantyYears,
     List<String>? colors,
     List<ColorImageModel>? colorImages,
+    String? matchedColorCode,
+    String? matchedColorName,
+    String? matchedImage,
   }) {
     _id = id;
     _name = name;
@@ -149,6 +155,9 @@ class Product {
     _warrantyYears = warrantyYears;
     _colors = colors;
     _colorImages = colorImages;
+    _matchedColorCode = normalizeHexColor(matchedColorCode);
+    _matchedColorName = matchedColorName;
+    _matchedImage = matchedImage;
   }
 
   int? get id => _id;
@@ -181,6 +190,9 @@ class Product {
   Seller? get seller => _seller;
   List<String>? get colors => _colors;
   List<ColorImageModel>? get colorImages => _colorImages;
+  String? get matchedColorCode => _matchedColorCode;
+  String? get matchedColorName => _matchedColorName;
+  String? get matchedImage => _matchedImage;
 
   static String? normalizeHexColor(String? code) {
     if (code == null) return null;
@@ -340,23 +352,138 @@ class Product {
     return matching.any((v) => (v.stock ?? 0) > 0);
   }
 
-  bool hasAttributeValueInStock(String choiceName, String optionValue, {String? colorCode}) {
+  bool get hasColorScopedVariations {
+    final vars = _variations ?? [];
+    for (final v in vars) {
+      if (normalizeHexColor(v.colorCode) != null) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  bool _variationMatchesChoiceValue(
+    Variations v,
+    String choiceName,
+    String optionValue,
+  ) {
+    final optKey = normalizeVariantKey(optionValue);
+    final opts = v.options;
+    if (opts != null && opts.containsKey(choiceName)) {
+      return normalizeVariantKey(opts[choiceName]) == optKey;
+    }
+    final parts = (v.type ?? '').split('-').map(normalizeVariantKey).toList();
+    return parts.contains(optKey);
+  }
+
+  List<Variations> _variationsForColor(String? colorCode) {
+    final vars = _variations ?? [];
+    final normColor = normalizeHexColor(colorCode);
+    if (normColor == null) return vars;
+    return vars.where((v) => variationMatchesColor(v, normColor)).toList();
+  }
+
+  bool hasAttributeOptionForColor(
+    String choiceName,
+    String optionValue, {
+    String? colorCode,
+    Map<String, String>? priorOptions,
+  }) {
+    final vars = _variations ?? [];
+    if (vars.isEmpty) return true;
+
+    final normColor = normalizeHexColor(colorCode);
+    var colorVars = _variationsForColor(normColor);
+    if (normColor != null && colorVars.isEmpty && !hasColorScopedVariations) {
+      // Legacy product whose variations don't encode color metadata
+      final bool anyColorNameMatch = resolvedColorVariants.any(
+        (cv) => vars.any((v) => variationMatchesColor(v, cv.code, colorName: cv.name)),
+      );
+      if (!anyColorNameMatch) {
+        colorVars = vars;
+      }
+    }
+
+    if (colorVars.isEmpty) return false;
+
+    Iterable<Variations> candidates = colorVars;
+    if (priorOptions != null && priorOptions.isNotEmpty) {
+      final filtered = colorVars.where(
+        (v) => priorOptions.entries.every(
+          (e) => _variationMatchesChoiceValue(v, e.key, e.value),
+        ),
+      );
+      if (filtered.isNotEmpty) {
+        candidates = filtered;
+      }
+    }
+
+    return candidates.any(
+      (v) => _variationMatchesChoiceValue(v, choiceName, optionValue),
+    );
+  }
+
+  List<int> validOptionIndicesForChoice(
+    int attrIdx, {
+    String? colorCode,
+    Map<String, String>? priorOptions,
+  }) {
+    if (_choiceOptions == null || attrIdx < 0 || attrIdx >= _choiceOptions!.length) {
+      return const [];
+    }
+    final choice = _choiceOptions![attrIdx];
+    final opts = choice.options ?? const [];
+    final choiceName = choice.name ?? '';
+    final List<int> indices = [];
+    for (int idx = 0; idx < opts.length; idx++) {
+      if (hasAttributeOptionForColor(
+        choiceName,
+        opts[idx].trim(),
+        colorCode: colorCode,
+        priorOptions: priorOptions,
+      )) {
+        indices.add(idx);
+      }
+    }
+    return indices;
+  }
+
+  bool hasAttributeValueInStock(
+    String choiceName,
+    String optionValue, {
+    String? colorCode,
+    Map<String, String>? priorOptions,
+  }) {
     final vars = _variations ?? [];
     if (vars.isEmpty) {
       return (_totalStock ?? 0) > 0;
     }
-    final optKey = normalizeVariantKey(optionValue);
     final normColor = normalizeHexColor(colorCode);
-    return vars.any((v) {
+    var candidates = vars.where((v) {
       if ((v.stock ?? 0) <= 0) return false;
       if (normColor != null && !variationMatchesColor(v, normColor)) return false;
-      final opts = v.options;
-      if (opts != null && opts.containsKey(choiceName)) {
-        return normalizeVariantKey(opts[choiceName]) == optKey;
-      }
-      final parts = (v.type ?? '').split('-').map(normalizeVariantKey).toList();
-      return parts.contains(optKey);
-    });
+      return _variationMatchesChoiceValue(v, choiceName, optionValue);
+    }).toList();
+
+    if (priorOptions != null && priorOptions.isNotEmpty) {
+      final exact = candidates.where(
+        (v) => priorOptions.entries.every(
+          (e) => _variationMatchesChoiceValue(v, e.key, e.value),
+        ),
+      );
+      if (exact.isNotEmpty) return true;
+      // Only fall back when priorOptions match at least one variation of this color
+      final anyPriorMatches = vars.any(
+        (v) =>
+            (normColor == null || variationMatchesColor(v, normColor)) &&
+            priorOptions.entries.every(
+              (e) => _variationMatchesChoiceValue(v, e.key, e.value),
+            ),
+      );
+      if (anyPriorMatches) return false;
+    }
+
+    return candidates.isNotEmpty;
   }
 
   Variations? findMatchingVariation({
@@ -408,7 +535,11 @@ class Product {
 
     if (fallbackType != null && fallbackType.isNotEmpty) {
       final key = normalizeVariantKey(fallbackType);
+      final colorScoped = hasColorScopedVariations;
       for (final v in vars) {
+        if (normColor != null && colorScoped && !variationMatchesColor(v, normColor)) {
+          continue;
+        }
         if (normalizeVariantKey(v.type) == key) return v;
       }
     }
@@ -640,6 +771,11 @@ class Product {
 
       _colors = Product.parseColorsList(json['colors']);
       _colorImages = Product.parseColorImagesList(json['color_images']);
+      _matchedColorCode = Product.normalizeHexColor(
+        json['matched_color_code']?.toString(),
+      );
+      _matchedColorName = json['matched_color_name']?.toString();
+      _matchedImage = json['matched_image']?.toString();
     } catch (e) {
       debugPrint('❌ Error parsing product: $e');
     }
@@ -703,6 +839,15 @@ class Product {
     }
     if (_colorImages != null) {
       data['color_images'] = _colorImages!.map((e) => e.toJson()).toList();
+    }
+    if (_matchedColorCode != null) {
+      data['matched_color_code'] = _matchedColorCode;
+    }
+    if (_matchedColorName != null) {
+      data['matched_color_name'] = _matchedColorName;
+    }
+    if (_matchedImage != null) {
+      data['matched_image'] = _matchedImage;
     }
 
     return data;

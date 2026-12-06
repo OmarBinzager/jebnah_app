@@ -134,7 +134,15 @@ class _SearchResultScreenState extends State<SearchResultScreen> {
                                                 ),
 
                                                 Text(
-                                                  widget.searchString!,
+                                                  widget.searchString ==
+                                                          SearchProvider
+                                                              .visualSearchToken
+                                                      ? getTranslated(
+                                                          'visual_search',
+                                                          context,
+                                                        )
+                                                      : (widget.searchString ??
+                                                          ''),
                                                   style: poppinsLight.copyWith(
                                                     fontSize: Dimensions
                                                         .paddingSizeLarge,
@@ -358,7 +366,14 @@ class _SearchResultScreenState extends State<SearchResultScreen> {
                                       false)
                                 ? PaginatedListWidget(
                                     scrollController: scrollController,
-                                    onPaginate: (offset) async =>
+                                    onPaginate: (offset) async {
+                                      if (widget.searchString ==
+                                          SearchProvider.visualSearchToken) {
+                                        await searchProvider
+                                            .searchProductsByImage(
+                                              offset: offset ?? 1,
+                                            );
+                                      } else {
                                         await searchProvider.getSearchProduct(
                                           offset: offset ?? 1,
                                           query: widget.searchString ?? '',
@@ -366,7 +381,9 @@ class _SearchResultScreenState extends State<SearchResultScreen> {
                                           priceHigh: searchProvider.upperValue,
                                           filterType:
                                               searchProvider.selectedFilter,
-                                        ),
+                                        );
+                                      }
+                                    },
                                     totalSize: searchProvider
                                         .searchProductModel
                                         ?.totalSize,

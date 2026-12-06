@@ -296,11 +296,19 @@ class CartProvider extends ChangeNotifier {
         variationIndexList: _variationIndex,
       );
       if (currentMatch == null || (currentMatch.stock ?? 0) <= 0) {
+        Variations? fallbackForColor;
         for (final v in (product.variations ?? [])) {
-          if ((v.stock ?? 0) > 0 && product.variationMatchesColor(v, _selectedColorCode)) {
-            _applyVariationIndicesFromVariation(product, v);
-            break;
+          if (product.variationMatchesColor(v, _selectedColorCode)) {
+            fallbackForColor ??= v;
+            if ((v.stock ?? 0) > 0) {
+              fallbackForColor = v;
+              break;
+            }
           }
+        }
+        if (fallbackForColor != null &&
+            (currentMatch == null || (fallbackForColor.stock ?? 0) > 0)) {
+          _applyVariationIndicesFromVariation(product, fallbackForColor);
         }
       }
     }
@@ -316,9 +324,50 @@ class CartProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setCartVariationIndex(int index, int i) {
+  void setCartVariationIndex(int index, int i, {Product? product}) {
     if (_variationIndex != null && index >= 0 && index < _variationIndex!.length) {
       _variationIndex![index] = i;
+
+      if (product != null &&
+          (product.variations?.isNotEmpty ?? false) &&
+          product.choiceOptions != null &&
+          index < product.choiceOptions!.length) {
+        final currentMatch = product.findMatchingVariation(
+          colorCode: _selectedColorCode,
+          variationIndexList: _variationIndex,
+        );
+        if (currentMatch == null) {
+          final targetChoice = product.choiceOptions![index];
+          final targetOpts = targetChoice.options ?? const [];
+          if (i >= 0 && i < targetOpts.length) {
+            final chosenValue = targetOpts[i].trim();
+            final targetKey = targetChoice.name ?? '';
+            Variations? candidate;
+            for (final v in product.variations!) {
+              if (_selectedColorCode != null &&
+                  !product.variationMatchesColor(v, _selectedColorCode)) {
+                continue;
+              }
+              final bool matchesChosen = (v.options != null && v.options!.containsKey(targetKey))
+                  ? Product.normalizeVariantKey(v.options![targetKey]) ==
+                      Product.normalizeVariantKey(chosenValue)
+                  : (v.type ?? '')
+                      .split('-')
+                      .map(Product.normalizeVariantKey)
+                      .contains(Product.normalizeVariantKey(chosenValue));
+              if (!matchesChosen) continue;
+              candidate ??= v;
+              if ((v.stock ?? 0) > 0) {
+                candidate = v;
+                break;
+              }
+            }
+            if (candidate != null) {
+              _applyVariationIndicesFromVariation(product, candidate);
+            }
+          }
+        }
+      }
     }
     _pendingCartList.clear();
     _quantity = 1;
