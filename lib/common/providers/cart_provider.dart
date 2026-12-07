@@ -19,6 +19,7 @@ class CartProvider extends ChangeNotifier {
   int _quantity = 1;
   List<int>? _variationIndex;
   String? _selectedColorCode;
+  String? _galleryColorCode;
 
   int get productSelect => _productSelect;
   List<CartModel> get cartList => _cartList;
@@ -28,6 +29,7 @@ class CartProvider extends ChangeNotifier {
   int get quantity => _quantity;
   List<int>? get variationIndex => _variationIndex;
   String? get selectedColorCode => _selectedColorCode;
+  String? get galleryColorCode => _galleryColorCode;
 
   void getCartData({bool isUpdate = false}) {
     _cartList = [];
@@ -254,6 +256,10 @@ class CartProvider extends ChangeNotifier {
       chosenColor ??= colorVariants.first.code;
     }
     _selectedColorCode = chosenColor;
+    // Show main gallery images by default unless an explicit initialColorCode was requested.
+    _galleryColorCode = (initialColorCode != null && chosenColor != null)
+        ? chosenColor
+        : null;
 
     Variations? targetVar;
     if (vars.isNotEmpty) {
@@ -283,6 +289,7 @@ class CartProvider extends ChangeNotifier {
 
   void setSelectedColor(String? colorCode, {Product? product}) {
     _selectedColorCode = Product.normalizeHexColor(colorCode);
+    _galleryColorCode = _selectedColorCode;
     _productSelect = 0;
     _quantity = 1;
     _cartIndex = null;

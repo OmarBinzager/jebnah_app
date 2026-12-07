@@ -29,7 +29,7 @@ class SelectedImageWidget extends StatelessWidget {
       builder: (context, cartState, productProvider, child) {
         final Product? activeProduct = productModel ?? productProvider.product;
         final List<String> activeImages =
-            activeProduct?.imagesForColor(cartState.selectedColorCode) ?? [];
+            activeProduct?.imagesForColor(cartState.galleryColorCode) ?? [];
 
         if (activeImages.isEmpty) {
           return const SizedBox.shrink();

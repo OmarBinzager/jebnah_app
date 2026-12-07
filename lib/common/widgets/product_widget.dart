@@ -171,17 +171,7 @@ class _ProductWidgetState extends State<ProductWidget> {
       }
     }
 
-    String? initial;
-    for (final cv in variants) {
-      if (widget.product.isColorInStock(cv.code)) {
-        initial = cv.code;
-        break;
-      }
-    }
-    if (initial == null && variants.isNotEmpty) {
-      initial = variants.first.code;
-    }
-    _selectedColorCode = initial;
+    _selectedColorCode = null;
   }
 
   @override

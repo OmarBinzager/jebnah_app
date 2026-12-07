@@ -151,7 +151,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
 
                 final List<String> activeImages =
                     productProvider.product?.imagesForColor(
-                      cartProvider.selectedColorCode,
+                      cartProvider.galleryColorCode,
                     ) ??
                     [];
 

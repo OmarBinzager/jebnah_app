@@ -28,7 +28,7 @@ class _ProductImageWidgetState extends State<ProductImageWidget> {
   void initState() {
     super.initState();
     final cartProvider = Provider.of<CartProvider>(context, listen: false);
-    _lastColorCode = cartProvider.selectedColorCode;
+    _lastColorCode = cartProvider.galleryColorCode;
     _lastSelectedIndex = cartProvider.productSelect;
     _pageController = PageController(initialPage: _lastSelectedIndex);
   }
@@ -74,9 +74,9 @@ class _ProductImageWidgetState extends State<ProductImageWidget> {
     return Consumer<CartProvider>(
       builder: (context, cartProvider, _) {
         final List<String> activeImages =
-            widget.productModel?.imagesForColor(cartProvider.selectedColorCode) ?? [];
+            widget.productModel?.imagesForColor(cartProvider.galleryColorCode) ?? [];
         _syncPageController(
-          cartProvider.selectedColorCode,
+          cartProvider.galleryColorCode,
           cartProvider.productSelect,
           activeImages.length,
         );
