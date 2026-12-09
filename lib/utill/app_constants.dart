@@ -5,7 +5,7 @@ import 'images.dart';
 
 class AppConstants {
   static const String appName = 'Jebnah';
-  static const String appVersion = '1.0.8';
+  static const String appVersion = '1.1.3';
 
   /// Flutter Sdk : 3.38.5
   static const AppMode appMode = AppMode.release;

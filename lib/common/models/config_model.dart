@@ -557,7 +557,7 @@ class ConfigModel {
       data['play_store_config'] = _playStoreConfig!.toJson();
     }
     if (_appStoreConfig != null) {
-      data['play_store_config'] = _appStoreConfig!.toJson();
+      data['app_store_config'] = _appStoreConfig!.toJson();
     }
     if (customerLogin != null) {
       data['customer_login'] = customerLogin!.toJson();

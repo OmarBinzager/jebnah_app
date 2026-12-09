@@ -46,21 +46,24 @@ class UpdateScreen extends StatelessWidget {
                 CustomButtonWidget(
                   buttonText: getTranslated('update_now', context),
                   onPressed: () async {
-                    String? appUrl = 'https://google.com';
+                    String? appUrl;
                     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
                       appUrl =
-                          splashProvider.configModel!.playStoreConfig!.link;
+                          splashProvider.configModel?.playStoreConfig?.link;
                     } else if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
-                      appUrl = splashProvider.configModel!.appStoreConfig!.link;
+                      appUrl = splashProvider.configModel?.appStoreConfig?.link;
                     }
-                    if (await canLaunchUrl(Uri.parse(appUrl!))) {
+                    final Uri? parsedUri = (appUrl != null && appUrl.trim().isNotEmpty)
+                        ? Uri.tryParse(appUrl.trim())
+                        : null;
+                    if (parsedUri != null && await canLaunchUrl(parsedUri)) {
                       launchUrl(
-                        Uri.parse(appUrl),
+                        parsedUri,
                         mode: LaunchMode.externalApplication,
                       );
                     } else {
                       showCustomSnackBarHelper(
-                        '${'can_not_launch'.tr} $appUrl',
+                        '${'can_not_launch'.tr} ${appUrl ?? ''}'.trim(),
                       );
                     }
                   },

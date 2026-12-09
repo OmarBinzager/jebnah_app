@@ -9,6 +9,7 @@ import '../../../common/enums/notification_type.dart';
 import '../../../common/models/config_model.dart';
 import '../../../common/models/notification_body.dart';
 import '../../../common/widgets/custom_pop_scope_handel_deep_link_widget.dart';
+import '../../../helper/app_version_helper.dart';
 import '../../../helper/custom_snackbar_helper.dart';
 import '../../../helper/maintenance_helper.dart';
 import '../../../helper/notification_helper.dart';
@@ -19,7 +20,6 @@ import '../../../features/splash/providers/splash_provider.dart';
 import '../../../helper/route_helper.dart';
 import '../../../localization/language_constraints.dart';
 import '../../../main.dart';
-import '../../../utill/app_constants.dart';
 import '../../../utill/images.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
@@ -100,69 +100,53 @@ class _SplashScreenState extends State<SplashScreen>
       context,
       listen: false,
     );
+    final Future<String> versionFuture = AppVersionHelper.getInstalledVersion();
     ConfigModel? configModel;
     try {
-      configModel = await splashProvider.initConfig(
-        context,
-        source: DataSourceEnum.local,
-      );
+      // Fetch fresh config first so min_version changes take effect immediately
+      configModel = await splashProvider
+          .initConfig(context, source: DataSourceEnum.client)
+          .timeout(const Duration(seconds: 4), onTimeout: () => null);
       if (configModel == null && mounted) {
-        configModel = await splashProvider
-            .initConfig(context, source: DataSourceEnum.client)
-            .timeout(const Duration(seconds: 4), onTimeout: () => null);
+        configModel = await splashProvider.initConfig(
+          context,
+          source: DataSourceEnum.local,
+        );
       }
     } catch (e) {
       if (kDebugMode) {
         print('Error loading config during splash: $e');
       }
-    }
-
-    if (mounted) {
-      _onConfigAction(configModel, splashProvider, context);
-    }
-  }
-
-  bool _isVersionBelow({required String currentVersion, required String? minVersion}) {
-    if (minVersion == null || minVersion.trim().isEmpty) return false;
-
-    final currentClean = currentVersion.split('+').first.trim();
-    final minClean = minVersion.split('+').first.trim();
-
-    if (minClean == '0' || minClean == '0.0' || minClean == '0.0.0') return false;
-
-    final currentParts = currentClean.split('.').map((e) => int.tryParse(e) ?? 0).toList();
-    final minParts = minClean.split('.').map((e) => int.tryParse(e) ?? 0).toList();
-
-    final maxLength = currentParts.length > minParts.length ? currentParts.length : minParts.length;
-
-    for (int i = 0; i < maxLength; i++) {
-      final currentPart = i < currentParts.length ? currentParts[i] : 0;
-      final minPart = i < minParts.length ? minParts[i] : 0;
-
-      if (currentPart < minPart) {
-        return true;
-      } else if (currentPart > minPart) {
-        return false;
+      if (mounted && configModel == null) {
+        try {
+          configModel = await splashProvider.initConfig(
+            context,
+            source: DataSourceEnum.local,
+          );
+        } catch (_) {}
       }
     }
-    return false;
+
+    final String installedVersion = await versionFuture;
+    if (mounted) {
+      _onConfigAction(
+        configModel,
+        splashProvider,
+        context,
+        installedVersion: installedVersion,
+      );
+    }
   }
 
   void _onConfigAction(
     ConfigModel? configModel,
     SplashProvider splashProvider,
-    BuildContext context,
-  ) {
+    BuildContext context, {
+    required String installedVersion,
+  }) {
     if (configModel != null) {
       splashProvider.getDeliveryInfo();
       splashProvider.initializeScreenList();
-    }
-
-    String? minimumVersion;
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      minimumVersion = splashProvider.configModel?.playStoreConfig?.minVersion;
-    } else if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
-      minimumVersion = splashProvider.configModel?.appStoreConfig?.minVersion;
     }
 
     final int elapsedTime = DateTime.now()
@@ -173,10 +157,10 @@ class _SplashScreenState extends State<SplashScreen>
     Future.delayed(Duration(milliseconds: remainingTime)).then((_) {
       if (!mounted) return;
 
-      if (configModel != null &&
-          _isVersionBelow(
-            currentVersion: AppConstants.appVersion,
-            minVersion: minimumVersion,
+      if (AppVersionHelper.isForceUpdateRequired(
+            configModel: configModel,
+            currentVersion: installedVersion,
+            platform: defaultTargetPlatform,
           ) &&
           !ResponsiveHelper.isWeb()) {
         RouteHelper.getUpdateRoute(
