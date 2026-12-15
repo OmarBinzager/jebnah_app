@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../../features/onboarding/domain/models/onboarding_model.dart';
-import '../../../utill/dimensions.dart';
-import '../../../utill/styles.dart';
 
 class OnBoardingWidget extends StatelessWidget {
   final OnBoardingModel onBoardingModel;
@@ -9,37 +7,14 @@ class OnBoardingWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Expanded(
-          flex: 7,
-          child: Padding(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeExtraLarge),
-            child: Image.asset(onBoardingModel.imageUrl),
-          ),
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        child: Image.asset(
+          onBoardingModel.imageUrl,
+          fit: BoxFit.contain,
         ),
-
-        Expanded(
-          flex: 1,
-          child: Text(
-            onBoardingModel.title ?? '',
-            style: poppinsMedium.copyWith(
-              fontSize: Dimensions.fontSizeLarge,
-              color: Theme.of(context).primaryColor,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ),
-
-        Expanded(
-          flex: 2,
-          child: Text(
-            onBoardingModel.description ?? '',
-            style: poppinsLight.copyWith(fontSize: Dimensions.fontSizeLarge),
-            textAlign: TextAlign.center,
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

@@ -2,10 +2,11 @@ import 'package:flutter/services.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../../../common/widgets/custom_alert_dialog_widget.dart';
+import '../../../../common/widgets/jebnah_icon.dart';
 import '../../../../features/splash/providers/splash_provider.dart';
 import '../../../../helper/responsive_helper.dart';
 import '../../../../localization/language_constraints.dart';
-import '../../../../utill/dimensions.dart';
+import '../../../../theme/jebnah_design_tokens.dart';
 import 'package:provider/provider.dart';
 
 class CustomPopScopeWidget extends StatefulWidget {
@@ -57,14 +58,20 @@ class _CustomPopScopeWidgetState extends State<CustomPopScopeWidget> {
               title: getTranslated('close_the_app', context),
               subTitle: getTranslated('do_you_want_to_close_and', context),
               rightButtonText: getTranslated('exit', context),
+              buttonColor: JebnahTokens.rose,
               iconWidget: Container(
+                width: 64,
+                height: 64,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).primaryColor,
+                  color: JebnahTokens.rose.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
-                child: const Padding(
-                  padding: EdgeInsets.all(Dimensions.paddingSizeDefault),
-                  child: Icon(Icons.logout, color: Colors.white, size: 40),
+                child: const Center(
+                  child: JebnahIcon(
+                    JebnahIcons.logoutLine,
+                    size: 28,
+                    color: JebnahTokens.rose,
+                  ),
                 ),
               ),
               onPressRight: () {

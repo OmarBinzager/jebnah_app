@@ -7,6 +7,7 @@ import '../../../helper/responsive_helper.dart';
 import '../../../helper/route_helper.dart';
 import '../../../localization/language_constraints.dart';
 import '../../../features/splash/providers/splash_provider.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../utill/color_resources.dart';
 import '../../../utill/dimensions.dart';
 import '../../../utill/styles.dart';
@@ -33,8 +34,9 @@ class ProductReviewWidget extends StatelessWidget {
             : Dimensions.paddingSizeSmall,
       ),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(Dimensions.radiusSizeDefault),
-        color: Theme.of(context).hintColor.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(16),
+        color: JebnahTokens.card(context),
+        border: Border.all(color: JebnahTokens.border(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

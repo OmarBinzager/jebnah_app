@@ -1,29 +1,28 @@
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:flutter/material.dart';
-import '../../../common/enums/footer_type_enum.dart';
-import '../../../common/models/config_model.dart';
-import '../../../common/widgets/custom_app_bar_widget.dart';
-import '../../../common/widgets/custom_button_widget.dart';
-import '../../../common/widgets/custom_pop_scope_widget.dart';
-import '../../../common/widgets/custom_text_field_widget.dart';
-import '../../../common/widgets/footer_web_widget.dart';
-import '../../../common/widgets/web_app_bar_widget.dart';
-import '../../../features/auth/domain/models/user_log_data.dart';
-import '../../../features/auth/enum/from_page_enum.dart';
-import '../../../features/auth/enum/verification_type_enum.dart';
-import '../../../features/auth/providers/auth_provider.dart';
-import '../../../features/auth/providers/verification_provider.dart';
-import '../../../features/auth/widgets/social_login_widget.dart';
-import '../../../features/splash/providers/splash_provider.dart';
-import '../../../helper/auth_helper.dart';
-import '../../../helper/custom_snackbar_helper.dart';
-import '../../../helper/phone_number_checker_helper.dart';
-import '../../../helper/responsive_helper.dart';
-import '../../../helper/route_helper.dart';
-import '../../../localization/language_constraints.dart';
-import '../../../utill/dimensions.dart';
-import '../../../utill/images.dart';
-import '../../../utill/styles.dart';
+import 'package:jebnah/common/enums/footer_type_enum.dart';
+import 'package:jebnah/common/models/config_model.dart';
+import 'package:jebnah/common/widgets/custom_button_widget.dart';
+import 'package:jebnah/common/widgets/custom_text_field_widget.dart';
+import 'package:jebnah/common/widgets/footer_web_widget.dart';
+import 'package:jebnah/common/widgets/web_app_bar_widget.dart';
+import 'package:jebnah/features/auth/domain/models/user_log_data.dart';
+import 'package:jebnah/features/auth/enum/from_page_enum.dart';
+import 'package:jebnah/features/auth/enum/verification_type_enum.dart';
+import 'package:jebnah/features/auth/providers/auth_provider.dart';
+import 'package:jebnah/features/auth/providers/verification_provider.dart';
+import 'package:jebnah/features/auth/widgets/auth_hero_scaffold.dart';
+import 'package:jebnah/features/auth/widgets/social_login_widget.dart';
+import 'package:jebnah/features/splash/providers/splash_provider.dart';
+import 'package:jebnah/helper/auth_helper.dart';
+import 'package:jebnah/helper/custom_snackbar_helper.dart';
+import 'package:jebnah/helper/phone_number_checker_helper.dart';
+import 'package:jebnah/helper/responsive_helper.dart';
+import 'package:jebnah/helper/route_helper.dart';
+import 'package:jebnah/localization/language_constraints.dart';
+import 'package:jebnah/theme/jebnah_design_tokens.dart';
+import 'package:jebnah/utill/dimensions.dart';
+import 'package:jebnah/utill/styles.dart';
 import 'package:provider/provider.dart';
 
 class SendOtpScreen extends StatefulWidget {
@@ -35,436 +34,216 @@ class SendOtpScreen extends StatefulWidget {
 
 class _SendOtpScreenState extends State<SendOtpScreen> {
   String? countryCode;
-  TextEditingController? _phoneNumberController;
+  final TextEditingController _phoneNumberController = TextEditingController();
+  final FocusNode _numberFocus = FocusNode();
 
   @override
   void initState() {
     super.initState();
-    _phoneNumberController = TextEditingController();
-
-    final ConfigModel configModel = Provider.of<SplashProvider>(
-      context,
-      listen: false,
-    ).configModel!;
     final AuthProvider authProvider = Provider.of<AuthProvider>(
       context,
       listen: false,
     );
-
-    UserLogData? userData = authProvider.getUserData();
-    if (userData != null && userData.loginType == FromPage.otp.name) {
-      if (userData.phoneNumber != null) {
-        _phoneNumberController!.text =
-            PhoneNumberCheckerHelper.getPhoneNumber(
-              userData.phoneNumber ?? '',
-              userData.countryCode ?? '',
-            ) ??
-            '';
-      }
-      countryCode ??= userData.countryCode;
-    } else {
-      countryCode ??= CountryCode.fromCountryCode(
-        configModel.country!,
-      ).dialCode;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final Size size = MediaQuery.of(context).size;
     final ConfigModel configModel = Provider.of<SplashProvider>(
       context,
       listen: false,
     ).configModel!;
+    final UserLogData? userData = authProvider.getUserData();
 
-    return CustomPopScopeWidget(
-      child: Scaffold(
-        appBar: ResponsiveHelper.isDesktop(context)
-            ? const PreferredSize(
-                preferredSize: Size.fromHeight(120),
-                child: WebAppBarWidget(),
-              )
-            : PreferredSize(
-                preferredSize: const Size.fromHeight(40),
-                child: CustomAppBarWidget(
-                  isBackButtonExist: true,
-                  title: '',
-                  onBackPressed: () {
-                    if (Navigator.canPop(context)) {
-                      Navigator.pop(context);
-                    }
-                  },
-                ),
+    if (userData != null) {
+      if (userData.phoneNumber != null) {
+        _phoneNumberController.text = userData.phoneNumber!;
+      }
+      countryCode ??= userData.countryCode;
+    }
+    countryCode ??= CountryCode.fromCountryCode(configModel.country!).dialCode;
+  }
+
+  @override
+  void dispose() {
+    _phoneNumberController.dispose();
+    _numberFocus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ConfigModel configModel = Provider.of<SplashProvider>(
+      context,
+      listen: false,
+    ).configModel!;
+    final bool isDesktop = ResponsiveHelper.isDesktop(context);
+
+    return Scaffold(
+      backgroundColor: JebnahTokens.background(context),
+      appBar: isDesktop
+          ? const PreferredSize(
+              preferredSize: Size.fromHeight(120),
+              child: WebAppBarWidget(),
+            )
+          : null,
+      body: Column(
+        children: [
+          Expanded(
+            child: AuthHeroScaffold(
+              title: getTranslated('otp_login', context),
+              subtitle: getTranslated(
+                'please_enter_your_mobile_number_to',
+                context,
               ),
-        body: SafeArea(
-          child: Center(
-            child: CustomScrollView(
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Phone number field
+                  CustomTextFieldWidget(
+                    countryDialCode: countryCode,
+                    onCountryChanged: (CountryCode value) {
+                      setState(() {
+                        countryCode = value.dialCode;
+                      });
+                    },
+                    hintText: getTranslated('number_hint', context),
+                    title: getTranslated('phone_number', context),
+                    isShowBorder: true,
+                    controller: _phoneNumberController,
+                    focusNode: _numberFocus,
+                    inputType: TextInputType.phone,
+                    inputAction: TextInputAction.done,
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Get OTP Button
+                  Consumer<VerificationProvider>(
+                    builder: (context, verificationProvider, _) {
+                      return CustomButtonWidget(
+                        isLoading: verificationProvider.isLoading,
+                        buttonText: getTranslated('get_otp', context),
+                        backgroundColor: JebnahTokens.green,
+                        borderRadius: 14,
+                        height: 52,
+                        onPressed: () async {
+                          if (_phoneNumberController.text.isEmpty) {
+                            showCustomSnackBarHelper(
+                              getTranslated('enter_phone_number', context),
+                            );
+                          } else {
+                            String rawNumber =
+                                _phoneNumberController.text.trim();
+                            String phoneWithCountryCode;
+                            if (rawNumber.startsWith('+')) {
+                              phoneWithCountryCode = rawNumber;
+                            } else if (countryCode != null &&
+                                rawNumber.startsWith(
+                                  countryCode!.replaceAll('+', ''),
+                                )) {
+                              phoneWithCountryCode = '+$rawNumber';
+                            } else {
+                              if (rawNumber.startsWith('0')) {
+                                rawNumber = rawNumber.substring(1);
+                              }
+                              phoneWithCountryCode =
+                                  '${countryCode ?? ''}$rawNumber';
+                            }
+                            if (PhoneNumberCheckerHelper
+                                .isPhoneValidWithCountryCode(
+                              phoneWithCountryCode,
+                            )) {
+                              if (AuthHelper.isPhoneVerificationEnable(
+                                configModel,
+                              )) {
+                                await verificationProvider.sendVerificationCode(
+                                  context,
+                                  configModel,
+                                  phoneWithCountryCode,
+                                  type: VerificationType.phone.name,
+                                  fromPage: FromPage.otp.name,
+                                );
+                              }
+                            } else {
+                              showCustomSnackBarHelper(
+                                getTranslated('invalid_phone_number', context),
+                              );
+                            }
+                          }
+                        },
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Social login when manual login is disabled
+                  if (AuthHelper.isSocialMediaLoginEnable(configModel) &&
+                      !AuthHelper.isManualLoginEnable(configModel)) ...[
+                    Row(
                       children: [
-                        if (ResponsiveHelper.isDesktop(context))
-                          SizedBox(height: size.width * 0.02),
-
-                        Center(
-                          child: Container(
-                            width: size.width > 700 ? 450 : size.width,
-                            margin: const EdgeInsets.only(
-                              top: Dimensions.paddingSizeLarge,
-                            ),
-                            padding: size.width > 700
-                                ? const EdgeInsets.all(
-                                    Dimensions.paddingSizeDefault,
-                                  )
-                                : null,
-                            decoration: size.width > 700
-                                ? BoxDecoration(
-                                    color: Theme.of(context).cardColor,
-                                    borderRadius: BorderRadius.circular(10),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Theme.of(context).shadowColor,
-                                        blurRadius: 5,
-                                        spreadRadius: 1,
-                                      ),
-                                    ],
-                                  )
-                                : null,
-                            child: Center(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  SizedBox(
-                                    height: ResponsiveHelper.isDesktop(context)
-                                        ? size.height * 0.08
-                                        : size.height * 0.14,
-                                  ),
-
-                                  Consumer<SplashProvider>(
-                                    builder: (context, splash, child) {
-                                      return Directionality(
-                                        textDirection: TextDirection.ltr,
-                                        child: Image.asset(
-                                          Images.appLogo,
-                                          height:
-                                              ResponsiveHelper.isDesktop(
-                                                context,
-                                              )
-                                              ? MediaQuery.of(
-                                                      context,
-                                                    ).size.height *
-                                                    0.15
-                                              : MediaQuery.of(
-                                                      context,
-                                                    ).size.height /
-                                                    4.5,
-                                          fit: BoxFit.scaleDown,
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                  SizedBox(height: size.height * 0.05),
-
-                                  Row(
-                                    children: [
-                                      Expanded(child: Container()),
-
-                                      Expanded(
-                                        flex: 7,
-                                        child: Column(
-                                          children: [
-                                            CustomTextFieldWidget(
-                                              countryDialCode: countryCode,
-                                              onCountryChanged:
-                                                  (CountryCode value) =>
-                                                      countryCode =
-                                                          value.dialCode,
-                                              hintText: getTranslated(
-                                                'number_hint',
-                                                context,
-                                              ),
-                                              isShowBorder: true,
-                                              controller:
-                                                  _phoneNumberController,
-                                              inputType: TextInputType.phone,
-                                              title: getTranslated(
-                                                'mobile_number',
-                                                context,
-                                              ),
-                                            ),
-                                            SizedBox(
-                                              height: size.height * 0.03,
-                                            ),
-
-                                            Consumer<AuthProvider>(
-                                              builder: (context, authProvider, child) {
-                                                return InkWell(
-                                                  splashColor:
-                                                      Colors.transparent,
-                                                  highlightColor:
-                                                      Colors.transparent,
-                                                  onTap: () => authProvider
-                                                      .onChangeRememberMeStatus(),
-                                                  child: Row(
-                                                    children: [
-                                                      Container(
-                                                        width: 18,
-                                                        height: 18,
-                                                        decoration: BoxDecoration(
-                                                          color:
-                                                              authProvider
-                                                                  .isActiveRememberMe
-                                                              ? Theme.of(
-                                                                  context,
-                                                                ).primaryColor
-                                                              : Theme.of(
-                                                                  context,
-                                                                ).cardColor,
-                                                          border: Border.all(
-                                                            color:
-                                                                authProvider
-                                                                    .isActiveRememberMe
-                                                                ? Colors
-                                                                      .transparent
-                                                                : Theme.of(
-                                                                    context,
-                                                                  ).primaryColor,
-                                                          ),
-                                                          borderRadius:
-                                                              BorderRadius.circular(
-                                                                3,
-                                                              ),
-                                                        ),
-                                                        child:
-                                                            authProvider
-                                                                .isActiveRememberMe
-                                                            ? const Icon(
-                                                                Icons.done,
-                                                                color: Colors
-                                                                    .white,
-                                                                size: 17,
-                                                              )
-                                                            : const SizedBox.shrink(),
-                                                      ),
-                                                      const SizedBox(
-                                                        width: Dimensions
-                                                            .paddingSizeSmall,
-                                                      ),
-
-                                                      Text(
-                                                        getTranslated(
-                                                          'remember_me',
-                                                          context,
-                                                        ),
-                                                        style: Theme.of(context)
-                                                            .textTheme
-                                                            .displayMedium!
-                                                            .copyWith(
-                                                              fontSize: Dimensions
-                                                                  .fontSizeExtraSmall,
-                                                              color:
-                                                                  Theme.of(
-                                                                        context,
-                                                                      )
-                                                                      .textTheme
-                                                                      .bodyMedium
-                                                                      ?.color,
-                                                            ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                );
-                                              },
-                                            ),
-                                            SizedBox(
-                                              height: size.height * 0.03,
-                                            ),
-
-                                            Consumer<VerificationProvider>(
-                                              builder:
-                                                  (
-                                                    context,
-                                                    verificationProvider,
-                                                    child,
-                                                  ) {
-                                                    return CustomButtonWidget(
-                                                      isLoading:
-                                                          verificationProvider
-                                                              .isLoading,
-                                                      buttonText: getTranslated(
-                                                        'get_otp',
-                                                        context,
-                                                      ),
-                                                      onPressed: () async {
-                                                        if (_phoneNumberController!
-                                                            .text
-                                                            .isEmpty) {
-                                                          showCustomSnackBarHelper(
-                                                            getTranslated(
-                                                              'enter_phone_number',
-                                                              context,
-                                                            ),
-                                                          );
-                                                        } else {
-                                                          String rawNumber = _phoneNumberController!.text.trim().replaceAll(RegExp(r'[\s\-()]'), '');
-                                                          String phoneWithCountryCode;
-                                                          if (rawNumber.startsWith('+')) {
-                                                            phoneWithCountryCode = rawNumber;
-                                                          } else if (countryCode != null &&
-                                                              rawNumber.startsWith(countryCode!.replaceAll('+', ''))) {
-                                                            phoneWithCountryCode = '+$rawNumber';
-                                                          } else {
-                                                            if (rawNumber.startsWith('0')) {
-                                                              rawNumber = rawNumber.substring(1);
-                                                            }
-                                                            phoneWithCountryCode = '${countryCode ?? ''}$rawNumber';
-                                                          }
-                                                          if (PhoneNumberCheckerHelper.isPhoneValidWithCountryCode(
-                                                            phoneWithCountryCode,
-                                                          )) {
-                                                            if (AuthHelper.isPhoneVerificationEnable(
-                                                              configModel,
-                                                            )) {
-                                                              await verificationProvider
-                                                                  .sendVerificationCode(
-                                                                    context,
-                                                                    configModel,
-                                                                    phoneWithCountryCode,
-                                                                    type: VerificationType
-                                                                        .phone
-                                                                        .name,
-                                                                    fromPage:
-                                                                        FromPage
-                                                                            .otp
-                                                                            .name,
-                                                                  );
-                                                            }
-                                                          } else {
-                                                            showCustomSnackBarHelper(
-                                                              getTranslated(
-                                                                'invalid_phone_number',
-                                                                context,
-                                                              ),
-                                                            );
-                                                          }
-                                                        }
-                                                      },
-                                                    );
-                                                  },
-                                            ),
-                                            const SizedBox(
-                                              height: Dimensions
-                                                  .paddingSizeExtraLarge,
-                                            ),
-
-                                            if (AuthHelper.isSocialMediaLoginEnable(
-                                                  configModel,
-                                                ) &&
-                                                !AuthHelper.isManualLoginEnable(
-                                                  configModel,
-                                                )) ...[
-                                              Center(
-                                                child: Text(
-                                                  getTranslated('or', context),
-                                                  style: poppinsRegular
-                                                      .copyWith(
-                                                        fontSize: Dimensions
-                                                            .fontSizeDefault,
-                                                        color: Theme.of(
-                                                          context,
-                                                        ).hintColor,
-                                                      ),
-                                                ),
-                                              ),
-                                              const SizedBox(
-                                                height: Dimensions
-                                                    .paddingSizeDefault,
-                                              ),
-
-                                              const SocialLoginWidget(),
-                                              const SizedBox(
-                                                height:
-                                                    Dimensions.paddingSizeLarge,
-                                              ),
-                                            ],
-                                          ],
-                                        ),
-                                      ),
-
-                                      Expanded(child: Container()),
-                                    ],
-                                  ),
-
-                                  if (configModel.isGuestCheckout == true &&
-                                      !Navigator.canPop(context)) ...[
-                                    Center(
-                                      child: InkWell(
-                                        onTap: () => RouteHelper.getMainRoute(
-                                          action: RouteAction
-                                              .pushNamedAndRemoveUntil,
-                                        ),
-                                        child: RichText(
-                                          text: TextSpan(
-                                            children: [
-                                              TextSpan(
-                                                text:
-                                                    '${getTranslated('continue_as_a', context)} ',
-                                                style: poppinsRegular.copyWith(
-                                                  fontSize:
-                                                      Dimensions.fontSizeSmall,
-                                                  color: Theme.of(
-                                                    context,
-                                                  ).hintColor,
-                                                ),
-                                              ),
-
-                                              TextSpan(
-                                                text: getTranslated(
-                                                  'guest',
-                                                  context,
-                                                ),
-                                                style: poppinsRegular.copyWith(
-                                                  color: Theme.of(
-                                                    context,
-                                                  ).colorScheme.onSurface,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
+                        Expanded(
+                          child: Divider(color: JebnahTokens.border(context)),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Text(
+                            getTranslated('or', context),
+                            style: poppinsRegular.copyWith(
+                              fontSize: Dimensions.fontSizeDefault,
+                              color: JebnahTokens.textMuted(context),
                             ),
                           ),
                         ),
-
-                        if (ResponsiveHelper.isDesktop(context))
-                          SizedBox(height: size.width * 0.02),
+                        Expanded(
+                          child: Divider(color: JebnahTokens.border(context)),
+                        ),
                       ],
                     ),
-                  ),
-                ),
+                    const SizedBox(height: 16),
+                    const SocialLoginWidget(),
+                    const SizedBox(height: 20),
+                  ],
 
-                if (ResponsiveHelper.isDesktop(context))
-                  const SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        SizedBox(height: Dimensions.paddingSizeLarge),
-                        FooterWebWidget(footerType: FooterType.nonSliver),
-                      ],
+                  // Guest checkout link
+                  if (configModel.isGuestCheckout == true &&
+                      !Navigator.canPop(context))
+                    Center(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => RouteHelper.getMainRoute(
+                          action: RouteAction.pushNamedAndRemoveUntil,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          child: RichText(
+                            text: TextSpan(
+                              children: [
+                                TextSpan(
+                                  text:
+                                      '${getTranslated('continue_as_a', context)} ',
+                                  style: poppinsRegular.copyWith(
+                                    fontSize: Dimensions.fontSizeSmall,
+                                    color: JebnahTokens.textMuted(context),
+                                  ),
+                                ),
+                                TextSpan(
+                                  text: getTranslated('guest', context),
+                                  style: poppinsSemiBold.copyWith(
+                                    fontSize: Dimensions.fontSizeSmall,
+                                    color: JebnahTokens.textPrimary(context),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
+          if (isDesktop)
+            const FooterWebWidget(footerType: FooterType.nonSliver),
+        ],
       ),
     );
   }

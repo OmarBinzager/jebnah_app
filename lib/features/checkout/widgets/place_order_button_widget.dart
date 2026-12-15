@@ -31,6 +31,7 @@ import '../../../helper/responsive_helper.dart';
 import '../../../helper/route_helper.dart';
 import '../../../localization/language_constraints.dart';
 import '../../../main.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../utill/app_constants.dart';
 import '../../../utill/dimensions.dart';
 import '../../../utill/styles.dart';
@@ -87,12 +88,17 @@ class PlaceOrderButtonWidget extends StatelessWidget {
       context,
       listen: false,
     ).configModel;
+    final bool isMobileCheckoutBar =
+        !ResponsiveHelper.isDesktop(context) && !fromOfflinePayment;
+
     return CustomShadowWidget(
-      isActive: !fromOfflinePayment,
-      padding: const EdgeInsets.symmetric(
-        horizontal: Dimensions.paddingSizeDefault,
-        vertical: Dimensions.paddingSizeDefault,
-      ),
+      isActive: !fromOfflinePayment && !isMobileCheckoutBar,
+      padding: isMobileCheckoutBar
+          ? EdgeInsets.zero
+          : const EdgeInsets.symmetric(
+              horizontal: Dimensions.paddingSizeDefault,
+              vertical: Dimensions.paddingSizeDefault,
+            ),
       borderRadius: ResponsiveHelper.isDesktop(context)
           ? Dimensions.radiusSizeDefault
           : Dimensions.radiusSizeLarge,
@@ -108,88 +114,16 @@ class PlaceOrderButtonWidget extends StatelessWidget {
           );
           final double deliveryCharge = orderProvider.deliveryCharge ?? 0;
           final double amount = checkOutData?.amount ?? 0;
-          final double total = deliveryCharge + amount;
+          final double liveCouponDiscount =
+              Provider.of<CouponProvider>(context).discount ?? 0;
+          final double effectiveCouponDiscount = liveCouponDiscount > 0
+              ? liveCouponDiscount
+              : (couponDiscount ?? 0);
+          final double total =
+              (deliveryCharge + amount - (liveCouponDiscount > 0 && (couponDiscount ?? 0) == 0 ? liveCouponDiscount : 0))
+                  .clamp(0.0, double.infinity);
 
-          return orderProvider.isLoading && !ResponsiveHelper.isDesktop(context)
-              ? Center(
-                  child: CustomLoaderWidget(
-                    color: Theme.of(context).primaryColor,
-                  ),
-                )
-              : SizedBox(
-                  //width: 1170,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (!fromOfflinePayment)
-                        ResponsiveHelper.isDesktop(context)
-                            ? AmountWidget(total: total, weight: weight)
-                            : UpsideExpansionWidget(
-                                title: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      getTranslated('total_amount', context),
-                                      style: poppinsSemiBold.copyWith(
-                                        fontSize: Dimensions.fontSizeLarge,
-                                        color: Theme.of(
-                                          context,
-                                        ).textTheme.bodyMedium?.color,
-                                      ),
-                                    ),
-                                    CustomDirectionalityWidget(
-                                      child: Text(
-                                        PriceConverterHelper.convertPrice(
-                                          context,
-                                          total + (weight ?? 0),
-                                        ),
-                                        style: poppinsSemiBold.copyWith(
-                                          fontSize:
-                                              Dimensions.fontSizeExtraLarge,
-                                          color: Theme.of(
-                                            context,
-                                          ).textTheme.bodyMedium?.color,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                children: [
-                                  TotalAmountWidget(
-                                    amount: checkOutData?.amount ?? 0,
-                                    freeDelivery:
-                                        CheckOutHelper.isFreeDeliveryCharge(
-                                          type: checkOutData?.freeDeliveryType,
-                                        ),
-                                    deliveryCharge:
-                                        orderProvider.deliveryCharge ?? 0,
-                                    discount: discount,
-                                    couponDiscount: couponDiscount,
-                                    tax: tax,
-                                    weight: weight,
-                                  ),
-                                ],
-                              ),
-
-                      SizedBox(
-                        height: ResponsiveHelper.isDesktop(context)
-                            ? Dimensions.paddingSizeSmall
-                            : 0,
-                      ),
-
-                      CustomButtonWidget(
-                        isLoading: orderProvider.isLoading,
-                        borderRadius: fromOfflinePayment
-                            ? Dimensions.radiusSizeLarge
-                            : Dimensions.radiusSizeDefault,
-                        buttonText: getTranslated(
-                          fromOfflinePayment
-                              ? 'confirm_payment'
-                              : 'place_order',
-                          context,
-                        ),
-                        onPressed: () async {
+          Future<void> onPlaceOrderTap() async {
                           try {
                             final AuthProvider authProvider =
                                 Provider.of<AuthProvider>(context, listen: false);
@@ -199,6 +133,15 @@ class PlaceOrderButtonWidget extends StatelessWidget {
                                   listen: false,
                                 );
 
+                            final bool isInlineOffline =
+                                !fromOfflinePayment &&
+                                orderProvider.selectedPaymentMethod?.getWay ==
+                                    'offline_payment';
+                            if ((fromOfflinePayment || isInlineOffline) &&
+                                orderProvider.formKey.currentState != null) {
+                              orderProvider.getOfflinePaymentData();
+                            }
+
                             final bool hasValidOffline =
                                 orderProvider.selectedOfflineValue != null &&
                                     orderProvider.selectedOfflineValue!.isNotEmpty;
@@ -207,8 +150,8 @@ class PlaceOrderButtonWidget extends StatelessWidget {
                                     orderProvider.selectedPaymentMethod!.getWay != null &&
                                     orderProvider.selectedPaymentMethod!.getWay!.isNotEmpty;
 
-                            if (fromOfflinePayment &&
-                                orderProvider.getOfflinePaymentData().isEmpty) {
+                            if ((fromOfflinePayment || isInlineOffline) &&
+                                !hasValidOffline) {
                               showCustomSnackBarHelper(
                                 getTranslated(
                                   'input_your_data_properly',
@@ -389,22 +332,111 @@ class PlaceOrderButtonWidget extends StatelessWidget {
                                 );
                               } else if (placeOrderBody.paymentMethod ==
                                   'offline_payment') {
-                                ResponsiveHelper().showDialogOrBottomSheet(
-                                  context,
-                                  isScrollControlled: true,
-                                  OfflinePaymentWidget(
-                                    totalAmount: total,
-                                    selectedOfflineMethod:
-                                        orderProvider.selectedOfflineMethod,
-                                    partialAmount: (orderProvider.partialAmount != null &&
-                                            orderProvider.partialAmount! > 0 &&
-                                            (total - orderProvider.partialAmount!) > 0.01)
-                                        ? (total - orderProvider.partialAmount!)
-                                        : null,
-                                    orderId: null,
-                                    fromCheckout: true,
-                                  ),
-                                );
+                                if (isInlineOffline &&
+                                    orderProvider.selectedOfflineMethod !=
+                                        null) {
+                                  final offlineMethod =
+                                      orderProvider.selectedOfflineMethod!;
+                                  final offlineInfoList =
+                                      orderProvider.selectedOfflineValue ?? [];
+                                  String? senderName;
+                                  String? txRef;
+                                  for (final map in offlineInfoList) {
+                                    map.forEach((k, v) {
+                                      if (senderName == null &&
+                                          (k.contains('مرسل') ||
+                                              k.contains('اسم') ||
+                                              k.contains('مودع') ||
+                                              k.contains('name') ||
+                                              k.contains('sender'))) {
+                                        senderName = v;
+                                      }
+                                      if (txRef == null &&
+                                          (k.contains('اشعار') ||
+                                              k.contains('إشعار') ||
+                                              k.contains('سند') ||
+                                              k.contains('حوالة') ||
+                                              k.contains('عملية') ||
+                                              k.contains('ref') ||
+                                              k.contains('number') ||
+                                              k.contains('trans'))) {
+                                        txRef = v;
+                                      }
+                                    });
+                                  }
+
+                                  final offlinePaymentInfo = OfflinePaymentInfo(
+                                    methodFields:
+                                        CheckOutHelper.getOfflineMethodJson(
+                                      offlineMethod.methodFields,
+                                    ),
+                                    methodInformation: offlineInfoList,
+                                    paymentName: offlineMethod.methodName,
+                                    paymentNote: offlineMethod.paymentNote,
+                                    customerReceiptBase64:
+                                        orderProvider.receiptBase64,
+                                  );
+
+                                  final offlineOrderBody = PlaceOrderModel(
+                                    cart: placeOrderBody.cart,
+                                    orderType: placeOrderBody.orderType,
+                                    couponCode: placeOrderBody.couponCode,
+                                    orderNote: placeOrderBody.orderNote,
+                                    branchId: placeOrderBody.branchId,
+                                    deliveryAddressId:
+                                        placeOrderBody.deliveryAddressId,
+                                    distance: placeOrderBody.distance,
+                                    couponDiscountAmount:
+                                        placeOrderBody.couponDiscountAmount,
+                                    timeSlotId: placeOrderBody.timeSlotId,
+                                    paymentMethod: 'offline_payment',
+                                    paymentBy: senderName ??
+                                        offlineMethod.methodName ??
+                                        'العميل',
+                                    transactionReference:
+                                        txRef ?? 'سند تحويل',
+                                    paymentNote: offlineMethod.paymentNote,
+                                    paymentInfo: offlinePaymentInfo,
+                                    deliveryDate: placeOrderBody.deliveryDate,
+                                    couponDiscountTitle:
+                                        placeOrderBody.couponDiscountTitle,
+                                    orderAmount: placeOrderBody.orderAmount,
+                                    selectedDeliveryArea:
+                                        placeOrderBody.selectedDeliveryArea,
+                                    isPartial: placeOrderBody.isPartial,
+                                    bringChangeAmount:
+                                        placeOrderBody.bringChangeAmount,
+                                    isGuest: placeOrderBody.isGuest,
+                                    customerId: placeOrderBody.customerId,
+                                    paymentPlatform:
+                                        placeOrderBody.paymentPlatform,
+                                    currencyCode: placeOrderBody.currencyCode,
+                                    callBack: placeOrderBody.callBack,
+                                  );
+
+                                  orderProvider.placeOrder(
+                                    offlineOrderBody,
+                                    _callback,
+                                    context: context,
+                                  );
+                                } else {
+                                  ResponsiveHelper().showDialogOrBottomSheet(
+                                    context,
+                                    isScrollControlled: true,
+                                    OfflinePaymentWidget(
+                                      totalAmount: total,
+                                      selectedOfflineMethod:
+                                          orderProvider.selectedOfflineMethod,
+                                      partialAmount: (orderProvider.partialAmount != null &&
+                                              orderProvider.partialAmount! > 0 &&
+                                              (total - orderProvider.partialAmount!) > 0.01)
+                                          ? (total - orderProvider.partialAmount!)
+                                          : null,
+                                      orderId: null,
+                                      fromCheckout: true,
+                                    ),
+                                  );
+                                }
                               } else {
                                 final String placeOrder = convert.base64Url
                                     .encode(
@@ -449,7 +481,212 @@ class PlaceOrderButtonWidget extends StatelessWidget {
                               isError: true,
                             );
                           }
+                        }
+
+          if (isMobileCheckoutBar) {
+            final bool isDark = JebnahTokens.isDark(context);
+            return Container(
+              decoration: BoxDecoration(
+                color: isDark ? JebnahTokens.navySurfaceDark : Colors.white,
+                border: Border(
+                  top: BorderSide(
+                    color: JebnahTokens.border(context).withValues(alpha: 0.65),
+                    width: 0.8,
+                  ),
+                ),
+                boxShadow: JebnahTokens.bottomNavShadow(context),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  child: Row(
+                    children: [
+                      InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () {
+                          showModalBottomSheet(
+                            context: context,
+                            backgroundColor: JebnahTokens.card(context),
+                            shape: const RoundedRectangleBorder(
+                              borderRadius: BorderRadius.vertical(
+                                top: Radius.circular(24),
+                              ),
+                            ),
+                            builder: (_) => Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+                              child: TotalAmountWidget(
+                                amount: checkOutData?.amount ?? 0,
+                                freeDelivery: CheckOutHelper.isFreeDeliveryCharge(
+                                  type: checkOutData?.freeDeliveryType,
+                                ),
+                                deliveryCharge:
+                                    orderProvider.deliveryCharge ?? 0,
+                                discount: discount,
+                                couponDiscount: effectiveCouponDiscount,
+                                tax: tax,
+                                weight: weight,
+                              ),
+                            ),
+                          );
                         },
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  getTranslated('total', context),
+                                  style: poppinsRegular.copyWith(
+                                    fontSize: 12,
+                                    color: JebnahTokens.textMuted(context),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Icon(
+                                  Icons.keyboard_arrow_up_rounded,
+                                  size: 16,
+                                  color: JebnahTokens.textMuted(context),
+                                ),
+                              ],
+                            ),
+                            CustomDirectionalityWidget(
+                              child: Text(
+                                PriceConverterHelper.convertPrice(
+                                  context,
+                                  total + (weight ?? 0),
+                                ),
+                                style: poppinsExtraBold.copyWith(
+                                  fontSize: 18,
+                                  color: JebnahTokens.textPrimary(context),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 18),
+                      Expanded(
+                        child: SizedBox(
+                          height: 48,
+                          child: ElevatedButton(
+                            onPressed:
+                                orderProvider.isLoading ? null : onPlaceOrderTap,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: isDark
+                                  ? JebnahTokens.green
+                                  : JebnahTokens.navyMid,
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(28),
+                              ),
+                            ),
+                            child: orderProvider.isLoading
+                                ? const SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : Text(
+                                    getTranslated('confirm_payment', context),
+                                    style: poppinsBold.copyWith(
+                                      fontSize: 15,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }
+
+          return orderProvider.isLoading && !ResponsiveHelper.isDesktop(context)
+              ? Center(
+                  child: CustomLoaderWidget(
+                    color: Theme.of(context).primaryColor,
+                  ),
+                )
+              : SizedBox(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (!fromOfflinePayment)
+                        ResponsiveHelper.isDesktop(context)
+                            ? AmountWidget(total: total, weight: weight)
+                            : UpsideExpansionWidget(
+                                title: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      getTranslated('total_amount', context),
+                                      style: poppinsSemiBold.copyWith(
+                                        fontSize: Dimensions.fontSizeLarge,
+                                        color: Theme.of(
+                                          context,
+                                        ).textTheme.bodyMedium?.color,
+                                      ),
+                                    ),
+                                    CustomDirectionalityWidget(
+                                      child: Text(
+                                        PriceConverterHelper.convertPrice(
+                                          context,
+                                          total + (weight ?? 0),
+                                        ),
+                                        style: poppinsSemiBold.copyWith(
+                                          fontSize:
+                                              Dimensions.fontSizeExtraLarge,
+                                          color: Theme.of(
+                                            context,
+                                          ).textTheme.bodyMedium?.color,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                children: [
+                                  TotalAmountWidget(
+                                    amount: checkOutData?.amount ?? 0,
+                                    freeDelivery:
+                                        CheckOutHelper.isFreeDeliveryCharge(
+                                          type: checkOutData?.freeDeliveryType,
+                                        ),
+                                    deliveryCharge:
+                                        orderProvider.deliveryCharge ?? 0,
+                                    discount: discount,
+                                    couponDiscount: effectiveCouponDiscount,
+                                    tax: tax,
+                                    weight: weight,
+                                  ),
+                                ],
+                              ),
+                      SizedBox(
+                        height: ResponsiveHelper.isDesktop(context)
+                            ? Dimensions.paddingSizeSmall
+                            : 0,
+                      ),
+                      CustomButtonWidget(
+                        isLoading: orderProvider.isLoading,
+                        borderRadius: fromOfflinePayment
+                            ? Dimensions.radiusSizeLarge
+                            : Dimensions.radiusSizeDefault,
+                        buttonText: getTranslated(
+                          fromOfflinePayment
+                              ? 'confirm_payment'
+                              : 'place_order',
+                          context,
+                        ),
+                        onPressed: onPlaceOrderTap,
                       ),
                     ],
                   ),

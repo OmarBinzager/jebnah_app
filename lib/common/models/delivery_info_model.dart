@@ -70,7 +70,9 @@ class DeliveryChargeSetup {
   int? branchId;
   String? deliveryChargeType;
   double? deliveryChargePerKilometer;
+  double? convenientDeliveryPerKilometer;
   double? minimumDeliveryCharge;
+  double? convenientMinimumDeliveryCharge;
   double? minimumDistanceForFreeDelivery;
   double? fixedDeliveryCharge;
   double? convenientDeliveryCharge;
@@ -83,7 +85,9 @@ class DeliveryChargeSetup {
     this.branchId,
     this.deliveryChargeType,
     this.deliveryChargePerKilometer,
+    this.convenientDeliveryPerKilometer,
     this.minimumDeliveryCharge,
+    this.convenientMinimumDeliveryCharge,
     this.minimumDistanceForFreeDelivery,
     this.fixedDeliveryCharge,
     this.convenientDeliveryCharge,
@@ -92,16 +96,21 @@ class DeliveryChargeSetup {
     this.updatedAt,
   });
 
+  static double? _parseNullableDouble(dynamic value) =>
+      value == null ? null : double.tryParse(value.toString());
+
   DeliveryChargeSetup.fromJson(Map<String, dynamic> json)
       : id = json['id'],
         branchId = json['branch_id'],
         deliveryChargeType = json['delivery_charge_type'],
-        deliveryChargePerKilometer = double.tryParse(json['delivery_charge_per_kilometer'].toString()),
-        minimumDeliveryCharge = double.tryParse(json['minimum_delivery_charge'].toString()),
-        minimumDistanceForFreeDelivery = double.tryParse(json['minimum_distance_for_free_delivery'].toString()),
-        fixedDeliveryCharge = double.tryParse(json['fixed_delivery_charge'].toString()),
-        convenientDeliveryCharge = double.tryParse(json['convenient_delivery_charge'].toString()),
-        fastDeliveryCharge = double.tryParse(json['fast_delivery_charge'].toString()),
+        deliveryChargePerKilometer = _parseNullableDouble(json['delivery_charge_per_kilometer']),
+        convenientDeliveryPerKilometer = _parseNullableDouble(json['convenient_delivery_per_kilometer']),
+        minimumDeliveryCharge = _parseNullableDouble(json['minimum_delivery_charge']),
+        convenientMinimumDeliveryCharge = _parseNullableDouble(json['convenient_minimum_delivery_charge']),
+        minimumDistanceForFreeDelivery = _parseNullableDouble(json['minimum_distance_for_free_delivery']),
+        fixedDeliveryCharge = _parseNullableDouble(json['fixed_delivery_charge']),
+        convenientDeliveryCharge = _parseNullableDouble(json['convenient_delivery_charge']),
+        fastDeliveryCharge = _parseNullableDouble(json['fast_delivery_charge']),
         createdAt = json['created_at'],
         updatedAt = json['updated_at'];
 
@@ -110,7 +119,9 @@ class DeliveryChargeSetup {
     'branch_id': branchId,
     'delivery_charge_type': deliveryChargeType,
     'delivery_charge_per_kilometer': deliveryChargePerKilometer,
+    'convenient_delivery_per_kilometer': convenientDeliveryPerKilometer,
     'minimum_delivery_charge': minimumDeliveryCharge,
+    'convenient_minimum_delivery_charge': convenientMinimumDeliveryCharge,
     'minimum_distance_for_free_delivery': minimumDistanceForFreeDelivery,
     'fixed_delivery_charge': fixedDeliveryCharge,
     'convenient_delivery_charge': convenientDeliveryCharge,

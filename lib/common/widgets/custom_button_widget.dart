@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../localization/language_constraints.dart';
+import '../../../../theme/jebnah_design_tokens.dart';
 import '../../../../utill/dimensions.dart';
 import '../../../../utill/styles.dart';
 
@@ -23,7 +24,7 @@ class CustomButtonWidget extends StatelessWidget {
     required this.onPressed,
     this.margin = 0,
     this.textColor,
-    this.borderRadius = 10,
+    this.borderRadius = 12,
     this.backgroundColor,
     this.width,
     this.height,
@@ -35,16 +36,20 @@ class CustomButtonWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Color effectiveBg = backgroundColor ??
+        (onPressed == null
+            ? JebnahTokens.textMuted(context).withValues(alpha: 0.4)
+            : Theme.of(context).primaryColor);
+
+    final Color effectiveTextColor = textColor ?? Colors.white;
+
     return Padding(
       padding: EdgeInsets.all(margin),
       child: TextButton(
         onPressed: isLoading ? null : onPressed as void Function()?,
         style: TextButton.styleFrom(
-          backgroundColor:
-              backgroundColor ??
-              (onPressed == null
-                  ? Theme.of(context).hintColor.withValues(alpha: 0.6)
-                  : Theme.of(context).primaryColor),
+          backgroundColor: effectiveBg,
+          foregroundColor: effectiveTextColor,
           minimumSize: Size(width ?? Dimensions.webScreenWidth, height ?? 50),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(borderRadius),
@@ -59,15 +64,14 @@ class CustomButtonWidget extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     const SizedBox(
-                      height: 15,
-                      width: 15,
+                      height: 16,
+                      width: 16,
                       child: CircularProgressIndicator(
                         valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                         strokeWidth: 2,
                       ),
                     ),
                     const SizedBox(width: Dimensions.paddingSizeSmall),
-
                     Flexible(
                       child: Text(
                         getTranslated('loading', context),
@@ -82,29 +86,27 @@ class CustomButtonWidget extends StatelessWidget {
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  icon != null
-                      ? Padding(
-                          padding: const EdgeInsets.only(
-                            right: Dimensions.paddingSizeExtraSmall,
-                          ),
-                          child: Icon(
-                            icon,
-                            color: textColor ?? Theme.of(context).cardColor,
-                          ),
-                        )
-                      : const SizedBox(),
-
+                  if (icon != null)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        end: Dimensions.paddingSizeExtraSmall,
+                      ),
+                      child: Icon(
+                        icon,
+                        color: effectiveTextColor,
+                        size: 20,
+                      ),
+                    ),
                   Flexible(
                     child: Text(
                       buttonText ?? '',
                       textAlign: TextAlign.center,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style:
-                          textStyle ??
-                          poppinsMedium.copyWith(
-                            fontSize: Dimensions.fontSizeLarge,
-                            color: textColor ?? Theme.of(context).cardColor,
+                      style: textStyle ??
+                          poppinsSemiBold.copyWith(
+                            fontSize: Dimensions.fontSizeDefault,
+                            color: effectiveTextColor,
                           ),
                     ),
                   ),

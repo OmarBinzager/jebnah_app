@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../common/models/api_response_model.dart';
@@ -50,6 +51,10 @@ class SearchProvider with ChangeNotifier {
   List<String> _selectedBrands = [];
   List<String> _selectedCategories = [];
   List<String> _selectedSellers = []; // إضافة البائعين
+  bool _inStockOnly = false;
+  bool _discountOnly = false;
+  int? _minRating;
+  final Map<String, List<String>> _selectedAttributes = {};
 
   List<String> get selectedColors => _selectedColors;
   List<String> get selectedModels => _selectedModels;
@@ -58,6 +63,10 @@ class SearchProvider with ChangeNotifier {
   List<String> get selectedBrands => _selectedBrands;
   List<String> get selectedCategories => _selectedCategories;
   List<String> get selectedSellers => _selectedSellers; // إضافة
+  bool get inStockOnly => _inStockOnly;
+  bool get discountOnly => _discountOnly;
+  int? get minRating => _minRating;
+  Map<String, List<String>> get selectedAttributes => _selectedAttributes;
 
   // الفلاتر المتاحة من الـ API
   Map<String, dynamic> _availableFilters = {};
@@ -76,7 +85,46 @@ class SearchProvider with ChangeNotifier {
     if (_lowerValue != null && _lowerValue! > 0) count++;
     if (_upperValue != null && _upperValue! > 0) count++;
     if (_selectedFilter != null && _selectedFilter!.isNotEmpty) count++;
+    if (_inStockOnly) count++;
+    if (_discountOnly) count++;
+    if (_minRating != null) count++;
+    if (_selectedAttributes.values.any((list) => list.isNotEmpty)) count++;
     return count;
+  }
+
+  void toggleCountry(String country) {
+    if (_selectedCountries.contains(country)) {
+      _selectedCountries.remove(country);
+    } else {
+      _selectedCountries.add(country);
+    }
+    notifyListeners();
+  }
+
+  void toggleAttributeOption(String attrTitle, String option) {
+    final list = _selectedAttributes.putIfAbsent(attrTitle, () => []);
+    if (list.contains(option)) {
+      list.remove(option);
+      if (list.isEmpty) _selectedAttributes.remove(attrTitle);
+    } else {
+      list.add(option);
+    }
+    notifyListeners();
+  }
+
+  void setInStockOnly(bool value, {bool notify = true}) {
+    _inStockOnly = value;
+    if (notify) notifyListeners();
+  }
+
+  void setDiscountOnly(bool value, {bool notify = true}) {
+    _discountOnly = value;
+    if (notify) notifyListeners();
+  }
+
+  void setMinRating(int? rating, {bool notify = true}) {
+    _minRating = rating;
+    if (notify) notifyListeners();
   }
 
   void onChangeSearchStatus() {
@@ -151,15 +199,6 @@ class SearchProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  void toggleCountry(String country) {
-    if (_selectedCountries.contains(country)) {
-      _selectedCountries.remove(country);
-    } else {
-      _selectedCountries.add(country);
-    }
-    notifyListeners();
-  }
-
   void toggleCapacity(String capacity) {
     if (_selectedCapacities.contains(capacity)) {
       _selectedCapacities.remove(capacity);
@@ -197,7 +236,7 @@ class SearchProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  void resetAllFilters() {
+  void resetAllFilters({bool notify = true}) {
     _selectedColors = [];
     _selectedModels = [];
     _selectedCountries = [];
@@ -208,7 +247,154 @@ class SearchProvider with ChangeNotifier {
     _lowerValue = null;
     _upperValue = null;
     _selectedFilter = null;
-    notifyListeners();
+    _inStockOnly = false;
+    _discountOnly = false;
+    _minRating = null;
+    _selectedAttributes.clear();
+    if (notify) {
+      if (WidgetsBinding.instance.schedulerPhase ==
+          SchedulerPhase.persistentCallbacks) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          notifyListeners();
+        });
+      } else {
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> loadAvailableFilters({String? categoryId, String query = ''}) async {
+    try {
+      final ApiResponseModel apiResponse = await searchRepo!.getSearchProductList(
+        offset: 1,
+        query: query,
+        categories: categoryId != null && categoryId.isNotEmpty
+            ? [categoryId]
+            : null,
+      );
+      if (apiResponse.response != null &&
+          apiResponse.response!.statusCode == 200 &&
+          apiResponse.response?.data is Map) {
+        final responseData =
+            Map<String, dynamic>.from(apiResponse.response!.data);
+        if (responseData['available_filters'] is Map) {
+          _availableFilters =
+              Map<String, dynamic>.from(responseData['available_filters']);
+          notifyListeners();
+        }
+      }
+    } catch (_) {}
+  }
+
+  /// Applies client-side filters (inStock, discount, rating, attributes, and optional local color/brand/price/sort)
+  List<Product> applyLocalFilters(
+    List<Product> raw, {
+    bool includeLocalCatalogFilters = false,
+  }) {
+    final filtered = raw.where((p) {
+      if (_inStockOnly && (p.totalStock ?? 0) <= 0) return false;
+      if (_discountOnly && (p.discount ?? 0) <= 0) return false;
+      if (_minRating != null) {
+        final avg =
+            double.tryParse('${p.rating?.firstOrNull?.average ?? 0}') ?? 0;
+        if (avg < _minRating!) return false;
+      }
+
+      if (_selectedAttributes.isNotEmpty) {
+        for (final entry in _selectedAttributes.entries) {
+          if (entry.value.isEmpty) continue;
+          final matchingChoices = (p.choiceOptions ?? const [])
+              .where((c) => (c.title ?? c.name ?? '') == entry.key);
+          final productOptions = matchingChoices
+              .expand((c) => c.options ?? const <String>[])
+              .map((o) => o.toLowerCase())
+              .toSet();
+          final hasAny = entry.value
+              .any((selected) => productOptions.contains(selected.toLowerCase()));
+          if (!hasAny) return false;
+        }
+      }
+
+      if (includeLocalCatalogFilters) {
+        if (_selectedCategories.isNotEmpty) {
+          final prodCatIds = (p.categoryIds ?? const [])
+              .map((c) => '${c.id ?? ''}')
+              .toSet();
+          if (!_selectedCategories.any(prodCatIds.contains)) {
+            return false;
+          }
+        }
+        if (_selectedBrands.isNotEmpty &&
+            !_selectedBrands.contains('${p.brand?.id ?? ''}')) {
+          return false;
+        }
+        if (_selectedSellers.isNotEmpty &&
+            !_selectedSellers.contains('${p.seller?.id ?? ''}')) {
+          return false;
+        }
+        if (_selectedColors.isNotEmpty) {
+          final productColors = p.resolvedColorVariants
+              .map((c) => Product.normalizeHexColor(c.code))
+              .whereType<String>()
+              .toSet();
+          final hasColor = _selectedColors.any(
+            (c) => productColors.contains(Product.normalizeHexColor(c)),
+          );
+          if (!hasColor) return false;
+        }
+        final double price = p.price ?? 0;
+        if (_lowerValue != null && _lowerValue! > 0 && price < _lowerValue!) {
+          return false;
+        }
+        if (_upperValue != null && _upperValue! > 0 && price > _upperValue!) {
+          return false;
+        }
+      }
+
+      return true;
+    }).toList();
+
+    if (includeLocalCatalogFilters && _selectedFilter != null) {
+      switch (_selectedFilter) {
+        case 'low-to-high':
+        case 'price_asc':
+          filtered.sort((a, b) => (a.price ?? 0).compareTo(b.price ?? 0));
+          break;
+        case 'high-to-low':
+        case 'price_desc':
+          filtered.sort((a, b) => (b.price ?? 0).compareTo(a.price ?? 0));
+          break;
+        case 'rating_desc':
+          filtered.sort((a, b) {
+            final rA =
+                double.tryParse('${a.rating?.firstOrNull?.average ?? 0}') ?? 0;
+            final rB =
+                double.tryParse('${b.rating?.firstOrNull?.average ?? 0}') ?? 0;
+            return rB.compareTo(rA);
+          });
+          break;
+        case 'best_selling':
+          filtered.sort(
+            (a, b) => (b.rating?.length ?? 0).compareTo(a.rating?.length ?? 0),
+          );
+          break;
+        case 'highest_discount':
+          filtered.sort(
+            (a, b) => (b.discount ?? 0).compareTo(a.discount ?? 0),
+          );
+          break;
+        case 'ascending':
+          filtered.sort((a, b) =>
+              (a.name ?? '').toLowerCase().compareTo((b.name ?? '').toLowerCase()));
+          break;
+        case 'descending':
+          filtered.sort((a, b) =>
+              (b.name ?? '').toLowerCase().compareTo((a.name ?? '').toLowerCase()));
+          break;
+      }
+    }
+
+    return filtered;
   }
 
   void setFilters({

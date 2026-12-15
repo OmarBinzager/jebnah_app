@@ -1,24 +1,27 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import '../../../common/enums/footer_type_enum.dart';
-import '../../../common/widgets/custom_pop_scope_handel_deep_link_widget.dart';
-import '../../../features/address/domain/models/address_model.dart';
-import '../../../helper/responsive_helper.dart';
-import '../../../helper/route_helper.dart';
-import '../../../localization/app_localization.dart';
-import '../../../localization/language_constraints.dart';
-import '../../../features/auth/providers/auth_provider.dart';
-import '../../../features/address/providers/location_provider.dart';
-import '../../../utill/dimensions.dart';
-import '../../../utill/styles.dart';
-import '../../../common/widgets/app_bar_base_widget.dart';
+import '../../../common/widgets/custom_app_bar_widget.dart';
 import '../../../common/widgets/custom_loader_widget.dart';
+import '../../../common/widgets/custom_pop_scope_handel_deep_link_widget.dart';
 import '../../../common/widgets/footer_web_widget.dart';
+import '../../../common/widgets/jebnah_icon.dart';
 import '../../../common/widgets/no_data_widget.dart';
 import '../../../common/widgets/not_login_widget.dart';
-import '../../../features/address/widgets/adress_widget.dart';
 import '../../../common/widgets/web_app_bar_widget.dart';
-import 'package:provider/provider.dart';
+import '../../../features/address/domain/models/address_model.dart';
+import '../../../features/address/providers/location_provider.dart';
+import '../../../features/address/widgets/adress_widget.dart';
+import '../../../features/auth/providers/auth_provider.dart';
+import '../../../features/menu/screens/main_screen.dart';
+import '../../../helper/responsive_helper.dart';
+import '../../../helper/route_helper.dart';
+import '../../../localization/language_constraints.dart';
+import '../../../theme/jebnah_design_tokens.dart';
+import '../../../utill/dimensions.dart';
+import '../../../utill/styles.dart';
 
 class AddressListScreen extends StatefulWidget {
   final AddressModel? addressModel;
@@ -46,261 +49,188 @@ class _AddressListScreenState extends State<AddressListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDesktop = ResponsiveHelper.isDesktop(context);
+    final bool isInsideMainScreen =
+        context.findAncestorWidgetOfExactType<MainScreen>() != null;
+
     return CustomPopScopeHandelDeepLinkWidget(
       child: Scaffold(
-        appBar: ResponsiveHelper.isMobilePhone()
-            ? null
-            : ((ResponsiveHelper.isDesktop(context) || kIsWeb)
-                      ? const PreferredSize(
-                          preferredSize: Size.fromHeight(130),
-                          child: WebAppBarWidget(),
-                        )
-                      : const AppBarBaseWidget())
-                  as PreferredSizeWidget?,
-
+        backgroundColor: JebnahTokens.background(context),
+        appBar: (isDesktop || kIsWeb)
+            ? const PreferredSize(
+                preferredSize: Size.fromHeight(130),
+                child: WebAppBarWidget(),
+              )
+            : (isInsideMainScreen
+                ? null
+                : CustomAppBarWidget(
+                    title: getTranslated('address', context),
+                    isCenter: false,
+                  )),
         body: _isLoggedIn
             ? Consumer<LocationProvider>(
                 builder: (context, locationProvider, child) {
                   return RefreshIndicator(
+                    color: JebnahTokens.green,
                     onRefresh: () async {
                       await locationProvider.initAddressList();
                     },
-                    backgroundColor: Theme.of(context).primaryColor,
                     child: CustomScrollView(
+                      physics: const BouncingScrollPhysics(
+                        parent: AlwaysScrollableScrollPhysics(),
+                      ),
                       slivers: [
                         SliverToBoxAdapter(
                           child: Center(
-                            child: SizedBox(
-                              width: Dimensions.webScreenWidth,
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.start,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  ResponsiveHelper.isDesktop(context)
-                                      ? Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            vertical: Dimensions
-                                                .paddingSizeExtraLarge,
-                                          ),
-                                          child: Center(
-                                            child: Text(
-                                              "address_list".tr,
-                                              style: poppinsSemiBold.copyWith(
-                                                fontSize:
-                                                    Dimensions.fontSizeLarge,
-                                              ),
-                                            ),
-                                          ),
-                                        )
-                                      : const SizedBox(),
-
-                                  Center(
-                                    child: Container(
-                                      width: Dimensions.webScreenWidth,
-                                      padding: const EdgeInsets.all(
-                                        Dimensions.paddingSizeSmall,
-                                      ),
-                                      margin: EdgeInsets.only(
-                                        top: ResponsiveHelper.isDesktop(context)
-                                            ? 20
-                                            : 0,
-                                      ),
-                                      child: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text(
-                                            getTranslated(
-                                              'saved_address',
-                                              context,
-                                            ),
-                                            style: poppinsRegular.copyWith(
-                                              color: Theme.of(context)
-                                                  .textTheme
-                                                  .bodyLarge
-                                                  ?.color
-                                                  ?.withValues(alpha: 0.6),
-                                            ),
-                                          ),
-
-                                          InkWell(
-                                            onTap: () {
-                                              locationProvider
-                                                  .updateAddressStatusMessage(
-                                                    message: '',
-                                                  );
-                                              RouteHelper.getAddAddressRoute(
-                                                'address',
-                                                'add',
-                                                AddressModel(),
-                                              );
-                                            },
-                                            child: Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 10,
-                                                    vertical: 5,
-                                                  ),
-                                              decoration: BoxDecoration(
-                                                color:
-                                                    ResponsiveHelper.isDesktop(
-                                                      context,
-                                                    )
-                                                    ? Theme.of(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                maxWidth: Dimensions.webScreenWidth,
+                              ),
+                              child: Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  16,
+                                  isDesktop ? 24 : 14,
+                                  16,
+                                  isDesktop
+                                      ? 32
+                                      : (isInsideMainScreen
+                                            ? (MediaQuery.paddingOf(
                                                         context,
-                                                      ).primaryColor
-                                                    : Colors.transparent,
-                                                borderRadius:
-                                                    BorderRadius.circular(5),
-                                              ),
-                                              child: Row(
-                                                children: [
-                                                  Icon(
-                                                    Icons.add,
-                                                    color:
-                                                        ResponsiveHelper.isDesktop(
-                                                          context,
-                                                        )
-                                                        ? Colors.white
-                                                        : Theme.of(context)
-                                                              .textTheme
-                                                              .bodyLarge
-                                                              ?.color
-                                                              ?.withValues(
-                                                                alpha: 0.6,
-                                                              ),
-                                                  ),
-
-                                                  Text(
-                                                    getTranslated(
-                                                      'add_new',
-                                                      context,
-                                                    ),
-                                                    style: poppinsRegular.copyWith(
-                                                      color:
-                                                          ResponsiveHelper.isDesktop(
-                                                            context,
-                                                          )
-                                                          ? Colors.white
-                                                          : Theme.of(context)
-                                                                .textTheme
-                                                                .bodyLarge
-                                                                ?.color
-                                                                ?.withValues(
-                                                                  alpha: 0.6,
-                                                                ),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-
-                                  locationProvider.addressList == null
-                                      ? CustomLoaderWidget(
-                                          color: Theme.of(context).primaryColor,
-                                        )
-                                      : (locationProvider
-                                                .addressList
-                                                ?.isNotEmpty ??
-                                            false)
-                                      ? Column(
-                                          children: [
-                                            Center(
-                                              child:
-                                                  ResponsiveHelper.isDesktop(
-                                                    context,
-                                                  )
-                                                  ? GridView.builder(
-                                                      gridDelegate:
-                                                          const SliverGridDelegateWithFixedCrossAxisCount(
-                                                            crossAxisSpacing:
-                                                                13,
-                                                            mainAxisSpacing: 13,
-                                                            childAspectRatio:
-                                                                4.5,
-                                                            crossAxisCount: 2,
-                                                          ),
-                                                      itemCount:
-                                                          locationProvider
-                                                              .addressList
-                                                              ?.length,
-                                                      padding: const EdgeInsets.symmetric(
-                                                        horizontal: Dimensions
-                                                            .paddingSizeDefault,
-                                                        vertical: Dimensions
-                                                            .paddingSizeDefault,
-                                                      ),
-                                                      physics:
-                                                          const NeverScrollableScrollPhysics(),
-                                                      shrinkWrap: true,
-                                                      itemBuilder:
-                                                          (
-                                                            BuildContext
-                                                            context,
-                                                            int index,
-                                                          ) {
-                                                            return AddressWidget(
-                                                              addressModel:
-                                                                  locationProvider
-                                                                      .addressList![index],
-                                                              index: index,
-                                                            );
-                                                          },
-                                                    )
-                                                  : ListView.builder(
-                                                      padding:
-                                                          const EdgeInsets.all(
-                                                            Dimensions
-                                                                .paddingSizeSmall,
-                                                          ),
-                                                      itemCount:
-                                                          locationProvider
-                                                              .addressList
-                                                              ?.length,
-                                                      shrinkWrap: true,
-                                                      physics:
-                                                          const NeverScrollableScrollPhysics(),
-                                                      itemBuilder:
-                                                          (
-                                                            context,
-                                                            index,
-                                                          ) => AddressWidget(
-                                                            addressModel:
-                                                                locationProvider
-                                                                    .addressList![index],
-                                                            index: index,
-                                                          ),
-                                                    ),
-                                            ),
-
-                                            (locationProvider
-                                                            .addressList
-                                                            ?.length ??
-                                                        0) <=
-                                                    4
-                                                ? const SizedBox(height: 300)
-                                                : const SizedBox(),
-                                          ],
-                                        )
-                                      : NoDataWidget(
-                                          title: getTranslated(
-                                            'no_address_found',
+                                                      ).bottom +
+                                                      24)
+                                                  .clamp(100.0, 200.0)
+                                            : 28),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    // Top Title & Add Button Row
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          getTranslated(
+                                            'saved_address',
                                             context,
                                           ),
-                                          isFooter: false,
+                                          style: poppinsBold.copyWith(
+                                            fontSize: Dimensions.fontSizeLarge,
+                                            color: JebnahTokens.textPrimary(
+                                              context,
+                                            ),
+                                          ),
                                         ),
-                                ],
+                                        ElevatedButton.icon(
+                                          onPressed: () {
+                                            locationProvider
+                                                .updateAddressStatusMessage(
+                                                  message: '',
+                                                );
+                                            RouteHelper.getAddAddressRoute(
+                                              'address',
+                                              'add',
+                                              AddressModel(),
+                                            );
+                                          },
+                                          style: ElevatedButton.styleFrom(
+                                            elevation: 0,
+                                            backgroundColor: JebnahTokens.green,
+                                            foregroundColor: Colors.white,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 14,
+                                              vertical: 9,
+                                            ),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(24),
+                                            ),
+                                          ),
+                                          icon: const Icon(
+                                            Icons.add_rounded,
+                                            size: 18,
+                                          ),
+                                          label: Text(
+                                            getTranslated('add_new', context),
+                                            style: poppinsSemiBold.copyWith(
+                                              fontSize:
+                                                  Dimensions.fontSizeSmall,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 16),
+
+                                    if (locationProvider.addressList == null)
+                                      const Padding(
+                                        padding: EdgeInsets.all(40),
+                                        child: Center(
+                                          child: CustomLoaderWidget(
+                                            color: JebnahTokens.green,
+                                          ),
+                                        ),
+                                      )
+                                    else if (locationProvider
+                                        .addressList!
+                                        .isEmpty)
+                                      NoDataWidget(
+                                        icon: JebnahIcons.locationLine,
+                                        title: getTranslated(
+                                          'no_address_found',
+                                          context,
+                                        ),
+                                        isFooter: false,
+                                      )
+                                    else if (isDesktop)
+                                      GridView.builder(
+                                        gridDelegate:
+                                            const SliverGridDelegateWithFixedCrossAxisCount(
+                                              crossAxisSpacing: 14,
+                                              mainAxisSpacing: 14,
+                                              mainAxisExtent: 108,
+                                              crossAxisCount: 2,
+                                            ),
+                                        itemCount: locationProvider
+                                            .addressList!
+                                            .length,
+                                        physics:
+                                            const NeverScrollableScrollPhysics(),
+                                        shrinkWrap: true,
+                                        itemBuilder: (context, index) {
+                                          return AddressWidget(
+                                            addressModel: locationProvider
+                                                .addressList![index],
+                                            index: index,
+                                          );
+                                        },
+                                      )
+                                    else
+                                      ListView.separated(
+                                        itemCount: locationProvider
+                                            .addressList!
+                                            .length,
+                                        shrinkWrap: true,
+                                        physics:
+                                            const NeverScrollableScrollPhysics(),
+                                        separatorBuilder: (_, _) =>
+                                            const SizedBox(height: 10),
+                                        itemBuilder: (context, index) =>
+                                            AddressWidget(
+                                              addressModel: locationProvider
+                                                  .addressList![index],
+                                              index: index,
+                                            ),
+                                      ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
                         ),
-
-                        const FooterWebWidget(footerType: FooterType.sliver),
+                        if (isDesktop)
+                          const FooterWebWidget(footerType: FooterType.sliver),
                       ],
                     ),
                   );

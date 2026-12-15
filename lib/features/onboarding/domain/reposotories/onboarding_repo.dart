@@ -17,17 +17,17 @@ class OnBoardingRepo {
       List<OnBoardingModel> onBoardingList = [
         OnBoardingModel(
           Images.onBoarding1,
-          'select_your_items_to_buy'.tr,
+          'onboarding_1_title'.tr,
           'onboarding_1_text'.tr,
         ),
         OnBoardingModel(
           Images.onBoarding2,
-          'order_item_from_your_shopping_bag'.tr,
+          'onboarding_2_title'.tr,
           'onboarding_2_text'.tr,
         ),
         OnBoardingModel(
           Images.onBoarding3,
-          'our_system_delivery_item_to_you'.tr,
+          'onboarding_3_title'.tr,
           'onboarding_3_text'.tr,
         ),
       ];

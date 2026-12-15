@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import '../../../common/enums/footer_type_enum.dart';
+import '../../../common/widgets/custom_app_bar_widget.dart';
 import '../../../common/widgets/custom_pop_scope_handel_deep_link_widget.dart';
 import '../../../common/widgets/footer_web_widget.dart';
 import '../../../common/widgets/not_login_widget.dart';
@@ -12,10 +15,7 @@ import '../../../features/splash/providers/splash_provider.dart';
 import '../../../helper/responsive_helper.dart';
 import '../../../helper/route_helper.dart';
 import '../../../localization/language_constraints.dart';
-import '../../../utill/dimensions.dart';
-import '../../../utill/images.dart';
-import '../../../utill/styles.dart';
-import 'package:provider/provider.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -44,71 +44,53 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final SplashProvider splashProvider = Provider.of<SplashProvider>(
-      context,
-      listen: false,
-    );
+    final bool isDesktop = ResponsiveHelper.isDesktop(context);
+
     return CustomPopScopeHandelDeepLinkWidget(
       child: Scaffold(
-        appBar: ResponsiveHelper.isDesktop(context)
-            ? const PreferredSize(
-                preferredSize: Size.fromHeight(120),
-                child: WebAppBarWidget(),
-              )
-            : AppBar(
-                backgroundColor: Theme.of(context).cardColor,
-                leading: IconButton(
-                  icon: Image.asset(
-                    Images.moreIcon,
-                    color: Theme.of(context).primaryColor,
-                  ),
-                  onPressed: () {
-                    splashProvider.setPageIndex(0);
-                    if (Navigator.canPop(context) &&
-                        !ResponsiveHelper.isDesktop(context)) {
-                      Navigator.pop(context);
-                      return;
-                    } else if (!Navigator.canPop(context)) {
-                      RouteHelper.getMainRoute(
-                        action: RouteAction.pushNamedAndRemoveUntil,
-                      );
-                      return;
-                    }
-                  },
-                ),
-                title: Text(
-                  getTranslated('profile', context),
-                  style: poppinsMedium.copyWith(
-                    fontSize: Dimensions.fontSizeSmall,
-                    color: Theme.of(context).textTheme.bodyLarge!.color,
-                  ),
-                ),
-              ),
+        backgroundColor: JebnahTokens.background(context),
+        appBar: (isDesktop
+                ? const PreferredSize(
+                    preferredSize: Size.fromHeight(120),
+                    child: WebAppBarWidget(),
+                  )
+                : CustomAppBarWidget(
+                    title: getTranslated('personal_info', context),
+                    isCenter: false,
+                    onBackPressed: () {
+                      Provider.of<SplashProvider>(
+                        context,
+                        listen: false,
+                      ).setPageIndex(0);
+                      if (Navigator.canPop(context)) {
+                        Navigator.pop(context);
+                      } else {
+                        RouteHelper.getMainRoute(
+                          action: RouteAction.pushNamedAndRemoveUntil,
+                        );
+                      }
+                    },
+                  ))
+            as PreferredSizeWidget?,
         body: SafeArea(
           child: Consumer<AuthProvider>(
             builder: (context, authProvider, _) {
               final bool isLoggedIn = authProvider.isLoggedIn();
-              if (isLoggedIn) {
-                return Consumer<ProfileProvider>(
-                  builder: (context, profileProvider, child) {
-                    return const Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: Dimensions.paddingSizeExtraSmall,
-                      ),
-                      child: CustomScrollView(
-                        slivers: [
-                          SliverToBoxAdapter(child: ProfileHeaderWidget()),
-
-                          SliverToBoxAdapter(child: ProfileDetailsWidget()),
-
-                          FooterWebWidget(footerType: FooterType.sliver),
-                        ],
-                      ),
-                    );
-                  },
-                );
+              if (!isLoggedIn) {
+                return const NotLoggedInWidget();
               }
-              return const NotLoggedInWidget();
+              return Consumer<ProfileProvider>(
+                builder: (context, profileProvider, child) {
+                  return const CustomScrollView(
+                    physics: BouncingScrollPhysics(),
+                    slivers: [
+                      SliverToBoxAdapter(child: ProfileHeaderWidget()),
+                      SliverToBoxAdapter(child: ProfileDetailsWidget()),
+                      FooterWebWidget(footerType: FooterType.sliver),
+                    ],
+                  );
+                },
+              );
             },
           ),
         ),

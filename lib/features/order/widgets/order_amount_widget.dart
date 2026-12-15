@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../common/widgets/custom_asset_image_widget.dart';
 import '../../../common/widgets/custom_directionality_widget.dart';
 import '../../../common/widgets/custom_divider_widget.dart';
@@ -52,17 +53,11 @@ class OrderAmountWidget extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Container(
-          padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+          padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
           decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.circular(Dimensions.radiusSizeTen),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.grey.withValues(alpha: 0.1),
-                spreadRadius: 1,
-                blurRadius: 5,
-              ),
-            ],
+            color: JebnahTokens.card(context),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: JebnahTokens.border(context)),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.start,

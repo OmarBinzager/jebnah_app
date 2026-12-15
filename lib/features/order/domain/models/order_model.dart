@@ -41,6 +41,7 @@ class OrderModel {
   String? _currencyCode;
   double? _currencyExchangeRate;
   double? _currencyAmount;
+  List<String>? _productImages;
 
   OrderModel({
     int? id,
@@ -141,6 +142,7 @@ class OrderModel {
   String? get updatedAt => _updatedAt;
   int? get checked => _checked;
   int? get deliveryManId => _deliveryManId;
+  List<String>? get productImages => _productImages;
   double? get deliveryCharge => _deliveryCharge;
   String? get orderNote => _orderNote;
   String? get couponCode => _couponCode;
@@ -234,6 +236,33 @@ class OrderModel {
     _currencyAmount = json['currency_amount'] != null
         ? double.tryParse(json['currency_amount'].toString())
         : null;
+    if (json['product_images'] is List) {
+      _productImages = (json['product_images'] as List)
+          .map((e) => e.toString())
+          .where((e) => e.isNotEmpty)
+          .toList();
+    } else if (json['details'] is List) {
+      final List<String> extracted = [];
+      for (final d in (json['details'] as List)) {
+        if (d is Map) {
+          dynamic pd = d['product_details'];
+          if (pd is String && pd.isNotEmpty) {
+            try {
+              pd = jsonDecode(pd);
+            } catch (_) {}
+          }
+          if (pd is Map) {
+            final dynamic imgs = pd['image'];
+            if (imgs is List && imgs.isNotEmpty) {
+              extracted.add(imgs.first.toString());
+            } else if (imgs is String && imgs.isNotEmpty) {
+              extracted.add(imgs);
+            }
+          }
+        }
+      }
+      _productImages = extracted;
+    }
   }
 
   Map<String, dynamic> toJson() {

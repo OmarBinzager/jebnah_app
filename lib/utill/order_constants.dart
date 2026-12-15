@@ -10,5 +10,7 @@ class OrderConstants {
 
   static const selfPickUp = 'self_pickup';
   static const deliveryType = 'delivery';
+  static const fastDelivery = 'fast_delivery';
+  static const convenientDelivery = 'convenient_delivery';
   static const posType = 'pos';
 }

@@ -1,24 +1,20 @@
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:flutter/material.dart';
-import '../../../common/enums/footer_type_enum.dart';
+import 'package:provider/provider.dart';
 import '../../../common/models/config_model.dart';
+import '../../../common/widgets/custom_button_widget.dart';
 import '../../../common/widgets/custom_pop_scope_handel_deep_link_widget.dart';
+import '../../../common/widgets/custom_text_field_widget.dart';
 import '../../../features/auth/domain/models/signup_model.dart';
-import '../../../helper/email_checker_helper.dart';
+import '../../../features/auth/providers/auth_provider.dart';
+import '../../../features/auth/widgets/auth_hero_scaffold.dart';
+import '../../../features/splash/providers/splash_provider.dart';
+import '../../../helper/custom_snackbar_helper.dart';
 import '../../../helper/phone_number_checker_helper.dart';
-import '../../../helper/responsive_helper.dart';
 import '../../../helper/route_helper.dart';
 import '../../../localization/language_constraints.dart';
-import '../../../features/auth/providers/auth_provider.dart';
-import '../../../features/splash/providers/splash_provider.dart';
-import '../../../utill/dimensions.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../utill/styles.dart';
-import '../../../common/widgets/custom_button_widget.dart';
-import '../../../helper/custom_snackbar_helper.dart';
-import '../../../common/widgets/custom_text_field_widget.dart';
-import '../../../common/widgets/footer_web_widget.dart';
-import '../../../common/widgets/web_app_bar_widget.dart';
-import 'package:provider/provider.dart';
 
 class CreateAccountScreen extends StatefulWidget {
   final String? referralCode;
@@ -70,293 +66,176 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   }
 
   @override
+  void dispose() {
+    _firstNameFocus.dispose();
+    _lastNameFocus.dispose();
+    _emailFocus.dispose();
+    _passwordFocus.dispose();
+    _confirmPasswordFocus.dispose();
+    _referTextFocus.dispose();
+    _firstNameController.dispose();
+    _lastNameController.dispose();
+    _numberController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    _referTextController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final config = Provider.of<SplashProvider>(
       context,
       listen: false,
     ).configModel!;
-    final double width = MediaQuery.of(context).size.width;
 
     return CustomPopScopeHandelDeepLinkWidget(
-      child: Scaffold(
-        appBar: ResponsiveHelper.isDesktop(context)
-            ? const PreferredSize(
-                preferredSize: Size.fromHeight(120),
-                child: WebAppBarWidget(),
-              )
-            : null,
-        body: Consumer<AuthProvider>(
-          builder: (context, authProvider, child) => SafeArea(
-            child: CustomScrollView(
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.all(
-                      Dimensions.paddingSizeDefault,
+      child: AuthHeroScaffold(
+        title: getTranslated('create_account', context),
+        subtitle: getTranslated('create_new_account', context),
+        maxWidth: 540,
+        child: Consumer<AuthProvider>(
+          builder: (context, authProvider, child) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // First & Last Name side by side
+              Row(
+                children: [
+                  Expanded(
+                    child: CustomTextFieldWidget(
+                      title: getTranslated('first_name', context),
+                      hintText: getTranslated('first_name', context),
+                      isShowBorder: true,
+                      controller: _firstNameController,
+                      focusNode: _firstNameFocus,
+                      nextFocus: _lastNameFocus,
+                      inputType: TextInputType.name,
+                      capitalization: TextCapitalization.words,
                     ),
-                    child: Center(
-                      child: Column(
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: CustomTextFieldWidget(
+                      title: getTranslated('last_name', context),
+                      hintText: getTranslated('last_name', context),
+                      isShowBorder: true,
+                      controller: _lastNameController,
+                      focusNode: _lastNameFocus,
+                      nextFocus: _emailFocus,
+                      inputType: TextInputType.name,
+                      capitalization: TextCapitalization.words,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              // Mobile Number
+              CustomTextFieldWidget(
+                countryDialCode: countryCode,
+                onCountryChanged: (CountryCode value) {
+                  countryCode = value.dialCode;
+                },
+                hintText: getTranslated('number_hint', context),
+                isShowBorder: true,
+                controller: _numberController,
+                inputType: TextInputType.phone,
+                title: getTranslated('mobile_number', context),
+              ),
+              const SizedBox(height: 16),
+
+              // Referral Code (Optional)
+              if (config.referEarnStatus ?? false) ...[
+                CustomTextFieldWidget(
+                  title:
+                      '${getTranslated('refer_code', context)} (${getTranslated('optional', context)})',
+                  hintText: '',
+                  isShowBorder: true,
+                  controller: _referTextController,
+                  focusNode: _referTextFocus,
+                  nextFocus: _passwordFocus,
+                  inputType: TextInputType.text,
+                ),
+                const SizedBox(height: 16),
+              ],
+
+              // Password
+              CustomTextFieldWidget(
+                title: getTranslated('password', context),
+                hintText: getTranslated('password_hint', context),
+                isShowBorder: true,
+                isPassword: true,
+                controller: _passwordController,
+                focusNode: _passwordFocus,
+                nextFocus: _confirmPasswordFocus,
+                isShowSuffixIcon: true,
+              ),
+              const SizedBox(height: 16),
+
+              // Confirm Password
+              CustomTextFieldWidget(
+                title: getTranslated('confirm_password', context),
+                hintText: getTranslated('password_hint', context),
+                isShowBorder: true,
+                isPassword: true,
+                controller: _confirmPasswordController,
+                focusNode: _confirmPasswordFocus,
+                isShowSuffixIcon: true,
+                inputAction: TextInputAction.done,
+              ),
+              const SizedBox(height: 16),
+
+              AuthErrorBanner(message: authProvider.registrationErrorMessage),
+
+              CustomButtonWidget(
+                isLoading: authProvider.isLoading,
+                backgroundColor: JebnahTokens.green,
+                borderRadius: 14,
+                height: 52,
+                buttonText: getTranslated('signup', context),
+                onPressed: () => _onSignUpPress(config),
+              ),
+              const SizedBox(height: 16),
+
+              Center(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () {
+                    RouteHelper.getLoginRoute(
+                      action: RouteAction.pushReplacement,
+                    );
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 6,
+                    ),
+                    child: RichText(
+                      text: TextSpan(
                         children: [
-                          Container(
-                            width: width > 700 ? 700 : width,
-                            padding: ResponsiveHelper.isDesktop(context)
-                                ? const EdgeInsets.symmetric(
-                                    horizontal: 50,
-                                    vertical: 50,
-                                  )
-                                : width > 700
-                                ? const EdgeInsets.all(
-                                    Dimensions.paddingSizeDefault,
-                                  )
-                                : null,
-                            decoration: width > 700
-                                ? BoxDecoration(
-                                    color: Theme.of(context).cardColor,
-                                    borderRadius: BorderRadius.circular(10),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Theme.of(context).shadowColor,
-                                        blurRadius: 5,
-                                        spreadRadius: 1,
-                                      ),
-                                    ],
-                                  )
-                                : null,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const SizedBox(height: 30),
-
-                                Center(
-                                  child: Text(
-                                    getTranslated('create_account', context),
-                                    style: poppinsMedium.copyWith(
-                                      fontSize: 24,
-                                      color: Theme.of(context)
-                                          .textTheme
-                                          .bodyLarge
-                                          ?.color
-                                          ?.withValues(alpha: 0.6),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 30),
-
-                                // for first name section
-                                CustomTextFieldWidget(
-                                  title: getTranslated('first_name', context),
-                                  hintText: 'John',
-                                  isShowBorder: true,
-                                  controller: _firstNameController,
-                                  focusNode: _firstNameFocus,
-                                  nextFocus: _lastNameFocus,
-                                  inputType: TextInputType.name,
-                                  capitalization: TextCapitalization.words,
-                                ),
-                                const SizedBox(
-                                  height: Dimensions.paddingSizeLarge,
-                                ),
-
-                                // for last name section
-                                CustomTextFieldWidget(
-                                  title: getTranslated('last_name', context),
-                                  hintText: 'Doe',
-                                  isShowBorder: true,
-                                  controller: _lastNameController,
-                                  focusNode: _lastNameFocus,
-                                  nextFocus: _emailFocus,
-                                  inputType: TextInputType.name,
-                                  capitalization: TextCapitalization.words,
-                                ),
-                                const SizedBox(
-                                  height: Dimensions.paddingSizeLarge,
-                                ),
-
-                                // for phone section
-                                CustomTextFieldWidget(
-                                  countryDialCode: countryCode,
-                                  onCountryChanged: (CountryCode value) {
-                                    countryCode = value.dialCode;
-                                  },
-                                  hintText: getTranslated(
-                                    'number_hint',
-                                    context,
-                                  ),
-                                  isShowBorder: true,
-                                  controller: _numberController,
-                                  inputType: TextInputType.phone,
-                                  title: getTranslated(
-                                    'mobile_number',
-                                    context,
-                                  ),
-                                ),
-                                const SizedBox(
-                                  height: Dimensions.paddingSizeLarge,
-                                ),
-
-                                // for email section
-
-                                //refer code
-                                if (config.referEarnStatus!) ...[
-                                  Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      CustomTextFieldWidget(
-                                        title:
-                                            '${getTranslated('refer_code', context)} (${getTranslated('optional', context)})',
-                                        hintText: '',
-                                        isShowBorder: true,
-                                        controller: _referTextController,
-                                        focusNode: _referTextFocus,
-                                        nextFocus: _passwordFocus,
-                                        inputType: TextInputType.text,
-                                      ),
-                                      const SizedBox(
-                                        height: Dimensions.paddingSizeLarge,
-                                      ),
-                                    ],
-                                  ),
-                                ],
-
-                                // for password section
-                                CustomTextFieldWidget(
-                                  title: getTranslated('password', context),
-                                  hintText: getTranslated(
-                                    'password_hint',
-                                    context,
-                                  ),
-                                  isShowBorder: true,
-                                  isPassword: true,
-                                  controller: _passwordController,
-                                  focusNode: _passwordFocus,
-                                  nextFocus: _confirmPasswordFocus,
-                                  isShowSuffixIcon: true,
-                                ),
-                                const SizedBox(
-                                  height: Dimensions.paddingSizeLarge,
-                                ),
-
-                                // for confirm password section
-                                CustomTextFieldWidget(
-                                  title: getTranslated(
-                                    'confirm_password',
-                                    context,
-                                  ),
-                                  hintText: getTranslated(
-                                    'password_hint',
-                                    context,
-                                  ),
-                                  isShowBorder: true,
-                                  isPassword: true,
-                                  controller: _confirmPasswordController,
-                                  focusNode: _confirmPasswordFocus,
-                                  isShowSuffixIcon: true,
-                                  inputAction: TextInputAction.done,
-                                ),
-                                const SizedBox(
-                                  height: Dimensions.paddingSizeLarge,
-                                ),
-
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    authProvider
-                                            .registrationErrorMessage!
-                                            .isNotEmpty
-                                        ? CircleAvatar(
-                                            backgroundColor: Theme.of(
-                                              context,
-                                            ).primaryColor,
-                                            radius: 5,
-                                          )
-                                        : const SizedBox.shrink(),
-                                    const SizedBox(width: 8),
-
-                                    Expanded(
-                                      child: Text(
-                                        authProvider.registrationErrorMessage ??
-                                            "",
-                                        style: poppinsRegular.copyWith(
-                                          fontSize: Dimensions.fontSizeSmall,
-                                          color: Theme.of(context).primaryColor,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-
-                                // for signup button
-                                const SizedBox(height: 10),
-
-                                CustomButtonWidget(
-                                  isLoading: authProvider.isLoading,
-                                  buttonText: getTranslated('signup', context),
-                                  onPressed: () => _onSignUpPress(config),
-                                ),
-
-                                // for already an account
-                                const SizedBox(height: 11),
-
-                                InkWell(
-                                  onTap: () {
-                                    RouteHelper.getLoginRoute(
-                                      action: RouteAction.pushReplacement,
-                                    );
-                                  },
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(8.0),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Text(
-                                          getTranslated(
-                                            'already_have_account',
-                                            context,
-                                          ),
-                                          style: poppinsRegular.copyWith(
-                                            fontSize: Dimensions.fontSizeSmall,
-                                            color: Theme.of(
-                                              context,
-                                            ).hintColor.withValues(alpha: 0.6),
-                                          ),
-                                        ),
-                                        const SizedBox(
-                                          width: Dimensions.paddingSizeSmall,
-                                        ),
-
-                                        Text(
-                                          getTranslated('login', context),
-                                          style: poppinsMedium.copyWith(
-                                            fontSize: Dimensions.fontSizeSmall,
-                                            color: Theme.of(context)
-                                                .textTheme
-                                                .bodyLarge
-                                                ?.color
-                                                ?.withValues(alpha: 0.6),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ],
+                          TextSpan(
+                            text:
+                                '${getTranslated('already_have_account', context)} ',
+                            style: poppinsRegular.copyWith(
+                              fontSize: 13,
+                              color: JebnahTokens.textMuted(context),
                             ),
                           ),
-
-                          ResponsiveHelper.isDesktop(context)
-                              ? const SizedBox(height: 50)
-                              : const SizedBox(),
+                          TextSpan(
+                            text: getTranslated('login', context),
+                            style: poppinsBold.copyWith(
+                              fontSize: 13,
+                              color: JebnahTokens.green,
+                            ),
+                          ),
                         ],
                       ),
                     ),
                   ),
                 ),
-
-                const FooterWebWidget(footerType: FooterType.sliver),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -417,7 +296,6 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       SignUpModel signUpModel = SignUpModel(
         fName: firstName,
         lName: lastName,
-
         password: password,
         phone: phoneWithCountryCode,
         referralCode: _referTextController.text.trim(),

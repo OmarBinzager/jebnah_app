@@ -1,20 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import '../../../common/models/cart_model.dart';
+import '../../../common/providers/product_provider.dart';
+import '../../../common/widgets/custom_image_widget.dart';
+import '../../../common/widgets/custom_loader_widget.dart';
+import '../../../common/widgets/jebnah_icon.dart';
 import '../../../features/order/domain/models/order_model.dart';
+import '../../../features/order/providers/order_provider.dart';
+import '../../../features/order/widgets/order_shared_cards.dart';
+import '../../../features/order/widgets/re_order_dialog_widget.dart';
+import '../../../features/splash/providers/splash_provider.dart';
 import '../../../helper/date_converter_helper.dart';
-import '../../../helper/order_helper.dart';
+import '../../../helper/price_converter_helper.dart';
 import '../../../helper/responsive_helper.dart';
 import '../../../helper/route_helper.dart';
-import '../../../localization/app_localization.dart';
 import '../../../localization/language_constraints.dart';
-import '../../../features/order/providers/order_provider.dart';
-import '../../../common/providers/product_provider.dart';
-import '../../../utill/color_resources.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../utill/dimensions.dart';
+import '../../../utill/order_constants.dart';
 import '../../../utill/styles.dart';
-import '../../../common/widgets/custom_loader_widget.dart';
-import '../../../features/order/widgets/re_order_dialog_widget.dart';
-import 'package:provider/provider.dart';
 
 class OrderItemWidget extends StatelessWidget {
   const OrderItemWidget({
@@ -26,325 +31,370 @@ class OrderItemWidget extends StatelessWidget {
   final List<OrderModel>? orderList;
   final int index;
 
+  bool _isActiveStatus(String? status) {
+    return status != OrderConstants.delivered &&
+        status != OrderConstants.canceled &&
+        status != OrderConstants.failed &&
+        status != OrderConstants.returned;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final order = orderList![index];
+    final bool isActive = _isActiveStatus(order.orderStatus);
+    final bool isDelivered = order.orderStatus == OrderConstants.delivered;
+    final bool isDesktop = ResponsiveHelper.isDesktop(context);
+
     return InkWell(
+      borderRadius: BorderRadius.circular(18),
       hoverColor: Colors.transparent,
       onTap: () {
-        RouteHelper.getOrderDetailsRoute(
-          '${orderList?[index].id}',
-          orderModel: orderList![index],
-        );
+        RouteHelper.getOrderDetailsRoute('${order.id}', orderModel: order);
       },
       child: Container(
-        padding: EdgeInsets.all(
-          ResponsiveHelper.isDesktop(context)
-              ? 30
-              : Dimensions.paddingSizeSmall,
-        ),
+        padding: EdgeInsets.all(isDesktop ? 20 : 16),
         decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          boxShadow: [
-            BoxShadow(
-              color: Theme.of(context).shadowColor.withValues(alpha: 0.5),
-              spreadRadius: 1,
-              blurRadius: 5,
+          color: JebnahTokens.card(context),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: JebnahTokens.border(context)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Top Row: Order ID & Status Pill
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '#${order.id}',
+                  style: poppinsBold.copyWith(
+                    fontSize: Dimensions.fontSizeDefault,
+                    color: JebnahTokens.textPrimary(context),
+                  ),
+                ),
+                OrderStatusBadge(status: order.orderStatus),
+              ],
+            ),
+            const SizedBox(height: 12),
+
+            // Middle Row: Quantity, Date & Box Thumbnail
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${order.totalQuantity ?? 1} ${getTranslated((order.totalQuantity ?? 1) == 1 ? 'item' : 'items', context)}',
+                        style: poppinsSemiBold.copyWith(
+                          fontSize: Dimensions.fontSizeDefault,
+                          color: JebnahTokens.textPrimary(context),
+                        ),
+                      ),
+                      if (order.updatedAt != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          DateConverterHelper.isoStringToLocalDateOnly(
+                            order.updatedAt!,
+                          ),
+                          style: poppinsRegular.copyWith(
+                            fontSize: Dimensions.fontSizeSmall,
+                            color: JebnahTokens.textMuted(context),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                _StackedOrderImages(order: order),
+              ],
+            ),
+
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Divider(height: 1, color: JebnahTokens.border(context)),
+            ),
+
+            // Bottom Row: Total Price & Action Button
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  PriceConverterHelper.convertPrice(
+                    context,
+                    order.orderAmount ?? 0,
+                  ),
+                  style: poppinsBold.copyWith(
+                    fontSize: 16,
+                    color: JebnahTokens.textPrimary(context),
+                  ),
+                ),
+                if (order.orderType != 'pos')
+                  _OrderActionButton(
+                    order: order,
+                    index: index,
+                    isActive: isActive,
+                    isDelivered: isDelivered,
+                  ),
+              ],
             ),
           ],
-          borderRadius: BorderRadius.circular(Dimensions.radiusSizeTen),
         ),
-        child: ResponsiveHelper.isDesktop(context)
-            ? Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Row(
-                      children: [
-                        Text(
-                          '${getTranslated('order_id', context)} #',
-                          style: poppinsRegular.copyWith(
-                            fontSize: Dimensions.fontSizeDefault,
-                          ),
-                        ),
-
-                        Text(
-                          orderList![index].id.toString(),
-                          style: poppinsSemiBold.copyWith(
-                            fontSize: Dimensions.fontSizeDefault,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  Expanded(
-                    child: Center(
-                      child: Text(
-                        '${'date'.tr}: ${DateConverterHelper.isoStringToLocalDateOnly(orderList![index].updatedAt!)}',
-                        style: poppinsMedium,
-                      ),
-                    ),
-                  ),
-
-                  Expanded(
-                    child: Center(
-                      child: Text(
-                        '${orderList![index].totalQuantity} ${getTranslated(orderList![index].totalQuantity == 1 ? 'item' : 'items', context)}',
-                        style: poppinsRegular.copyWith(
-                          color: Theme.of(context).disabledColor,
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  Expanded(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _OrderStatusCard(orderList: orderList, index: index),
-                      ],
-                    ),
-                  ),
-
-                  orderList![index].orderType != 'pos'
-                      ? Consumer<ProductProvider>(
-                          builder: (context, productProvider, _) =>
-                              Consumer<OrderProvider>(
-                                builder: (context, orderProvider, _) {
-                                  bool isReOrderAvailable =
-                                      orderProvider.getReOrderIndex == null ||
-                                      (orderProvider.getReOrderIndex != null &&
-                                          productProvider.product != null);
-
-                                  return (orderProvider.isLoading ||
-                                              productProvider.product ==
-                                                  null) &&
-                                          index ==
-                                              orderProvider.getReOrderIndex &&
-                                          !orderProvider.isActiveOrder
-                                      ? Expanded(
-                                          child: Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.end,
-                                            children: [
-                                              CustomLoaderWidget(
-                                                color: Theme.of(
-                                                  context,
-                                                ).primaryColor,
-                                              ),
-                                            ],
-                                          ),
-                                        )
-                                      : Expanded(
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.end,
-                                            children: [
-                                              _TrackOrderView(
-                                                orderList: orderList,
-                                                index: index,
-                                                isReOrderAvailable:
-                                                    isReOrderAvailable,
-                                              ),
-                                            ],
-                                          ),
-                                        );
-                                },
-                              ),
-                        )
-                      : const Expanded(child: SizedBox()),
-                ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        '${getTranslated('order_id', context)} #${orderList![index].id.toString()}',
-                        style: poppinsRegular.copyWith(
-                          fontSize: Dimensions.fontSizeDefault,
-                        ),
-                      ),
-
-                      const Expanded(child: SizedBox.shrink()),
-
-                      Text(
-                        DateConverterHelper.isoStringToLocalDateOnly(
-                          orderList![index].updatedAt!,
-                        ),
-                        style: poppinsMedium.copyWith(
-                          color: Theme.of(context).disabledColor,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                  Text(
-                    '${orderList![index].totalQuantity} ${getTranslated(orderList![index].totalQuantity == 1 ? 'item' : 'items', context)}',
-                    style: poppinsRegular.copyWith(
-                      color: Theme.of(context).disabledColor,
-                    ),
-                  ),
-                  const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 3),
-                        child: _OrderStatusCard(
-                          orderList: orderList,
-                          index: index,
-                        ),
-                      ),
-
-                      orderList![index].orderType != 'pos'
-                          ? Consumer<ProductProvider>(
-                              builder: (context, productProvider, _) =>
-                                  Consumer<OrderProvider>(
-                                    builder: (context, orderProvider, _) {
-                                      bool isReOrderAvailable =
-                                          orderProvider.getReOrderIndex ==
-                                              null ||
-                                          (orderProvider.getReOrderIndex !=
-                                                  null &&
-                                              productProvider.product != null);
-
-                                      return (orderProvider.isLoading ||
-                                                  productProvider.product ==
-                                                      null) &&
-                                              index ==
-                                                  orderProvider
-                                                      .getReOrderIndex &&
-                                              !orderProvider.isActiveOrder
-                                          ? CustomLoaderWidget(
-                                              color: Theme.of(
-                                                context,
-                                              ).primaryColor,
-                                            )
-                                          : _TrackOrderView(
-                                              orderList: orderList,
-                                              index: index,
-                                              isReOrderAvailable:
-                                                  isReOrderAvailable,
-                                            );
-                                    },
-                                  ),
-                            )
-                          : const SizedBox.shrink(),
-                    ],
-                  ),
-                ],
-              ),
       ),
     );
   }
 }
 
-class _TrackOrderView extends StatelessWidget {
-  const _TrackOrderView({
-    required this.orderList,
-    required this.index,
-    required this.isReOrderAvailable,
-  });
-
-  final List<OrderModel>? orderList;
+class _OrderActionButton extends StatelessWidget {
+  final OrderModel order;
   final int index;
-  final bool isReOrderAvailable;
+  final bool isActive;
+  final bool isDelivered;
+
+  const _OrderActionButton({
+    required this.order,
+    required this.index,
+    required this.isActive,
+    required this.isDelivered,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<OrderProvider>(
-      builder: (context, orderProvider, child) {
-        return TextButton(
-          style: TextButton.styleFrom(
-            backgroundColor: Theme.of(context).primaryColor,
-            padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(Dimensions.radiusSizeDefault),
-            ),
-          ),
-          onPressed: () async {
-            if (orderProvider.isActiveOrder) {
-              RouteHelper.getOrderTrackingRoute(orderList![index].id, null);
-            } else {
-              if (!orderProvider.isLoading && isReOrderAvailable) {
-                orderProvider.setReorderIndex = index;
-                List<CartModel>? cartList = await orderProvider.reorderProduct(
-                  '${orderList![index].id}',
-                );
-                if (!context.mounted) return;
-                if (cartList != null && cartList.isNotEmpty) {
-                  showDialog(
-                    context: context,
-                    builder: (ctx) => const ReOrderDialogWidget(),
-                  );
+    return Consumer<ProductProvider>(
+      builder: (context, productProvider, _) => Consumer<OrderProvider>(
+        builder: (context, orderProvider, _) {
+          final bool isReOrderAvailable =
+              orderProvider.getReOrderIndex == null ||
+              (orderProvider.getReOrderIndex != null &&
+                  productProvider.product != null);
+
+          if ((orderProvider.isLoading || productProvider.product == null) &&
+              index == orderProvider.getReOrderIndex &&
+              !isActive) {
+            return const SizedBox(
+              width: 24,
+              height: 24,
+              child: CustomLoaderWidget(color: JebnahTokens.green),
+            );
+          }
+
+          if (isActive) {
+            return ElevatedButton.icon(
+              onPressed: () {
+                RouteHelper.getOrderTrackingRoute(order.id, null);
+              },
+              style: ElevatedButton.styleFrom(
+                elevation: 0,
+                backgroundColor: JebnahTokens.isDark(context)
+                    ? JebnahTokens.green
+                    : JebnahTokens.navyDark,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 9,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24),
+                ),
+              ),
+              icon: const Icon(
+                Icons.arrow_forward_rounded,
+                size: 16,
+                color: Colors.white,
+              ),
+              label: Text(
+                getTranslated('order_track', context),
+                style: poppinsSemiBold.copyWith(
+                  fontSize: Dimensions.fontSizeSmall,
+                  color: Colors.white,
+                ),
+              ),
+            );
+          }
+
+          if (isDelivered) {
+            return OutlinedButton(
+              onPressed: () async {
+                if (!orderProvider.isLoading && isReOrderAvailable) {
+                  orderProvider.setReorderIndex = index;
+                  final List<CartModel>? cartList = await orderProvider
+                      .reorderProduct('${order.id}');
+                  if (!context.mounted) return;
+                  if (cartList != null && cartList.isNotEmpty) {
+                    showDialog(
+                      context: context,
+                      builder: (ctx) => const ReOrderDialogWidget(),
+                    );
+                  }
                 }
-              }
-            }
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: Dimensions.paddingSizeDefault,
-            ),
-            child: Text(
-              getTranslated(
-                orderProvider.isActiveOrder ? 'order_track' : 're_order',
-                context,
+              },
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 9,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                side: BorderSide(color: JebnahTokens.border(context)),
               ),
-              style: poppinsRegular.copyWith(
-                color: Theme.of(context).cardColor,
-                fontSize: Dimensions.fontSizeDefault,
+              child: Text(
+                getTranslated('re_order', context),
+                style: poppinsSemiBold.copyWith(
+                  fontSize: Dimensions.fontSizeSmall,
+                  color: JebnahTokens.textPrimary(context),
+                ),
+              ),
+            );
+          }
+
+          return TextButton.icon(
+            onPressed: () {
+              RouteHelper.getOrderDetailsRoute(
+                '${order.id}',
+                orderModel: order,
+              );
+            },
+            icon: Text(
+              getTranslated('view_details', context),
+              style: poppinsSemiBold.copyWith(
+                fontSize: Dimensions.fontSizeSmall,
+                color: JebnahTokens.textPrimary(context),
               ),
             ),
+            label: Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: 13,
+              color: JebnahTokens.textMuted(context),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _StackedOrderImages extends StatefulWidget {
+  final OrderModel order;
+  const _StackedOrderImages({required this.order});
+
+  @override
+  State<_StackedOrderImages> createState() => _StackedOrderImagesState();
+}
+
+class _StackedOrderImagesState extends State<_StackedOrderImages> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        Provider.of<OrderProvider>(
+          context,
+          listen: false,
+        ).fetchOrderImagesIfNeeded(widget.order);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final String baseUrl = Provider.of<SplashProvider>(
+          context,
+          listen: false,
+        ).baseUrls?.productImageUrl ??
+        '';
+
+    return Consumer<OrderProvider>(
+      builder: (context, orderProvider, _) {
+        final List<String> images = orderProvider.getOrderImages(widget.order);
+
+        if (images.isEmpty) {
+          return Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: JebnahTokens.surfaceMuted(context),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: JebnahTokens.border(context)),
+            ),
+            child: Center(
+              child: JebnahIcon(
+                JebnahIcons.boxLine,
+                size: 24,
+                color: JebnahTokens.textPrimary(context),
+              ),
+            ),
+          );
+        }
+
+        final int visibleCount = images.length > 3 ? 3 : images.length;
+        final int extraCount = images.length > 3 ? images.length - 2 : 0;
+        const double itemSize = 46;
+        const double step = 16;
+        final double totalWidth = itemSize + (visibleCount - 1) * step;
+
+        return SizedBox(
+          width: totalWidth,
+          height: itemSize,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: List.generate(visibleCount, (i) {
+              final int reverseIdx = visibleCount - 1 - i;
+              final bool isLastVisible = reverseIdx == visibleCount - 1;
+              final String img = images[reverseIdx];
+
+              return PositionedDirectional(
+                start: reverseIdx * step,
+                child: Container(
+                  width: itemSize,
+                  height: itemSize,
+                  decoration: BoxDecoration(
+                    color: JebnahTokens.surfaceMuted(context),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: JebnahTokens.card(context),
+                      width: 2,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.08),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        CustomImageWidget(
+                          image: img.startsWith('http') ? img : '$baseUrl/$img',
+                          width: itemSize,
+                          height: itemSize,
+                          fit: BoxFit.cover,
+                        ),
+                        if (isLastVisible && extraCount > 0)
+                          Container(
+                            color: Colors.black.withValues(alpha: 0.52),
+                            alignment: Alignment.center,
+                            child: Text(
+                              '+$extraCount',
+                              style: poppinsBold.copyWith(
+                                fontSize: 12,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
           ),
         );
       },
-    );
-  }
-}
-
-class _OrderStatusCard extends StatelessWidget {
-  const _OrderStatusCard({required this.orderList, required this.index});
-
-  final List<OrderModel>? orderList;
-  final int index;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Dimensions.paddingSizeSmall,
-        vertical: Dimensions.paddingSizeExtraSmall,
-      ),
-      decoration: BoxDecoration(
-        color: OrderStatus.pending.name == orderList![index].orderStatus
-            ? ColorResources.colorBlue.withValues(alpha: 0.08)
-            : OrderStatus.out_for_delivery.name == orderList![index].orderStatus
-            ? ColorResources.ratingColor.withValues(alpha: 0.08)
-            : OrderStatus.canceled.name == orderList![index].orderStatus
-            ? ColorResources.redColor.withValues(alpha: 0.08)
-            : ColorResources.yellowColor.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(Dimensions.radiusSizeTen),
-      ),
-      child: Text(
-        getTranslated(orderList![index].orderStatus, context),
-        style: poppinsRegular.copyWith(
-          color: OrderStatus.pending.name == orderList![index].orderStatus
-              ? ColorResources.colorBlue
-              : OrderStatus.out_for_delivery.name ==
-                    orderList![index].orderStatus
-              ? ColorResources.ratingColor
-              : OrderStatus.canceled.name == orderList![index].orderStatus
-              ? ColorResources.redColor
-              : ColorResources.yellowColor,
-        ),
-      ),
     );
   }
 }

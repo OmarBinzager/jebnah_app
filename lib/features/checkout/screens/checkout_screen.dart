@@ -5,12 +5,12 @@ import '../../../features/home/widgets/dynamic_banner_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../common/enums/footer_type_enum.dart';
-import '../../../common/enums/order_type_enum.dart';
 import '../../../common/models/config_model.dart';
 import '../../../common/models/delivery_info_model.dart';
-import '../../../common/widgets/custom_app_bar_widget.dart';
+
 import '../../../common/widgets/custom_pop_scope_handel_deep_link_widget.dart';
 import '../../../common/widgets/footer_web_widget.dart';
+import '../../../common/widgets/custom_app_bar_widget.dart';
 import '../../../common/widgets/not_login_widget.dart';
 import '../../../common/widgets/web_app_bar_widget.dart';
 import '../../../features/address/domain/models/address_model.dart';
@@ -29,6 +29,7 @@ import '../../../helper/checkout_helper.dart';
 import '../../../helper/price_converter_helper.dart';
 import '../../../helper/responsive_helper.dart';
 import '../../../localization/language_constraints.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../utill/dimensions.dart';
 import '../../../utill/images.dart';
 import '../../../utill/styles.dart';
@@ -124,7 +125,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         (_isLoggedIn || (isGuestCheckout && authProvider.getGuestId() != null));
 
     double weightCharge = 0.0;
-    if (widget.orderType == OrderType.delivery.name) {
+    if (CheckOutHelper.isDeliveryOrder(widget.orderType)) {
       DeliveryInfoModel? deliveryInfo;
       final infoList = splashProvider.deliveryInfoModelList;
       if (infoList != null &&
@@ -141,6 +142,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return CustomPopScopeHandelDeepLinkWidget(
       child: Scaffold(
         key: _scaffoldKey,
+        backgroundColor: JebnahTokens.background(context),
         resizeToAvoidBottomInset: true,
         appBar:
             (ResponsiveHelper.isDesktop(context)
@@ -150,6 +152,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       )
                     : CustomAppBarWidget(
                         title: getTranslated('checkout', context),
+                        isCenter: false,
                       ))
                 as PreferredSizeWidget?,
         body: isRoute
@@ -461,10 +464,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                                           DeliveryChargeType
                                                               .area
                                                               .name &&
-                                                      !(widget.orderType ==
-                                                          OrderType
-                                                              .self_pickup
-                                                              .name)) ...[
+                                                      !CheckOutHelper.isSelfPickup(
+                                                        orderType: widget.orderType,
+                                                      )) ...[
                                                     Padding(
                                                       padding: const EdgeInsets.symmetric(
                                                         horizontal: Dimensions
@@ -888,7 +890,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     orderProvider.setDeliveryCharge(null, notify: false);
 
     double weightCharge = 0.0;
-    if (widget.orderType == OrderType.delivery.name) {
+    if (CheckOutHelper.isDeliveryOrder(widget.orderType)) {
       DeliveryInfoModel? deliveryInfo;
       final infoList = splashProvider.deliveryInfoModelList;
       if (infoList != null &&
@@ -938,6 +940,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       _activePaymentList = CheckOutHelper.getActivePaymentList(
         configModel: splashProvider.configModel!,
       );
+      if (orderProvider.selectedPaymentMethod == null &&
+          (splashProvider.configModel?.cashOnDelivery ?? false)) {
+        orderProvider.savePaymentMethod(
+          index: null,
+          method: PaymentMethod(
+            getWay: 'cash_on_delivery',
+            getWayTitle: 'cash_on_delivery',
+          ),
+        );
+      }
     }
   }
 

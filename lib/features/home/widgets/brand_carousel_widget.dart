@@ -1,289 +1,188 @@
-import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
-import '../../../helper/responsive_helper.dart';
-import '../../../helper/route_helper.dart';
-
-import '../../../localization/language_constraints.dart';
-import '../../brand/providers/brand_provider.dart';
-import '../../splash/providers/splash_provider.dart';
-import '../../../utill/dimensions.dart';
-import '../../../utill/images.dart';
-import '../../../utill/styles.dart';
-import '../../../common/widgets/custom_image_widget.dart';
 import 'package:provider/provider.dart';
 import 'package:shimmer_animation/shimmer_animation.dart';
+import '../../../common/widgets/custom_image_widget.dart';
+import '../../../common/widgets/title_widget.dart';
+import '../../../helper/route_helper.dart';
+import '../../../localization/language_constraints.dart';
+import '../../../theme/jebnah_design_tokens.dart';
+import '../../../utill/images.dart';
+import '../../../utill/styles.dart';
+import '../../brand/providers/brand_provider.dart';
+import '../../splash/providers/splash_provider.dart';
 
-class BrandCarouselWidget extends StatelessWidget {
+class BrandCarouselWidget extends StatefulWidget {
   const BrandCarouselWidget({super.key});
 
   @override
+  State<BrandCarouselWidget> createState() => _BrandCarouselWidgetState();
+}
+
+class _BrandCarouselWidgetState extends State<BrandCarouselWidget> {
+  int _selectedIndex = 0;
+
+  @override
   Widget build(BuildContext context) {
-    final Size size = MediaQuery.sizeOf(context);
+    final bool isDark = JebnahTokens.isDark(context);
+    final String baseUrl =
+        Provider.of<SplashProvider>(context, listen: false)
+                .baseUrls
+                ?.brandImageUrl ??
+            '';
+
     return Consumer<BrandProvider>(
-      builder: (context, brandProvider, child) {
+      builder: (context, brandProvider, _) {
+        final brands = brandProvider.brandList;
+        if (brands != null && brands.isEmpty) {
+          return const SizedBox.shrink();
+        }
+
         return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // عنوان القسم
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: Dimensions.paddingSizeDefault,
-                vertical: Dimensions.paddingSizeSmall,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    getTranslated('brands', context),
-                    style: poppinsSemiBold.copyWith(
-                      fontSize: ResponsiveHelper.isDesktop(context)
-                          ? Dimensions.fontSizeLarge
-                          : Dimensions.fontSizeDefault,
-                      color: Theme.of(context).textTheme.bodyLarge?.color,
-                    ),
-                  ),
-                  InkWell(
-                    onTap: () {
-                      RouteHelper.getAllBrandsScreen();
-                    },
-                    child: Text(
-                      getTranslated('view_all', context),
-                      style: poppinsMedium.copyWith(
-                        fontSize: Dimensions.fontSizeDefault,
-                        color: Theme.of(context).primaryColor,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            TitleWidget(
+              title: getTranslated('top_brands', context),
+              onTap: () => RouteHelper.getAllBrandsScreen(),
             ),
-
-            Builder(
-              builder: (context) {
-                final bool isDesktop = ResponsiveHelper.isDesktop(context);
-                final double carouselHeight = isDesktop
-                    ? 170.0
-                    : (size.width * 0.45).clamp(130.0, 200.0).roundToDouble();
-                final double containerHeight = isDesktop ? 200.0 : carouselHeight;
-
-                return Container(
-                  width: Dimensions.webScreenWidth,
-                  height: containerHeight,
-                  padding: isDesktop
-                      ? const EdgeInsets.only(
-                          top: Dimensions.paddingSizeLarge,
-                          bottom: Dimensions.paddingSizeSmall,
-                        )
-                      : null,
-                  child: brandProvider.brandList != null
-                      ? brandProvider.brandList!.isNotEmpty
-                            ? Stack(
-                                fit: StackFit.expand,
-                                children: [
-                                  CarouselSlider.builder(
-                                    key: ValueKey('brand_carousel_$isDesktop'),
-                                    options: CarouselOptions(
-                                      height: carouselHeight,
-                                      autoPlay: true,
-                                      enlargeCenterPage: true,
-                                      viewportFraction: isDesktop ? 0.25 : 0.8,
-                                      enlargeFactor: 0.2,
-                                      disableCenter: false,
-                                      onPageChanged: (index, reason) {
-                                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                                          if (context.mounted) {
-                                            Provider.of<BrandProvider>(
-                                              context,
-                                              listen: false,
-                                            ).setCurrentCarouselIndex(index);
-                                          }
-                                        });
-                                      },
-                                    ),
-                                    itemCount: brandProvider.brandList!.isEmpty
-                                        ? 1
-                                        : brandProvider.brandList!.length,
-                                    itemBuilder: (context, index, _) {
-                                  return InkWell(
-                                    hoverColor: Colors.transparent,
-                                    onTap: () {
-                                      if (brandProvider.brandList != null &&
-                                          brandProvider.brandList!.isNotEmpty &&
-                                          index < brandProvider.brandList!.length) {
-                                        brandProvider.onChangeBrandIndex(index);
-                                        RouteHelper.getAllBrandsScreen();
-                                      }
-                                    },
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(10),
-                                        color: Theme.of(context).cardColor,
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Colors.black.withValues(
-                                              alpha: 0.08,
-                                            ),
-                                            blurRadius: 8,
-                                            offset: const Offset(0, 2),
-                                          ),
-                                        ],
-                                      ),
-                                      child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Expanded(
-                                            flex: 7,
-                                            child: ClipRRect(
-                                              borderRadius:
-                                                  const BorderRadius.only(
-                                                    topLeft: Radius.circular(
-                                                      10,
-                                                    ),
-                                                    topRight: Radius.circular(
-                                                      10,
-                                                    ),
-                                                  ),
-                                              child: CustomImageWidget(
-                                                height:
-                                                    ResponsiveHelper.isDesktop(
-                                                      context,
-                                                    )
-                                                    ? 150
-                                                    : size.width * 0.35,
-                                                width: double.infinity,
-                                                placeholder: Images.placeHolder,
-                                                image:
-                                                    '${Provider.of<SplashProvider>(context, listen: false).baseUrls?.brandImageUrl}/${brandProvider.brandList![index].image}',
-                                                fit: BoxFit.contain,
-                                              ),
-                                            ),
-                                          ),
-                                          Expanded(
-                                            flex: 3,
-                                            child: Padding(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: Dimensions
-                                                        .paddingSizeSmall,
-                                                    vertical: Dimensions
-                                                        .paddingSizeExtraSmall,
-                                                  ),
-                                              child: Text(
-                                                brandProvider
-                                                        .brandList![index]
-                                                        .name ??
-                                                    '',
-                                                style: poppinsMedium.copyWith(
-                                                  fontSize:
-                                                      ResponsiveHelper.isDesktop(
-                                                        context,
-                                                      )
-                                                      ? Dimensions
-                                                            .fontSizeDefault
-                                                      : Dimensions
-                                                            .fontSizeDefault,
-                                                  color: Theme.of(
-                                                    context,
-                                                  ).textTheme.bodyLarge?.color,
-                                                ),
-                                                textAlign: TextAlign.center,
-                                                maxLines: 2,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-
-                              if (!ResponsiveHelper.isDesktop(context))
-                                const Positioned(
-                                  bottom: 5,
-                                  left: 0,
-                                  right: 0,
-                                  child: BrandIndicatorView(),
-                                ),
-                            ],
-                          )
-                        : Center(
-                            child: Text(
-                              getTranslated('no_brand_available', context),
+            SizedBox(
+              height: 64,
+              child: brands == null
+                  ? ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: 6,
+                      separatorBuilder: (_, _) => const SizedBox(width: 10),
+                      itemBuilder: (_, idx) => Shimmer(
+                        duration: const Duration(seconds: 2),
+                        enabled: true,
+                        child: Container(
+                          width: idx == 0 ? 140 : 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: JebnahTokens.surfaceMuted(context),
+                            borderRadius: BorderRadius.circular(
+                              JebnahTokens.radiusFull,
                             ),
-                          )
-                  : const BrandShimmer(),
-                );
-              },
-            ),
+                          ),
+                        ),
+                      ),
+                    )
+                  : ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 4,
+                      ),
+                      itemCount: brands.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 10),
+                      itemBuilder: (context, index) {
+                        final brand = brands[index];
+                        final bool isSelected = index == _selectedIndex;
+                        final String imgUrl =
+                            (brand.image ?? '').startsWith('http')
+                                ? brand.image!
+                                : '$baseUrl/${brand.image}';
 
-            if (ResponsiveHelper.isDesktop(context))
-              const Padding(
-                padding: EdgeInsets.symmetric(
-                  vertical: Dimensions.paddingSizeSmall,
-                ),
-                child: BrandIndicatorView(),
-              ),
+                        return GestureDetector(
+                          onTap: () {
+                            if (isSelected) {
+                              brandProvider.onChangeBrandIndex(index);
+                              RouteHelper.getBrandProductsRoute(
+                                brandId: '${brand.id}',
+                                brandName: brand.name ?? '',
+                              );
+                            } else {
+                              setState(() => _selectedIndex = index);
+                            }
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOutCubic,
+                            padding: isSelected
+                                ? const EdgeInsetsDirectional.fromSTEB(
+                                    6,
+                                    5,
+                                    14,
+                                    5,
+                                  )
+                                : const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? JebnahTokens.green
+                                  : JebnahTokens.card(context),
+                              borderRadius: BorderRadius.circular(
+                                JebnahTokens.radiusFull,
+                              ),
+                              border: Border.all(
+                                color: isSelected
+                                    ? JebnahTokens.green
+                                    : JebnahTokens.border(context),
+                                width: 1,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: (isSelected
+                                          ? JebnahTokens.green
+                                          : Colors.black)
+                                      .withValues(
+                                    alpha: isSelected
+                                        ? 0.25
+                                        : (isDark ? 0.22 : 0.05),
+                                  ),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 44,
+                                  height: 44,
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: const BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Colors.white,
+                                  ),
+                                  child: ClipOval(
+                                    child: CustomImageWidget(
+                                      image: imgUrl,
+                                      width: 36,
+                                      height: 36,
+                                      fit: BoxFit.contain,
+                                      placeholder: Images.placeHolder,
+                                    ),
+                                  ),
+                                ),
+                                if (isSelected) ...[
+                                  const SizedBox(width: 8),
+                                  ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 110,
+                                    ),
+                                    child: Text(
+                                      brand.name ?? '',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: poppinsBold.copyWith(
+                                        fontSize: 12.5,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+            const SizedBox(height: 12),
           ],
         );
-      },
-    );
-  }
-}
-
-class BrandShimmer extends StatelessWidget {
-  const BrandShimmer({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Shimmer(
-      duration: const Duration(seconds: 2),
-      enabled: true,
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          color: Theme.of(context).highlightColor,
-        ),
-      ),
-    );
-  }
-}
-
-class BrandIndicatorView extends StatelessWidget {
-  const BrandIndicatorView({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Consumer<BrandProvider>(
-      builder: (ctx, brandProvider, _) {
-        return brandProvider.brandList == null
-            ? const SizedBox()
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: brandProvider.brandList!.map((brand) {
-                  int index = brandProvider.brandList!.indexOf(brand);
-                  return Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    height: 5,
-                    width: 10,
-                    decoration: BoxDecoration(
-                      color: index == brandProvider.currentCarouselIndex
-                          ? Theme.of(context).primaryColor
-                          : Theme.of(
-                              context,
-                            ).primaryColor.withValues(alpha: 0.5),
-                      borderRadius: BorderRadius.circular(
-                        Dimensions.radiusSizeDefault,
-                      ),
-                    ),
-                  );
-                }).toList(),
-              );
       },
     );
   }

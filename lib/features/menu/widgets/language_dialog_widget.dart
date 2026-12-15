@@ -1,127 +1,243 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import '../../../localization/language_constraints.dart';
+import 'package:provider/provider.dart';
+
 import '../../../common/providers/localization_provider.dart';
-import '../../../features/splash/providers/splash_provider.dart';
+import '../../../common/widgets/jebnah_icon.dart';
+import '../../../localization/language_constraints.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../utill/app_constants.dart';
 import '../../../utill/dimensions.dart';
 import '../../../utill/styles.dart';
-import 'package:provider/provider.dart';
 
-class LanguageDialogWidget extends StatelessWidget {
+class LanguageDialogWidget extends StatefulWidget {
   const LanguageDialogWidget({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    int? index = Provider.of<LocalizationProvider>(
-      context,
-      listen: false,
-    ).getCurrentLanguageIndex();
+  State<LanguageDialogWidget> createState() => _LanguageDialogWidgetState();
+}
 
+class _LanguageDialogWidgetState extends State<LanguageDialogWidget> {
+  late int _selectedIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedIndex =
+        Provider.of<LocalizationProvider>(
+          context,
+          listen: false,
+        ).getCurrentLanguageIndex() ??
+        0;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: Theme.of(context).cardColor,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      child: SizedBox(
-        width: 300,
+      backgroundColor: JebnahTokens.card(context),
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: JebnahTokens.border(context)),
+      ),
+      child: Container(
+        width: 360,
+        padding: const EdgeInsets.symmetric(vertical: 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-              child: Text(
-                getTranslated('language', context),
-                style: poppinsRegular.copyWith(
-                  fontSize: Dimensions.fontSizeLarge,
-                ),
-              ),
-            ),
-
-            SizedBox(
-              height: 150,
-              child: Consumer<SplashProvider>(
-                builder: (context, splash, child) {
-                  List<String?> valueList = [];
-                  for (var language in AppConstants.languages) {
-                    valueList.add(language.languageName);
-                  }
-
-                  return CupertinoPicker(
-                    itemExtent: 40,
-                    useMagnifier: true,
-                    magnification: 1.2,
-                    scrollController: FixedExtentScrollController(
-                      initialItem: index ?? 0,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: JebnahTokens.greenTint(context),
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    onSelectedItemChanged: (int i) {
-                      index = i;
-                    },
-                    children: valueList.map((value) {
-                      return Center(
-                        child: Text(
-                          value!,
-                          style: TextStyle(
-                            color: Theme.of(context).textTheme.bodyLarge!.color,
+                    child: const Center(
+                      child: JebnahIcon(
+                        JebnahIcons.globeLine,
+                        size: 20,
+                        color: JebnahTokens.green,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          getTranslated('language', context),
+                          style: poppinsBold.copyWith(
+                            fontSize: Dimensions.fontSizeLarge,
+                            color: JebnahTokens.textPrimary(context),
                           ),
                         ),
-                      );
-                    }).toList(),
-                  );
-                },
+                        const SizedBox(height: 2),
+                        Text(
+                          getTranslated('choose_language_hint', context),
+                          style: poppinsRegular.copyWith(
+                            fontSize: Dimensions.fontSizeExtraSmall,
+                            color: JebnahTokens.textMuted(context),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
+            const SizedBox(height: 14),
+            Divider(height: 1, color: JebnahTokens.border(context)),
 
-            Divider(
-              height: Dimensions.paddingSizeExtraSmall,
-              color: Theme.of(context).hintColor.withValues(alpha: 0.6),
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(14),
+              itemCount: AppConstants.languages.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                final language = AppConstants.languages[index];
+                final bool isSelected = _selectedIndex == index;
+
+                return InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () {
+                    setState(() {
+                      _selectedIndex = index;
+                    });
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? JebnahTokens.greenTint(context)
+                          : JebnahTokens.surface(context),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: isSelected
+                            ? JebnahTokens.green
+                            : JebnahTokens.border(context),
+                        width: isSelected ? 1.5 : 1,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? JebnahTokens.green.withValues(alpha: 0.16)
+                                : JebnahTokens.card(context),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: isSelected
+                                  ? JebnahTokens.green
+                                  : JebnahTokens.border(context),
+                            ),
+                          ),
+                          child: Text(
+                            (language.languageCode ?? '').toUpperCase(),
+                            style: poppinsBold.copyWith(
+                              fontSize: Dimensions.fontSizeSmall,
+                              color: isSelected
+                                  ? JebnahTokens.green
+                                  : JebnahTokens.textPrimary(context),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            language.languageName ?? '',
+                            style: poppinsSemiBold.copyWith(
+                              fontSize: Dimensions.fontSizeDefault,
+                              color: JebnahTokens.textPrimary(context),
+                            ),
+                          ),
+                        ),
+                        Icon(
+                          isSelected
+                              ? Icons.check_circle_rounded
+                              : Icons.radio_button_unchecked_rounded,
+                          color: isSelected
+                              ? JebnahTokens.green
+                              : JebnahTokens.textMuted(context),
+                          size: 22,
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
 
-            Row(
-              children: [
-                Expanded(
-                  child: TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: Text(
-                      getTranslated('cancel', context),
-                      style: poppinsRegular.copyWith(
-                        color: Theme.of(context).hintColor,
-                      ),
-                    ),
-                  ),
-                ),
-                Container(
-                  height: 50,
-                  padding: const EdgeInsets.symmetric(
-                    vertical: Dimensions.paddingSizeExtraSmall,
-                  ),
-                  child: VerticalDivider(
-                    width: Dimensions.paddingSizeExtraSmall,
-                    color: Theme.of(context).hintColor,
-                  ),
-                ),
-                Expanded(
-                  child: TextButton(
-                    onPressed: () {
-                      Provider.of<LocalizationProvider>(
-                        context,
-                        listen: false,
-                      ).setLanguage(
-                        Locale(
-                          AppConstants.languages[index!].languageCode!,
-                          AppConstants.languages[index!].countryCode,
+            Divider(height: 1, color: JebnahTokens.border(context)),
+            const SizedBox(height: 14),
+
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(context),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
                         ),
-                      );
-                      Navigator.pop(context);
-                    },
-                    child: Text(
-                      getTranslated('ok', context),
-                      style: poppinsRegular.copyWith(
-                        color: Theme.of(context).primaryColor,
+                        side: BorderSide(color: JebnahTokens.border(context)),
+                      ),
+                      child: Text(
+                        getTranslated('cancel', context),
+                        style: poppinsSemiBold.copyWith(
+                          color: JebnahTokens.textPrimary(context),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        final selected = AppConstants.languages[_selectedIndex];
+                        Provider.of<LocalizationProvider>(
+                          context,
+                          listen: false,
+                        ).setLanguage(
+                          Locale(
+                            selected.languageCode!,
+                            selected.countryCode,
+                          ),
+                        );
+                        Navigator.pop(context);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        elevation: 0,
+                        backgroundColor: JebnahTokens.green,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: Text(
+                        getTranslated('ok', context),
+                        style: poppinsBold.copyWith(color: Colors.white),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

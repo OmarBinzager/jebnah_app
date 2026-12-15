@@ -1,16 +1,27 @@
 import 'package:flutter/material.dart';
 import '../features/splash/providers/splash_provider.dart';
 import '../localization/language_constraints.dart';
+import '../main.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 class DateConverterHelper {
+  static String _localeCode([BuildContext? context]) {
+    final BuildContext? ctx = context ?? Get.context;
+    if (ctx != null) {
+      try {
+        return Localizations.localeOf(ctx).languageCode;
+      } catch (_) {}
+    }
+    return Intl.defaultLocale ?? 'ar';
+  }
+
   static String formatDate(DateTime dateTime) {
     return DateFormat('yyyy-MM-dd hh:mm:ss').format(dateTime);
   }
 
   static String estimatedDate(DateTime dateTime) {
-    return DateFormat('dd MMM yyyy').format(dateTime);
+    return DateFormat('dd MMM yyyy', _localeCode()).format(dateTime);
   }
 
   static String slotDate(DateTime dateTime) {
@@ -27,6 +38,7 @@ class DateConverterHelper {
   ) {
     return DateFormat(
       '${_timeFormatter(context)} | d-MMM-yyyy ',
+      _localeCode(context),
     ).format(dateTime.toLocal());
   }
 
@@ -41,24 +53,24 @@ class DateConverterHelper {
   }
 
   static String isoStringToLocalTimeWithAMPMOnly(String dateTime) {
-    return DateFormat('hh:mm a').format(isoStringToLocalDate(dateTime));
+    return DateFormat('hh:mm a', _localeCode()).format(isoStringToLocalDate(dateTime));
   }
 
   static String isoStringToLocalTimeWithAmPmAndDay(String dateTime) {
-    return DateFormat('hh:mm a, EEE').format(isoStringToLocalDate(dateTime));
+    return DateFormat('hh:mm a, EEE', _localeCode()).format(isoStringToLocalDate(dateTime));
   }
 
   static String stringToStringTime(String dateTime, BuildContext context) {
     DateTime inputDate = DateFormat('HH:mm:ss').parse(dateTime);
-    return DateFormat(_timeFormatter(context)).format(inputDate);
+    return DateFormat(_timeFormatter(context), _localeCode(context)).format(inputDate);
   }
 
   static String isoStringToLocalAMPM(String dateTime) {
-    return DateFormat('a').format(isoStringToLocalDate(dateTime));
+    return DateFormat('a', _localeCode()).format(isoStringToLocalDate(dateTime));
   }
 
   static String isoStringToLocalDateOnly(String dateTime) {
-    return DateFormat('dd MMM, yyyy').format(isoStringToLocalDate(dateTime));
+    return DateFormat('dd MMM, yyyy', _localeCode()).format(isoStringToLocalDate(dateTime));
   }
 
   static String localDateToIsoString(DateTime dateTime) {
@@ -68,6 +80,7 @@ class DateConverterHelper {
   static String isoDayWithDateString(String dateTime) {
     return DateFormat(
       'EEE, MMM d, yyyy',
+      _localeCode(),
     ).format(isoStringToLocalDate(dateTime));
   }
 
@@ -78,7 +91,8 @@ class DateConverterHelper {
   ) {
     DateTime startTime = DateFormat('HH:mm:ss').parse(start);
     DateTime endTime = DateFormat('HH:mm:ss').parse(end);
-    return '${DateFormat(_timeFormatter(context)).format(startTime)} - ${DateFormat(_timeFormatter(context)).format(endTime)}';
+    final String locale = _localeCode(context);
+    return '${DateFormat(_timeFormatter(context), locale).format(startTime)} - ${DateFormat(_timeFormatter(context), locale).format(endTime)}';
   }
 
   static DateTime stringTimeToDateTime(String time) {

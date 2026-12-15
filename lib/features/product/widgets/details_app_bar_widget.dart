@@ -1,11 +1,14 @@
-import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
-import '../../../common/providers/cart_provider.dart';
-import '../../../features/splash/providers/splash_provider.dart';
-import '../../../helper/route_helper.dart';
-import '../../../utill/dimensions.dart';
-import '../../../utill/styles.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
+import '../../../common/providers/product_provider.dart';
+import '../../../common/widgets/jebnah_icon.dart';
+import '../../../common/widgets/wish_button_widget.dart';
+import '../../../helper/route_helper.dart';
+import '../../../theme/jebnah_design_tokens.dart';
+import '../../../utill/app_constants.dart';
+import '../../../utill/styles.dart';
 
 class DetailsAppBarWidget extends StatefulWidget
     implements PreferredSizeWidget {
@@ -16,7 +19,7 @@ class DetailsAppBarWidget extends StatefulWidget
   DetailsAppBarWidgetState createState() => DetailsAppBarWidgetState();
 
   @override
-  Size get preferredSize => const Size(double.maxFinite, 50);
+  Size get preferredSize => const Size(double.maxFinite, 56);
 }
 
 class DetailsAppBarWidgetState extends State<DetailsAppBarWidget>
@@ -26,11 +29,16 @@ class DetailsAppBarWidgetState extends State<DetailsAppBarWidget>
   @override
   void initState() {
     super.initState();
-
     controller = AnimationController(
-      duration: const Duration(milliseconds: 1000),
+      duration: const Duration(milliseconds: 600),
       vsync: this,
     );
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
   }
 
   void shake() {
@@ -39,101 +47,97 @@ class DetailsAppBarWidgetState extends State<DetailsAppBarWidget>
 
   @override
   Widget build(BuildContext context) {
-    final Animation<double> offsetAnimation =
-        Tween(
-            begin: 0.0,
-            end: 15.0,
-          ).chain(CurveTween(curve: Curves.elasticIn)).animate(controller)
-          ..addStatusListener((status) {
-            if (status == AnimationStatus.completed) {
-              controller.reverse();
-            }
-          });
+    final bool isDark = JebnahTokens.isDark(context);
 
     return AppBar(
-      leading: IconButton(
-        icon: Icon(
-          Icons.arrow_back_ios,
-          color: Theme.of(context).textTheme.bodyLarge!.color,
-          size: 20,
-        ),
-        onPressed: () {
-          if (context.canPop()) {
-            context.pop();
-            return;
-          } else if (Navigator.canPop(context)) {
-            Navigator.pop(context);
-            return;
-          } else {
-            RouteHelper.getMainRoute(
-              action: RouteAction.pushNamedAndRemoveUntil,
-            );
-            return;
-          }
-        },
-      ),
-      elevation: 1,
-      shadowColor: Colors.grey.withValues(alpha: 0.3),
-      backgroundColor: Theme.of(context).cardColor,
-      title: Text(
-        widget.title!,
-        style: poppinsMedium.copyWith(
-          fontSize: Dimensions.fontSizeLarge,
-          color: Theme.of(context).textTheme.bodyLarge!.color,
-        ),
-      ),
+      backgroundColor: JebnahTokens.background(context),
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
       centerTitle: true,
-      actions: [
-        AnimatedBuilder(
-          animation: offsetAnimation,
-          builder: (buildContext, child) {
-            return Container(
-              padding: EdgeInsets.only(
-                left: offsetAnimation.value + 15.0,
-                right: 15.0 - offsetAnimation.value,
-              ),
-              child: IconButton(
-                icon: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Icon(
-                      Icons.shopping_cart,
-                      color: Theme.of(
-                        context,
-                      ).disabledColor.withValues(alpha: 0.3),
-                      size: 30,
-                    ),
-                    Positioned(
-                      top: -7,
-                      right: -2,
-                      child: Container(
-                        padding: const EdgeInsets.all(3),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Theme.of(context).primaryColor,
-                        ),
-                        child: Text(
-                          '${Provider.of<CartProvider>(context).getTotalCartQuantity()}',
-                          style: TextStyle(
-                            color: Theme.of(context).cardColor,
-                            fontSize: 10,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                onPressed: () {
-                  Provider.of<SplashProvider>(
-                    context,
-                    listen: false,
-                  ).setPageIndex(2);
+      leadingWidth: 56,
+      leading: Padding(
+        padding: const EdgeInsetsDirectional.only(start: 12),
+        child: Center(
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else if (Navigator.canPop(context)) {
+                  Navigator.pop(context);
+                } else {
                   RouteHelper.getMainRoute(
-                    action: RouteAction.pushReplacement,
-                    pageIndex: 2,
+                    action: RouteAction.pushNamedAndRemoveUntil,
                   );
-                },
+                }
+              },
+              child: Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isDark
+                      ? JebnahTokens.navyCardDark
+                      : JebnahTokens.surfaceMutedLight,
+                  border: Border.all(
+                    color: JebnahTokens.border(context).withValues(alpha: 0.7),
+                    width: 0.8,
+                  ),
+                ),
+                child: Center(
+                  child: Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    color: JebnahTokens.textPrimary(context),
+                    size: 17,
+                  ),
+                ),
               ),
+            ),
+          ),
+        ),
+      ),
+      title: Text(
+        widget.title ?? '',
+        style: poppinsBold.copyWith(
+          fontSize: 16,
+          color: JebnahTokens.textPrimary(context),
+        ),
+      ),
+      actions: [
+        Consumer<ProductProvider>(
+          builder: (context, productProvider, _) {
+            final product = productProvider.product;
+            return Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (product != null)
+                  IconButton(
+                    onPressed: () {
+                      final url =
+                          '${AppConstants.webHostUrl}/product-details/${product.id}';
+                      SharePlus.instance.share(
+                        ShareParams(text: '${product.name ?? ''}\n$url'),
+                      );
+                    },
+                    icon: JebnahIcon(
+                      JebnahIcons.shareLine,
+                      size: 21,
+                      color: JebnahTokens.textPrimary(context),
+                    ),
+                  ),
+                if (product != null)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 12),
+                    child: WishButtonWidget(
+                      product: product,
+                      size: 36,
+                    ),
+                  )
+                else
+                  const SizedBox(width: 12),
+              ],
             );
           },
         ),

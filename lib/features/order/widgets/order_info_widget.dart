@@ -24,6 +24,7 @@ import '../../../features/order/providers/order_provider.dart';
 import '../../../utill/color_resources.dart';
 import '../../../utill/dimensions.dart';
 import '../../../utill/images.dart';
+import '../../../utill/order_constants.dart';
 import '../../../utill/styles.dart';
 import '../../../helper/custom_snackbar_helper.dart';
 import '../../../features/order/widgets/ordered_product_list_widget.dart';
@@ -431,8 +432,10 @@ class OrderInfoWidget extends StatelessWidget {
                           ),
                           const SizedBox(height: Dimensions.paddingSizeSmall),
 
-                          if (orderProvider.trackModel!.orderType ==
-                                  'delivery' &&
+                          if (orderProvider.trackModel!.orderType !=
+                                  OrderConstants.posType &&
+                              orderProvider.trackModel!.orderType !=
+                                  'take_away' &&
                               (splashProvider.configModel?.googleMapStatus ??
                                   false) &&
                               (orderProvider

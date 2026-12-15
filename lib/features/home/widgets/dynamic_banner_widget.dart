@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -15,12 +16,37 @@ import '../providers/banner_provider.dart';
 class DynamicBannerWidget extends StatelessWidget {
   final String section;
   final EdgeInsetsGeometry? padding;
+  final bool skipFirstHeroGroup;
 
   const DynamicBannerWidget({
     super.key,
     required this.section,
     this.padding,
+    this.skipFirstHeroGroup = false,
   });
+
+  /// تجميع البانرات بذكاء حسب نوع العرض
+  static List<BannerGroup> groupBanners(List<BannerModel> banners) {
+    final List<BannerGroup> groups = [];
+
+    for (final banner in banners) {
+      final type = banner.displayType ?? 'single';
+
+      if (type == 'single') {
+        groups.add(BannerGroup(displayType: 'single', items: [banner]));
+      } else {
+        if (groups.isNotEmpty &&
+            groups.last.displayType == type &&
+            (type != 'grid_2x2' || groups.last.items.length < 4)) {
+          groups.last.items.add(banner);
+        } else {
+          groups.add(BannerGroup(displayType: type, items: [banner]));
+        }
+      }
+    }
+
+    return groups;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +54,9 @@ class DynamicBannerWidget extends StatelessWidget {
       builder: (context, bannerProvider, _) {
         // إذا كانت البيانات لا تزال قيد التحميل لأول مرة
         if (bannerProvider.bannerList == null) {
-          return _buildShimmer(context);
+          return skipFirstHeroGroup
+              ? const SizedBox.shrink()
+              : _buildShimmer(context);
         }
 
         // جلب البانرات التابعة لهذا القسم تحديداً
@@ -40,7 +68,19 @@ class DynamicBannerWidget extends StatelessWidget {
         }
 
         // التجميع الذكي: تجميع البانرات المتتالية حسب نوع العرض لتمكين الدمج المتنوع في نفس القسم
-        final groups = _groupBanners(banners);
+        List<BannerGroup> groups = groupBanners(banners);
+
+        // في القسم العلوي للموبايل: إذا كان أول عنصر مفرد أو سلايدر أفقي فقد تم عرضه فوق الفئات
+        if (skipFirstHeroGroup && groups.isNotEmpty) {
+          final firstType = groups.first.displayType;
+          if (firstType == 'single' || firstType == 'carousel_horizontal') {
+            groups = groups.skip(1).toList();
+          }
+        }
+
+        if (groups.isEmpty) {
+          return const SizedBox.shrink();
+        }
 
         return Padding(
           padding: padding ??
@@ -62,32 +102,7 @@ class DynamicBannerWidget extends StatelessWidget {
     );
   }
 
-  /// تجميع البانرات بذكاء حسب نوع العرض
-  List<_BannerGroup> _groupBanners(List<BannerModel> banners) {
-    final List<_BannerGroup> groups = [];
-
-    for (final banner in banners) {
-      final type = banner.displayType ?? 'single';
-
-      if (type == 'single') {
-        // كل بانر مفرد يشكل عنصراً مستقلاً بذاته
-        groups.add(_BannerGroup(displayType: 'single', items: [banner]));
-      } else {
-        // تجميع السلايدر أو الشبكة المتتالية معاً في مجموعة واحدة
-        if (groups.isNotEmpty &&
-            groups.last.displayType == type &&
-            (type != 'grid_2x2' || groups.last.items.length < 4)) {
-          groups.last.items.add(banner);
-        } else {
-          groups.add(_BannerGroup(displayType: type, items: [banner]));
-        }
-      }
-    }
-
-    return groups;
-  }
-
-  Widget _renderGroup(BuildContext context, _BannerGroup group) {
+  Widget _renderGroup(BuildContext context, BannerGroup group) {
     // 1. شبكة 2×2
     if (group.displayType == 'grid_2x2') {
       return _buildGrid2x2(context, group.items);
@@ -108,59 +123,23 @@ class DynamicBannerWidget extends StatelessWidget {
     return _buildSingleBanner(context, group.items.first);
   }
 
-  /// بناء بانر مفرد ثابت
+  /// بناء بانر مفرد ثابت بارتفاع ديناميكي متناسق مع أبعاد الصورة دون اقتصاص
   Widget _buildSingleBanner(BuildContext context, BannerModel banner) {
-    final Size size = MediaQuery.sizeOf(context);
     final bool isDesktop = ResponsiveHelper.isDesktop(context);
-
-    // حساب الارتفاع المناسب حسب القسم ونوع الشاشة
-    double bannerHeight;
-    if (section == 'home_top') {
-      bannerHeight = isDesktop
-          ? 180.0
-          : ResponsiveHelper.isTab(context)
-              ? 140.0
-              : (size.width * 0.25).clamp(90.0, 150.0).roundToDouble();
-    } else {
-      bannerHeight = isDesktop
-          ? 180.0
-          : (size.width * 0.45).clamp(130.0, 220.0).roundToDouble();
-    }
-
     final baseUrl =
         Provider.of<SplashProvider>(context, listen: false).baseUrls?.bannerImageUrl ?? '';
 
     return Center(
       child: Container(
         width: isDesktop ? Dimensions.webScreenWidth : double.infinity,
-        height: bannerHeight,
-        margin: const EdgeInsets.symmetric(
-          horizontal: Dimensions.paddingSizeDefault,
+        margin: EdgeInsets.symmetric(
+          horizontal: isDesktop ? Dimensions.paddingSizeDefault : 0,
         ),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(Dimensions.radiusSizeDefault),
-          color: Theme.of(context).cardColor,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(Dimensions.radiusSizeDefault),
-          onTap: () => BannerTapHelper.onBannerTap(context, banner),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(Dimensions.radiusSizeDefault),
-            child: CustomImageWidget(
-              height: bannerHeight,
-              width: double.infinity,
-              placeholder: Images.placeHolder,
-              image: '$baseUrl/${banner.image}',
-              fit: BoxFit.cover,
-            ),
-          ),
+        child: _DynamicAspectBannerTile(
+          banner: banner,
+          baseUrl: baseUrl,
+          borderRadius: 16,
+          fallbackHeight: isDesktop ? 180.0 : 140.0,
         ),
       ),
     );
@@ -337,105 +316,254 @@ class _CarouselSectionWidget extends StatefulWidget {
 
 class _CarouselSectionWidgetState extends State<_CarouselSectionWidget> {
   int _carouselIndex = 0;
+  final Map<String, double> _aspectRatios = {};
+
+  String _imgUrl(String baseUrl, BannerModel banner) {
+    final raw = banner.image ?? '';
+    return raw.startsWith('http') ? raw : '$baseUrl/$raw';
+  }
+
+  void _onRatioResolved(String url, double ratio) {
+    if (!mounted || ratio <= 0) return;
+    final existing = _aspectRatios[url];
+    if (existing == null || (existing - ratio).abs() > 0.01) {
+      setState(() => _aspectRatios[url] = ratio);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final Size size = MediaQuery.sizeOf(context);
     final bool isDesktop = ResponsiveHelper.isDesktop(context);
-    final double carouselHeight = isDesktop
-        ? 160.0
-        : (size.width * 0.45).clamp(130.0, 200.0).roundToDouble();
     final baseUrl =
         Provider.of<SplashProvider>(context, listen: false).baseUrls?.bannerImageUrl ?? '';
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(
-          width: Dimensions.webScreenWidth,
-          height: carouselHeight,
-          child: CarouselSlider.builder(
-            options: CarouselOptions(
-              height: carouselHeight,
-              autoPlay: widget.banners.length > 1,
-              autoPlayInterval: const Duration(seconds: 5),
-              autoPlayAnimationDuration: const Duration(milliseconds: 800),
-              enlargeCenterPage: isDesktop,
-              viewportFraction: isDesktop ? 0.33 : 0.88,
-              enlargeFactor: 0.15,
-              enableInfiniteScroll: widget.banners.length > 1,
-              onPageChanged: (index, _) {
-                setState(() {
-                  _carouselIndex = index;
-                });
-              },
-            ),
-            itemCount: widget.banners.length,
-            itemBuilder: (context, index, _) {
-              final banner = widget.banners[index];
-              return InkWell(
-                borderRadius: BorderRadius.circular(Dimensions.radiusSizeDefault),
-                onTap: () => BannerTapHelper.onBannerTap(context, banner),
-                child: Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 6),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(Dimensions.radiusSizeDefault),
-                    color: Theme.of(context).cardColor,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.06),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(Dimensions.radiusSizeDefault),
-                    child: CustomImageWidget(
-                      height: carouselHeight,
-                      width: double.infinity,
-                      placeholder: Images.placeHolder,
-                      image: '$baseUrl/${banner.image}',
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final double maxWidth = constraints.hasBoundedWidth
+            ? constraints.maxWidth
+            : MediaQuery.sizeOf(context).width;
+        final double viewportFraction = isDesktop ? 0.33 : 0.90;
+        final double itemWidth = maxWidth * viewportFraction - 12;
 
-        // مؤشر الصفحات (Dots Indicator)
-        if (widget.banners.length > 1) ...[
-          const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: List.generate(widget.banners.length, (index) {
-              final isSelected = index == _carouselIndex;
-              return AnimatedContainer(
-                duration: const Duration(milliseconds: 300),
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                height: 5,
-                width: isSelected ? 18 : 6,
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? Theme.of(context).primaryColor
-                      : Theme.of(context).primaryColor.withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(Dimensions.radiusSizeDefault),
+        double carouselHeight = isDesktop ? 160.0 : (itemWidth * 0.45).clamp(110.0, 260.0);
+        if (widget.banners.isNotEmpty) {
+          final safeIdx = _carouselIndex % widget.banners.length;
+          final activeUrl = _imgUrl(baseUrl, widget.banners[safeIdx]);
+          final ratio = _aspectRatios[activeUrl];
+          if (ratio != null && ratio > 0) {
+            carouselHeight = (itemWidth / ratio).clamp(90.0, 320.0);
+          }
+        }
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              width: Dimensions.webScreenWidth,
+              height: carouselHeight,
+              child: CarouselSlider.builder(
+                options: CarouselOptions(
+                  height: carouselHeight,
+                  autoPlay: widget.banners.length > 1,
+                  autoPlayInterval: const Duration(seconds: 5),
+                  autoPlayAnimationDuration: const Duration(milliseconds: 800),
+                  enlargeCenterPage: isDesktop,
+                  viewportFraction: viewportFraction,
+                  enlargeFactor: 0.12,
+                  enableInfiniteScroll: widget.banners.length > 1,
+                  onPageChanged: (index, _) {
+                    setState(() {
+                      _carouselIndex = index;
+                    });
+                  },
                 ),
-              );
-            }),
+                itemCount: widget.banners.length,
+                itemBuilder: (context, index, _) {
+                  final banner = widget.banners[index];
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    child: _DynamicAspectBannerTile(
+                      banner: banner,
+                      baseUrl: baseUrl,
+                      borderRadius: 16,
+                      fallbackHeight: carouselHeight,
+                      fixedHeight: carouselHeight,
+                      onAspectRatioResolved: _onRatioResolved,
+                    ),
+                  );
+                },
+              ),
+            ),
+
+            // مؤشر الصفحات (Dots Indicator)
+            if (widget.banners.length > 1) ...[
+              const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(widget.banners.length, (index) {
+                  final isSelected = index == _carouselIndex;
+                  return AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    height: 5,
+                    width: isSelected ? 18 : 6,
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? Theme.of(context).primaryColor
+                          : Theme.of(context).primaryColor.withValues(alpha: 0.3),
+                      borderRadius: BorderRadius.circular(Dimensions.radiusSizeDefault),
+                    ),
+                  );
+                }),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _DynamicAspectBannerTile extends StatefulWidget {
+  final BannerModel banner;
+  final String baseUrl;
+  final double borderRadius;
+  final double fallbackHeight;
+  final double? fixedHeight;
+  final void Function(String url, double ratio)? onAspectRatioResolved;
+
+  const _DynamicAspectBannerTile({
+    required this.banner,
+    required this.baseUrl,
+    required this.borderRadius,
+    required this.fallbackHeight,
+    this.fixedHeight,
+    this.onAspectRatioResolved,
+  });
+
+  @override
+  State<_DynamicAspectBannerTile> createState() =>
+      _DynamicAspectBannerTileState();
+}
+
+class _DynamicAspectBannerTileState extends State<_DynamicAspectBannerTile> {
+  ImageStream? _imageStream;
+  ImageStreamListener? _listener;
+  double? _aspectRatio;
+
+  String get _imgUrl {
+    final raw = widget.banner.image ?? '';
+    return raw.startsWith('http') ? raw : '${widget.baseUrl}/$raw';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _resolveSize();
+  }
+
+  @override
+  void didUpdateWidget(covariant _DynamicAspectBannerTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.banner.image != widget.banner.image ||
+        oldWidget.baseUrl != widget.baseUrl) {
+      _detach();
+      _resolveSize();
+    }
+  }
+
+  @override
+  void dispose() {
+    _detach();
+    super.dispose();
+  }
+
+  void _detach() {
+    if (_imageStream != null && _listener != null) {
+      _imageStream!.removeListener(_listener!);
+    }
+    _imageStream = null;
+    _listener = null;
+  }
+
+  void _resolveSize() {
+    final url = _imgUrl;
+    if (url.isEmpty || url.endsWith('/')) return;
+    final provider = CachedNetworkImageProvider(url);
+    final stream = provider.resolve(ImageConfiguration.empty);
+    _imageStream = stream;
+    _listener = ImageStreamListener(
+      (ImageInfo info, bool _) {
+        final w = info.image.width.toDouble();
+        final h = info.image.height.toDouble();
+        if (w > 0 && h > 0) {
+          final ratio = w / h;
+          if (mounted && (_aspectRatio == null || (_aspectRatio! - ratio).abs() > 0.01)) {
+            setState(() => _aspectRatio = ratio);
+          }
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            widget.onAspectRatioResolved?.call(url, ratio);
+          });
+        }
+      },
+      onError: (_, _) {},
+    );
+    stream.addListener(_listener!);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final double width = constraints.hasBoundedWidth
+            ? constraints.maxWidth
+            : MediaQuery.sizeOf(context).width;
+        final double targetHeight = widget.fixedHeight ??
+            (_aspectRatio != null && _aspectRatio! > 0
+                ? (width / _aspectRatio!).clamp(80.0, 360.0)
+                : widget.fallbackHeight);
+
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          width: double.infinity,
+          height: targetHeight,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(widget.borderRadius),
+            color: Theme.of(context).cardColor,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.06),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
           ),
-        ],
-      ],
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(widget.borderRadius),
+            child: InkWell(
+              onTap: () => BannerTapHelper.onBannerTap(context, widget.banner),
+              child: CustomImageWidget(
+                height: targetHeight,
+                width: double.infinity,
+                placeholder: Images.placeHolder,
+                image: _imgUrl,
+                fit: BoxFit.contain,
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
 
 /// هيكل بيانات تجميع البانرات حسب نوع العرض
-class _BannerGroup {
+class BannerGroup {
   final String displayType;
   final List<BannerModel> items;
 
-  _BannerGroup({required this.displayType, required this.items});
+  BannerGroup({required this.displayType, required this.items});
 }

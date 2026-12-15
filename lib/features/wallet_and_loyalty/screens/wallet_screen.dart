@@ -1,30 +1,33 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import '../../../common/enums/footer_type_enum.dart';
 import '../../../common/models/config_model.dart';
+import '../../../common/widgets/custom_app_bar_widget.dart';
+import '../../../common/widgets/custom_loader_widget.dart';
+import '../../../common/widgets/footer_web_widget.dart';
+import '../../../common/widgets/no_data_widget.dart';
+import '../../../common/widgets/not_login_widget.dart';
+import '../../../common/widgets/web_app_bar_widget.dart';
+import '../../../features/auth/providers/auth_provider.dart';
+import '../../../features/menu/screens/main_screen.dart';
+import '../../../features/profile/providers/profile_provider.dart';
+import '../../../features/splash/providers/splash_provider.dart';
+import '../../../features/wallet_and_loyalty/providers/wallet_provider.dart';
+import '../../../features/wallet_and_loyalty/widgets/bonus_slider_widget.dart';
+import '../../../features/wallet_and_loyalty/widgets/wallet_card_widget.dart';
+import '../../../features/wallet_and_loyalty/widgets/wallet_history_list_widget.dart';
+import '../../../features/wallet_and_loyalty/widgets/wallet_uses_manual_widget.dart';
+import '../../../helper/custom_snackbar_helper.dart';
 import '../../../helper/responsive_helper.dart';
 import '../../../helper/route_helper.dart';
 import '../../../helper/wallet_helper.dart';
 import '../../../localization/language_constraints.dart';
 import '../../../main.dart';
-import '../../../features/auth/providers/auth_provider.dart';
-import '../../../features/profile/providers/profile_provider.dart';
-import '../../../features/splash/providers/splash_provider.dart';
-import '../../../features/wallet_and_loyalty/providers/wallet_provider.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../utill/dimensions.dart';
 import '../../../utill/styles.dart';
-import '../../../common/widgets/custom_loader_widget.dart';
-import '../../../common/widgets/custom_shadow_widget.dart';
-import '../../../helper/custom_snackbar_helper.dart';
-import '../../../common/widgets/footer_web_widget.dart';
-import '../../../common/widgets/no_data_widget.dart';
-import '../../../common/widgets/not_login_widget.dart';
-import '../../../common/widgets/web_app_bar_widget.dart';
-import '../../../features/wallet_and_loyalty/widgets/bonus_slider_widget.dart';
-import '../../../features/wallet_and_loyalty/widgets/wallet_card_widget.dart';
-import '../../../features/wallet_and_loyalty/widgets/wallet_history_list_widget.dart';
-import '../../../features/wallet_and_loyalty/widgets/wallet_uses_manual_widget.dart';
-import 'package:provider/provider.dart';
 
 class WalletScreen extends StatefulWidget {
   final String? token;
@@ -124,13 +127,16 @@ class _WalletScreenState extends State<WalletScreen> {
       context,
       listen: false,
     );
+    final bool isDesktop = ResponsiveHelper.isDesktop(context);
+    final bool isInsideMainScreen =
+        context.findAncestorWidgetOfExactType<MainScreen>() != null;
 
     return PopScope(
       canPop: ResponsiveHelper.isWeb() ? true : false,
       onPopInvokedWithResult: (bool didPop, _) {
         if (didPop) return;
 
-        if (Navigator.canPop(context) && !ResponsiveHelper.isDesktop(context)) {
+        if (Navigator.canPop(context) && !isDesktop) {
           Navigator.pop(context);
           return;
         } else if (!didPop && !Navigator.canPop(context)) {
@@ -141,14 +147,18 @@ class _WalletScreenState extends State<WalletScreen> {
       },
       child: Scaffold(
         resizeToAvoidBottomInset: false,
-        backgroundColor: Theme.of(context).cardColor,
-        appBar: ResponsiveHelper.isDesktop(context)
+        backgroundColor: JebnahTokens.background(context),
+        appBar: (isDesktop || kIsWeb)
             ? const PreferredSize(
                 preferredSize: Size.fromHeight(100),
                 child: WebAppBarWidget(),
               )
-            : null,
-
+            : (isInsideMainScreen
+                ? null
+                : CustomAppBarWidget(
+                    title: getTranslated('wallet', context),
+                    isCenter: false,
+                  )),
         body: Consumer<WalletAndLoyaltyProvider>(
           builder: (context, walletProvider, _) {
             entryList = WalletHelper.getPopupMenuList(
@@ -157,6 +167,7 @@ class _WalletScreenState extends State<WalletScreen> {
             );
 
             return RefreshIndicator(
+              color: JebnahTokens.green,
               onRefresh: () async {
                 walletProvider.getLoyaltyTransactionList('1', true, true);
                 Provider.of<ProfileProvider>(
@@ -165,164 +176,142 @@ class _WalletScreenState extends State<WalletScreen> {
                 ).getUserInfo(true);
               },
               child: _isLoggedIn
-                  ? configModel != null && configModel.walletStatus!
-                        ? CustomScrollView(
-                            controller: scrollController,
-                            slivers: [
-                              if (!ResponsiveHelper.isDesktop(context))
-                                SliverAppBar(
-                                  backgroundColor: Theme.of(
-                                    context,
-                                  ).canvasColor,
-                                  expandedHeight: 200,
-                                  collapsedHeight: 200,
-                                  pinned: true,
-                                  floating: true,
-                                  automaticallyImplyLeading: false,
-                                  flexibleSpace: const SafeArea(
-                                    child: Padding(
-                                      padding: EdgeInsets.only(
-                                        top: Dimensions.paddingSizeSmall,
-                                      ),
-                                      child: WalletCardWidget(),
-                                    ),
-                                  ),
+                  ? configModel != null && (configModel.walletStatus ?? false)
+                      ? CustomScrollView(
+                          controller: scrollController,
+                          physics: const BouncingScrollPhysics(
+                            parent: AlwaysScrollableScrollPhysics(),
+                          ),
+                          slivers: [
+                            if (!isDesktop) ...[
+                              const SliverToBoxAdapter(
+                                child: Padding(
+                                  padding: EdgeInsets.only(top: 14, bottom: 16),
+                                  child: WalletCardWidget(),
                                 ),
-
-                              if (!ResponsiveHelper.isDesktop(context))
-                                SliverToBoxAdapter(
-                                  child: Padding(
-                                    padding:
-                                        const EdgeInsets.symmetric(
-                                          horizontal:
-                                              Dimensions.paddingSizeDefault,
-                                        ).copyWith(
-                                          bottom: Dimensions.paddingSizeDefault,
+                              ),
+                              SliverToBoxAdapter(
+                                child: Consumer<ProfileProvider>(
+                                  builder: (context, profileProvider, _) {
+                                    if (profileProvider.userInfoModel == null) {
+                                      return const Padding(
+                                        padding: EdgeInsets.all(32),
+                                        child: Center(
+                                          child: CustomLoaderWidget(
+                                            color: JebnahTokens.green,
+                                          ),
                                         ),
-                                    child: _WalletTitleView(
-                                      entryList: entryList,
+                                      );
+                                    }
+                                    return Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const BonusSliderWidget(),
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 16,
+                                          ),
+                                          child: _WalletTitleView(
+                                            entryList: entryList,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        const WalletHistoryListWidget(),
+                                        SizedBox(
+                                          height: isInsideMainScreen
+                                              ? (MediaQuery.paddingOf(
+                                                          context,
+                                                        ).bottom +
+                                                        28)
+                                                    .clamp(100.0, 200.0)
+                                              : 28,
+                                        ),
+                                      ],
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
+
+                            if (isDesktop) ...[
+                              SliverToBoxAdapter(
+                                child: Center(
+                                  child: Container(
+                                    width: Dimensions.webScreenWidth,
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 24,
+                                    ),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Expanded(
+                                          flex: 1,
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              vertical: 16,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: JebnahTokens.card(context),
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                              border: Border.all(
+                                                color: JebnahTokens.border(
+                                                  context,
+                                                ),
+                                              ),
+                                            ),
+                                            child: const Column(
+                                              children: [
+                                                WalletCardWidget(),
+                                                SizedBox(height: 16),
+                                                WalletUsesManualWidget(),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 20),
+                                        Expanded(
+                                          flex: 2,
+                                          child: Container(
+                                            padding: const EdgeInsets.all(16),
+                                            decoration: BoxDecoration(
+                                              color: JebnahTokens.card(context),
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                              border: Border.all(
+                                                color: JebnahTokens.border(
+                                                  context,
+                                                ),
+                                              ),
+                                            ),
+                                            child: Column(
+                                              children: [
+                                                const WebBonusView(),
+                                                _WalletTitleView(
+                                                  entryList: entryList,
+                                                ),
+                                                const SizedBox(height: 12),
+                                                const WalletHistoryListWidget(),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),
-
-                              if (!ResponsiveHelper.isDesktop(context))
-                                SliverToBoxAdapter(
-                                  child: Consumer<ProfileProvider>(
-                                    builder: (context, profileProvider, _) {
-                                      return _isLoggedIn
-                                          ? profileProvider.userInfoModel !=
-                                                    null
-                                                ? const SizedBox(
-                                                    width: Dimensions
-                                                        .webScreenWidth,
-                                                    child: Column(
-                                                      crossAxisAlignment:
-                                                          CrossAxisAlignment
-                                                              .start,
-                                                      children: [
-                                                        BonusSliderWidget(),
-
-                                                        WalletHistoryListWidget(),
-                                                      ],
-                                                    ),
-                                                  )
-                                                : Center(
-                                                    child: CustomLoaderWidget(
-                                                      color: Theme.of(
-                                                        context,
-                                                      ).primaryColor,
-                                                    ),
-                                                  )
-                                          : const NotLoggedInWidget();
-                                    },
-                                  ),
-                                ),
-
-                              if (ResponsiveHelper.isDesktop(context))
-                                SliverToBoxAdapter(
-                                  child: Center(
-                                    child: SizedBox(
-                                      width: Dimensions.webScreenWidth,
-                                      child: Row(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          const Expanded(
-                                            flex: 1,
-                                            child: CustomShadowWidget(
-                                              margin: EdgeInsets.symmetric(
-                                                vertical:
-                                                    Dimensions.paddingSizeSmall,
-                                              ),
-                                              child: Column(
-                                                children: [
-                                                  SizedBox(
-                                                    height: Dimensions
-                                                        .paddingSizeDefault,
-                                                  ),
-
-                                                  WalletCardWidget(),
-                                                  SizedBox(
-                                                    height: Dimensions
-                                                        .paddingSizeDefault,
-                                                  ),
-
-                                                  WalletUsesManualWidget(),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                          const SizedBox(
-                                            width:
-                                                Dimensions.paddingSizeDefault,
-                                          ),
-
-                                          Expanded(
-                                            flex: 2,
-                                            child: CustomShadowWidget(
-                                              margin:
-                                                  const EdgeInsets.symmetric(
-                                                    vertical: Dimensions
-                                                        .paddingSizeSmall,
-                                                  ),
-                                              child: Column(
-                                                children: [
-                                                  const WebBonusView(),
-
-                                                  Padding(
-                                                    padding:
-                                                        const EdgeInsets.symmetric(
-                                                          horizontal: Dimensions
-                                                              .paddingSizeDefault,
-                                                        ),
-                                                    child: _WalletTitleView(
-                                                      entryList: entryList,
-                                                    ),
-                                                  ),
-                                                  const SizedBox(
-                                                    height: Dimensions
-                                                        .paddingSizeDefault,
-                                                  ),
-
-                                                  const WalletHistoryListWidget(),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-
+                              ),
                               const FooterWebWidget(
                                 footerType: FooterType.sliver,
                               ),
                             ],
-                          )
-                        : NoDataWidget(
-                            title: getTranslated('not_found', context),
-                          )
+                          ],
+                        )
+                      : NoDataWidget(
+                          title: getTranslated('not_found', context),
+                        )
                   : const NotLoggedInWidget(),
             );
           },
@@ -340,19 +329,22 @@ class _WalletTitleView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: Dimensions.paddingSizeExtraLarge),
+      padding: const EdgeInsets.only(top: 10),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
             getTranslated('wallet_history', context),
-            style: poppinsSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge),
+            style: poppinsBold.copyWith(
+              fontSize: Dimensions.fontSizeLarge,
+              color: JebnahTokens.textPrimary(context),
+            ),
           ),
-
           Consumer<WalletAndLoyaltyProvider>(
             builder: (context, walletProvider, _) {
               return PopupMenuButton<dynamic>(
-                offset: const Offset(-20, 20),
+                offset: const Offset(-20, 36),
+                color: JebnahTokens.card(context),
                 itemBuilder: (BuildContext context) => entryList,
                 onSelected: (dynamic value) {
                   walletProvider.setWalletFilerType(
@@ -360,25 +352,35 @@ class _WalletTitleView extends StatelessWidget {
                   );
                   walletProvider.getLoyaltyTransactionList('1', false, true);
                 },
-                padding: const EdgeInsets.symmetric(horizontal: 2),
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(
-                    Radius.circular(Dimensions.radiusSizeDefault),
-                  ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(color: JebnahTokens.border(context)),
                 ),
                 child: Container(
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                      width: 1,
-                      color: Theme.of(context).hintColor.withValues(alpha: 0.5),
-                    ),
-                    borderRadius: BorderRadius.circular(
-                      Dimensions.radiusSizeSmall,
-                    ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
                   ),
-                  child: Icon(
-                    Icons.short_text,
-                    color: Theme.of(context).textTheme.displayLarge?.color,
+                  decoration: BoxDecoration(
+                    color: JebnahTokens.card(context),
+                    border: Border.all(color: JebnahTokens.border(context)),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.tune_rounded,
+                        size: 18,
+                        color: JebnahTokens.textPrimary(context),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 16,
+                        color: JebnahTokens.textMuted(context),
+                      ),
+                    ],
                   ),
                 ),
               );

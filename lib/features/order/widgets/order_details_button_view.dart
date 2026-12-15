@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../features/order/domain/models/order_details_model.dart';
 import '../../../features/order/domain/models/order_model.dart';
 import '../../../features/order/widgets/order_cancel_widget.dart';
@@ -52,16 +53,16 @@ class OrderDetailsButtonView extends StatelessWidget {
                                     ),
                                     child: TextButton(
                                       style: TextButton.styleFrom(
-                                        minimumSize: const Size(1, 50),
+                                        minimumSize: const Size(1, 48),
                                         shape: RoundedRectangleBorder(
                                           borderRadius: BorderRadius.circular(
-                                            10,
+                                            14,
                                           ),
                                           side: BorderSide(
-                                            width: 2,
-                                            color: Theme.of(context)
-                                                .disabledColor
-                                                .withValues(alpha: 0.1),
+                                            width: 1.5,
+                                            color: JebnahTokens.rose.withValues(
+                                              alpha: 0.4,
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -95,18 +96,10 @@ class OrderDetailsButtonView extends StatelessWidget {
                                       },
                                       child: Text(
                                         'cancel_order'.tr,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .displaySmall!
-                                            .copyWith(
-                                              color: Theme.of(context)
-                                                  .textTheme
-                                                  .bodyLarge
-                                                  ?.color
-                                                  ?.withValues(alpha: 0.6),
-                                              fontSize:
-                                                  Dimensions.fontSizeLarge,
-                                            ),
+                                        style: poppinsSemiBold.copyWith(
+                                          color: JebnahTokens.rose,
+                                          fontSize: Dimensions.fontSizeDefault,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -123,15 +116,15 @@ class OrderDetailsButtonView extends StatelessWidget {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       border: Border.all(
-                        width: 2,
-                        color: Theme.of(context).primaryColor,
+                        width: 1.5,
+                        color: JebnahTokens.rose,
                       ),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                     child: Text(
                       'order_cancelled'.tr,
-                      style: poppinsRegular.copyWith(
-                        color: Theme.of(context).primaryColor,
+                      style: poppinsSemiBold.copyWith(
+                        color: JebnahTokens.rose,
                       ),
                     ),
                   ),
@@ -143,6 +136,11 @@ class OrderDetailsButtonView extends StatelessWidget {
                     padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
                     child: CustomButtonWidget(
                       buttonText: 'order_track'.tr,
+                      backgroundColor: JebnahTokens.isDark(context)
+                          ? JebnahTokens.green
+                          : JebnahTokens.navyDark,
+                      borderRadius: 14,
+                      height: 48,
                       onPressed: () {
                         RouteHelper.getOrderTrackingRoute(
                           orderProvider.trackModel!.id,
@@ -160,6 +158,9 @@ class OrderDetailsButtonView extends StatelessWidget {
                     padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
                     child: CustomButtonWidget(
                       buttonText: 'review'.tr,
+                      backgroundColor: JebnahTokens.green,
+                      borderRadius: 14,
+                      height: 48,
                       onPressed: () {
                         Navigator.of(context).push(
                           MaterialPageRoute(
@@ -185,6 +186,9 @@ class OrderDetailsButtonView extends StatelessWidget {
                   padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
                   child: CustomButtonWidget(
                     buttonText: 'chat_with_delivery_man'.tr,
+                    backgroundColor: JebnahTokens.green,
+                    borderRadius: 14,
+                    height: 48,
                     onPressed: () {
                       RouteHelper.getChatRoute(
                         orderId: "${orderProvider.trackModel?.id}",

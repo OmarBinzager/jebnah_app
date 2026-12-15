@@ -10,7 +10,9 @@ import '../../../common/widgets/custom_loader_widget.dart';
 import '../../../common/widgets/custom_pop_scope_handel_deep_link_widget.dart';
 import '../../../common/widgets/custom_zoom_widget.dart';
 import '../../../common/widgets/footer_web_widget.dart';
+import '../../../common/widgets/jebnah_icon.dart';
 import '../../../common/widgets/related_products_widget.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../common/widgets/web_app_bar_widget.dart';
 import '../../../common/widgets/wish_button_widget.dart';
 import '../../../features/product/widgets/details_app_bar_widget.dart';
@@ -91,6 +93,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
 
     return CustomPopScopeHandelDeepLinkWidget(
       child: Scaffold(
+        backgroundColor: JebnahTokens.background(context),
         appBar: ResponsiveHelper.isDesktop(context)
             ? const PreferredSize(
                 preferredSize: Size.fromHeight(120),
@@ -171,56 +174,51 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
                                         child: Column(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            Column(
-                                              children: [
-                                                ProductImageWidget(
-                                                  productModel:
-                                                      productProvider.product,
-                                                ),
-
-                                                SizedBox(
-                                                  height: 60,
-                                                  child:
-                                                      activeImages.isNotEmpty
-                                                      ? SelectedImageWidget(
-                                                          productModel:
-                                                              productProvider
-                                                                  .product,
-                                                        )
-                                                      : const SizedBox(),
-                                                ),
-
-                                                ProductTitleWidget(
-                                                  product:
-                                                      productProvider.product,
-                                                  stock: cartModel?.stock,
-                                                  cartIndex:
-                                                      cartProvider.cartIndex,
-                                                  cartModel: cartModel,
-                                                ),
-
-                                                VariationWidget(
-                                                  product:
-                                                      productProvider.product,
-                                                ),
-                                              ],
+                                            const SizedBox(height: 4),
+                                            ProductImageWidget(
+                                              productModel:
+                                                  productProvider.product,
                                             ),
-                                            SizedBox(
-                                              height:
-                                                  ResponsiveHelper.isDesktop(
-                                                    context,
-                                                  )
-                                                  ? Dimensions.fontSizeMaxLarge
-                                                  : Dimensions
-                                                        .paddingSizeDefault,
+                                            ProductTitleWidget(
+                                              product: productProvider.product,
+                                              stock: cartModel?.stock,
+                                              cartIndex: cartProvider.cartIndex,
+                                              cartModel: cartModel,
                                             ),
-
                                             Padding(
                                               padding:
                                                   const EdgeInsets.symmetric(
-                                                    horizontal: Dimensions
-                                                        .paddingSizeSmall,
-                                                  ),
+                                                horizontal: 16,
+                                                vertical: 6,
+                                              ),
+                                              child: Divider(
+                                                height: 1,
+                                                color: JebnahTokens.border(
+                                                  context,
+                                                ).withValues(alpha: 0.6),
+                                              ),
+                                            ),
+                                            VariationWidget(
+                                              product: productProvider.product,
+                                            ),
+                                            Padding(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 16,
+                                                vertical: 8,
+                                              ),
+                                              child: Divider(
+                                                height: 1,
+                                                color: JebnahTokens.border(
+                                                  context,
+                                                ).withValues(alpha: 0.6),
+                                              ),
+                                            ),
+                                            Padding(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 8,
+                                              ),
                                               child: ProductDescriptionWidget(
                                                 scrollController:
                                                     scrollController,
@@ -232,30 +230,24 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
                                                     _tabIndex = index;
                                                   });
                                                 },
-                                                onChangeButtonStatus:
-                                                    (bool status) {
-                                                      setState(() {
-                                                        showSeeMoreButton =
-                                                            status;
-                                                      });
-                                                    },
+                                                onChangeButtonStatus: (
+                                                  bool status,
+                                                ) {
+                                                  setState(() {
+                                                    showSeeMoreButton = status;
+                                                  });
+                                                },
                                               ),
                                             ),
-
-                                            // 🔴 المنتجات المتعلقة - للجوال 🔴
-                                            const SizedBox(
-                                              height:
-                                                  Dimensions.paddingSizeDefault,
+                                            const SizedBox(height: 12),
+                                            const DynamicBannerWidget(
+                                              section: 'product_page',
                                             ),
-                                            const DynamicBannerWidget(section: 'product_page'),
-                                            const SizedBox(height: Dimensions.paddingSizeDefault),
+                                            const SizedBox(height: 12),
                                             RelatedProductsWidget(
                                               productId: widget.productId!,
                                             ),
-                                            const SizedBox(
-                                              height:
-                                                  Dimensions.paddingSizeDefault,
-                                            ),
+                                            const SizedBox(height: 20),
                                           ],
                                         ),
                                       ),
@@ -263,213 +255,208 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
                                   ),
                                 ),
 
-                                Center(
-                                  child: SizedBox(
-                                    width: Dimensions.webScreenWidth,
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        color: Theme.of(context).cardColor,
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Theme.of(context)
-                                                .textTheme
-                                                .bodyLarge!
-                                                .color!
-                                                .withValues(alpha: 0.1),
-                                            blurRadius: 10,
-                                            offset: Offset(0, -1),
+                                // Sticky Bottom Purchase Bar
+                                Container(
+                                  decoration: BoxDecoration(
+                                    color: JebnahTokens.isDark(context)
+                                        ? JebnahTokens.navySurfaceDark
+                                        : Colors.white,
+                                    border: Border(
+                                      top: BorderSide(
+                                        color: JebnahTokens.border(context)
+                                            .withValues(alpha: 0.65),
+                                        width: 0.8,
+                                      ),
+                                    ),
+                                    boxShadow: JebnahTokens.bottomNavShadow(
+                                      context,
+                                    ),
+                                  ),
+                                  child: SafeArea(
+                                    top: false,
+                                    child: Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        16,
+                                        12,
+                                        16,
+                                        12,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          // Action: Add-to-Cart Pill OR - [qty] + Stepper
+                                          if (cartProvider.cartIndex != null &&
+                                              (cartModel?.stock ?? 0) > 0) ...[
+                                            Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                QuantityButtonWidget(
+                                                  isIncrement: false,
+                                                  quantity:
+                                                      cartProvider.quantity,
+                                                  stock: cartModel?.stock,
+                                                  cartIndex:
+                                                      cartProvider.cartIndex,
+                                                  maxOrderQuantity:
+                                                      productProvider
+                                                          .product!
+                                                          .maximumOrderQuantity,
+                                                ),
+                                                Container(
+                                                  margin: const EdgeInsets
+                                                      .symmetric(
+                                                    horizontal: 10,
+                                                  ),
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                    horizontal: 14,
+                                                    vertical: 6,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: JebnahTokens
+                                                        .surfaceMuted(context),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                      99,
+                                                    ),
+                                                  ),
+                                                  child: Text(
+                                                    '${cartProvider.updatedCartList[cartProvider.cartIndex!].quantity}',
+                                                    style: poppinsBold.copyWith(
+                                                      fontSize: 14,
+                                                      color: JebnahTokens
+                                                          .textPrimary(context),
+                                                    ),
+                                                  ),
+                                                ),
+                                                QuantityButtonWidget(
+                                                  isIncrement: true,
+                                                  quantity:
+                                                      cartProvider.quantity,
+                                                  stock: cartModel?.stock,
+                                                  cartIndex:
+                                                      cartProvider.cartIndex,
+                                                  maxOrderQuantity:
+                                                      productProvider
+                                                          .product!
+                                                          .maximumOrderQuantity,
+                                                ),
+                                              ],
+                                            ),
+                                            const Spacer(),
+                                          ] else ...[
+                                            Expanded(
+                                              child: SizedBox(
+                                                height: 48,
+                                                child: ElevatedButton(
+                                                  onPressed: _onSubmitCartButton(
+                                                    cartProvider,
+                                                    cartModel,
+                                                    context,
+                                                  ),
+                                                  style: ElevatedButton.styleFrom(
+                                                    backgroundColor:
+                                                        (cartModel?.stock ?? 0) <=
+                                                                0
+                                                            ? JebnahTokens
+                                                                .mutedLight
+                                                            : JebnahTokens
+                                                                    .isDark(
+                                                                context,
+                                                              )
+                                                                ? JebnahTokens
+                                                                    .green
+                                                                : JebnahTokens
+                                                                    .navyDark,
+                                                    foregroundColor:
+                                                        Colors.white,
+                                                    elevation: 0,
+                                                    shape:
+                                                        RoundedRectangleBorder(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                        99,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  child: Row(
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .center,
+                                                    children: [
+                                                      const JebnahIcon(
+                                                        JebnahIcons.bagLine,
+                                                        size: 19,
+                                                        color: Colors.white,
+                                                      ),
+                                                      const SizedBox(width: 8),
+                                                      Flexible(
+                                                        child: Text(
+                                                          _getCartButtonText(
+                                                            cartProvider,
+                                                            cartModel,
+                                                            context,
+                                                          ),
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                          style: poppinsBold
+                                                              .copyWith(
+                                                            fontSize: 14,
+                                                            color: Colors.white,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 16),
+                                          ],
+
+                                          // Total Price on End Side
+                                          Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.end,
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              CustomDirectionalityWidget(
+                                                child: Text(
+                                                  PriceConverterHelper
+                                                      .convertPrice(
+                                                    context,
+                                                    priceWithQuantity,
+                                                  ),
+                                                  style:
+                                                      poppinsExtraBold.copyWith(
+                                                    fontSize: 18,
+                                                    color: JebnahTokens
+                                                        .textPrimary(context),
+                                                  ),
+                                                ),
+                                              ),
+                                              if (priceWithQuantityWithoutDiscount >
+                                                  priceWithQuantity)
+                                                CustomDirectionalityWidget(
+                                                  child: Text(
+                                                    PriceConverterHelper
+                                                        .convertPrice(
+                                                      context,
+                                                      priceWithQuantityWithoutDiscount,
+                                                    ),
+                                                    style:
+                                                        poppinsMedium.copyWith(
+                                                      fontSize: 11.5,
+                                                      decoration: TextDecoration
+                                                          .lineThrough,
+                                                      color: JebnahTokens
+                                                          .textMuted(context),
+                                                    ),
+                                                  ),
+                                                ),
+                                            ],
                                           ),
                                         ],
-                                      ),
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: Dimensions.paddingSizeSmall,
-                                          horizontal:
-                                              Dimensions.paddingSizeLarge,
-                                        ),
-                                        child: Column(
-                                          children: [
-                                            Row(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment
-                                                      .spaceBetween,
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.center,
-                                              children: [
-                                                Text(
-                                                  '${getTranslated('total_amount', context)}:',
-                                                  style: poppinsMedium.copyWith(
-                                                    fontSize: Dimensions
-                                                        .fontSizeSmall,
-                                                    color: Theme.of(context)
-                                                        .textTheme
-                                                        .bodyLarge
-                                                        ?.color
-                                                        ?.withValues(
-                                                          alpha: 0.70,
-                                                        ),
-                                                  ),
-                                                ),
-                                                const SizedBox(
-                                                  width: Dimensions
-                                                      .paddingSizeExtraSmall,
-                                                ),
-
-                                                Row(
-                                                  children: [
-                                                    CustomDirectionalityWidget(
-                                                      child: Text(
-                                                        PriceConverterHelper.convertPrice(
-                                                          context,
-                                                          priceWithQuantityWithoutDiscount,
-                                                        ),
-                                                        style: poppinsBold
-                                                            .copyWith(
-                                                              decoration:
-                                                                  TextDecoration
-                                                                      .lineThrough,
-                                                            ),
-                                                      ),
-                                                    ),
-                                                    const SizedBox(
-                                                      width: Dimensions
-                                                          .paddingSizeExtraSmall,
-                                                    ),
-
-                                                    CustomDirectionalityWidget(
-                                                      child: Text(
-                                                        PriceConverterHelper.convertPrice(
-                                                          context,
-                                                          priceWithQuantity,
-                                                        ),
-                                                        style: poppinsBold.copyWith(
-                                                          color: Theme.of(
-                                                            context,
-                                                          ).primaryColor,
-                                                          fontSize: Dimensions
-                                                              .fontSizeExtraLarge,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ],
-                                            ),
-                                            const SizedBox(
-                                              height:
-                                                  Dimensions.paddingSizeDefault,
-                                            ),
-
-                                            Row(
-                                              children: [
-                                                if (((cartModel?.stock ?? 0) >
-                                                    0)) ...[
-                                                  Expanded(
-                                                    flex: 3,
-                                                    child: SizedBox(
-                                                      height:
-                                                          ResponsiveHelper.isTab(
-                                                            context,
-                                                          )
-                                                          ? 60
-                                                          : 50,
-                                                      child: Row(
-                                                        mainAxisAlignment:
-                                                            MainAxisAlignment
-                                                                .spaceBetween,
-                                                        children: [
-                                                          QuantityButtonWidget(
-                                                            isIncrement: false,
-                                                            quantity:
-                                                                cartProvider
-                                                                    .quantity,
-                                                            stock: cartModel
-                                                                ?.stock,
-                                                            cartIndex:
-                                                                cartProvider
-                                                                    .cartIndex,
-                                                            maxOrderQuantity:
-                                                                productProvider
-                                                                    .product!
-                                                                    .maximumOrderQuantity,
-                                                          ),
-
-                                                          Text(
-                                                            '${cartProvider.cartIndex != null ? cartProvider.updatedCartList[cartProvider.cartIndex!].quantity : cartProvider.quantity}',
-                                                            style: poppinsBold
-                                                                .copyWith(
-                                                                  color: Theme.of(
-                                                                    context,
-                                                                  ).primaryColor,
-                                                                ),
-                                                          ),
-
-                                                          QuantityButtonWidget(
-                                                            isIncrement: true,
-                                                            quantity:
-                                                                cartProvider
-                                                                    .quantity,
-                                                            stock: cartModel
-                                                                ?.stock,
-                                                            cartIndex:
-                                                                cartProvider
-                                                                    .cartIndex,
-                                                            maxOrderQuantity:
-                                                                productProvider
-                                                                    .product!
-                                                                    .maximumOrderQuantity,
-                                                          ),
-                                                        ],
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  SizedBox(
-                                                    width: Dimensions
-                                                        .paddingSizeDefault,
-                                                  ),
-                                                ],
-                                                const SizedBox(
-                                                  width: Dimensions
-                                                      .paddingSizeDefault,
-                                                ),
-
-                                                Expanded(
-                                                  flex: 7,
-                                                  child: CustomButtonWidget(
-                                                    height:
-                                                        ResponsiveHelper.isTab(
-                                                          context,
-                                                        )
-                                                        ? 60
-                                                        : 50,
-                                                    buttonText:
-                                                        _getCartButtonText(
-                                                          cartProvider,
-                                                          cartModel,
-                                                          context,
-                                                        ),
-                                                    onPressed:
-                                                        _onSubmitCartButton(
-                                                          cartProvider,
-                                                          cartModel,
-                                                          context,
-                                                        ),
-                                                    textStyle: poppinsBold
-                                                        .copyWith(
-                                                          color: Theme.of(
-                                                            context,
-                                                          ).cardColor,
-                                                        ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                            const SizedBox(
-                                              height: Dimensions
-                                                  .paddingSizeExtraSmall,
-                                            ),
-                                          ],
-                                        ),
                                       ),
                                     ),
                                   ),

@@ -1,22 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
 import '../../../common/models/cart_model.dart';
 import '../../../common/models/product_model.dart';
 import '../../../common/providers/cart_provider.dart';
-
 import '../../../common/widgets/custom_directionality_widget.dart';
 import '../../../common/widgets/custom_image_widget.dart';
-
+import '../../../common/widgets/jebnah_icon.dart';
+import '../../../common/widgets/product_widget.dart';
+import '../../../features/category/providers/category_provider.dart';
 import '../../../helper/cart_helper.dart';
 import '../../../helper/price_converter_helper.dart';
 import '../../../helper/responsive_helper.dart';
-
+import '../../../helper/route_helper.dart';
 import '../../../localization/language_constraints.dart';
-
-import '../../../utill/dimensions.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../utill/styles.dart';
-
 import '../../brand/providers/brand_provider.dart';
 import '../../home/providers/seller_provider.dart';
 import '../../splash/providers/splash_provider.dart';
@@ -35,11 +33,27 @@ class ProductTitleWidget extends StatelessWidget {
     this.cartModel,
   });
 
+  String _resolveCategoryLabel(BuildContext context) {
+    final cats = Provider.of<CategoryProvider>(context, listen: false).categoryList;
+    if (cats != null &&
+        product?.categoryIds != null &&
+        product!.categoryIds!.isNotEmpty) {
+      for (final cid in product!.categoryIds!) {
+        final match = cats.where((c) => '${c.id}' == '${cid.id}');
+        if (match.isNotEmpty && (match.first.name?.isNotEmpty ?? false)) {
+          return match.first.name!;
+        }
+      }
+    }
+    return '';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final bool isDark = JebnahTokens.isDark(context);
+
     return Consumer<CartProvider>(
       builder: (context, cartProvider, child) {
-        // Calculate the active selected price (from cartModel or by looking up current variation)
         final activeCartModel = (product != null
                 ? CartHelper.getCartModel(
                     product!,
@@ -48,8 +62,6 @@ class ProductTitleWidget extends StatelessWidget {
                   )
                 : null) ??
             cartModel;
-
-        final int effectiveStock = activeCartModel?.stock ?? stock ?? 0;
 
         double? currentPrice;
         double? currentPriceWithDiscount;
@@ -82,74 +94,83 @@ class ProductTitleWidget extends StatelessWidget {
           ).discount;
         }
 
+        final String categoryLabel = _resolveCategoryLabel(context);
+        final double avgRating =
+            double.tryParse('${product?.rating?.firstOrNull?.average ?? 0}') ??
+                0;
+        final int reviewCount = product?.activeReviews?.length ?? 0;
+        final String brandBadgeImage =
+            product != null ? ProductWidget.getBrandImageUrl(context, product!) : '';
+
+        final brandCard = _buildBrandCard(context);
+        final sellerCard = _buildSellerCard(context);
+
         return Padding(
-          padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              /// PRODUCT NAME
-              Text(
-                product?.name ?? '',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: poppinsBold.copyWith(
-                  fontSize: ResponsiveHelper.isDesktop(context) ? 26 : 22,
-                  height: 1.3,
-                ),
-              ),
-
-              const SizedBox(height: 14),
-
-              /// BRAND + SELLER
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  _buildBrandChip(context),
-                  _buildSellerChip(context),
-                ],
-              ),
-
-              const SizedBox(height: 18),
-
-              /// PRICE
+              // 1. Category + Rating on Start, Brand Badge on End
               Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  /// DISCOUNT PRICE / CURRENT VARIATION PRICE
-                  CustomDirectionalityWidget(
-                    child: Text(
-                      PriceConverterHelper.convertPrice(
-                        context,
-                        currentPriceWithDiscount,
-                      ),
-                      style: poppinsBold.copyWith(
-                        fontSize: 30,
-                        color: Theme.of(context).primaryColor,
-                      ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (categoryLabel.isNotEmpty)
+                          Text(
+                            categoryLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: poppinsMedium.copyWith(
+                              fontSize: 12,
+                              color: JebnahTokens.textMuted(context),
+                            ),
+                          ),
+                        if (avgRating > 0) ...[
+                          const SizedBox(height: 2),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const JebnahIcon(
+                                JebnahIcons.starFill,
+                                size: 14,
+                                color: JebnahTokens.amber,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '${avgRating.toStringAsFixed(1)} ${getTranslated('out_of_5', context)}${reviewCount > 0 ? ' ($reviewCount ${getTranslated('reviews_count_label', context)})' : ''}',
+                                style: poppinsMedium.copyWith(
+                                  fontSize: 12,
+                                  color: JebnahTokens.textMuted(context),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-
-                  const SizedBox(width: 10),
-
-                  /// ORIGINAL PRICE (WHEN DISCOUNTED)
-                  if (currentPriceWithDiscount != null &&
-                      currentPrice != null &&
-                      currentPriceWithDiscount < currentPrice)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: CustomDirectionalityWidget(
-                        child: Text(
-                          PriceConverterHelper.convertPrice(
-                            context,
-                            currentPrice,
-                          ),
-                          style: poppinsMedium.copyWith(
-                            fontSize: 15,
-                            decoration: TextDecoration.lineThrough,
-                            color: Theme.of(context).disabledColor,
-                          ),
+                  if (brandBadgeImage.isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isDark ? Colors.white : JebnahTokens.surfaceLight,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: JebnahTokens.border(context),
+                          width: 0.8,
                         ),
+                      ),
+                      child: CustomImageWidget(
+                        image: brandBadgeImage,
+                        height: 20,
+                        width: 46,
+                        fit: BoxFit.contain,
                       ),
                     ),
                 ],
@@ -157,29 +178,70 @@ class ProductTitleWidget extends StatelessWidget {
 
               const SizedBox(height: 10),
 
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: effectiveStock > 0
-                      ? Colors.green.withValues(alpha: 0.1)
-                      : Colors.red.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: effectiveStock > 0
-                        ? Colors.green.withValues(alpha: 0.3)
-                        : Colors.red.withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Text(
-                  effectiveStock > 0
-                      ? '${getTranslated('in_stock', context)} ($effectiveStock)'
-                      : getTranslated('out_of_stock', context),
-                  style: poppinsMedium.copyWith(
-                    fontSize: Dimensions.fontSizeSmall,
-                    color: effectiveStock > 0 ? Colors.green[700] : Colors.red[700],
-                  ),
+              // 2. Product Name
+              Text(
+                product?.name ?? '',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: poppinsBold.copyWith(
+                  fontSize: ResponsiveHelper.isDesktop(context) ? 24 : 18.5,
+                  color: JebnahTokens.textPrimary(context),
+                  height: 1.35,
                 ),
               ),
+
+              const SizedBox(height: 8),
+
+              // 3. Price Row (Main Price + Green/Muted Old Price Strikethrough)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  CustomDirectionalityWidget(
+                    child: Text(
+                      PriceConverterHelper.convertPrice(
+                        context,
+                        currentPriceWithDiscount,
+                      ),
+                      style: poppinsExtraBold.copyWith(
+                        fontSize: 20,
+                        color: JebnahTokens.textPrimary(context),
+                      ),
+                    ),
+                  ),
+                  if (currentPriceWithDiscount != null &&
+                      currentPrice != null &&
+                      currentPriceWithDiscount < currentPrice) ...[
+                    const SizedBox(width: 10),
+                    CustomDirectionalityWidget(
+                      child: Text(
+                        PriceConverterHelper.convertPrice(
+                          context,
+                          currentPrice,
+                        ),
+                        style: poppinsSemiBold.copyWith(
+                          fontSize: 14,
+                          decoration: TextDecoration.lineThrough,
+                          decorationColor: JebnahTokens.green,
+                          color: JebnahTokens.green,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+
+              // 4. 2-Column Brand & Seller Cards
+              if (brandCard != null || sellerCard != null) ...[
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    if (brandCard != null) Expanded(child: brandCard),
+                    if (brandCard != null && sellerCard != null)
+                      const SizedBox(width: 10),
+                    if (sellerCard != null) Expanded(child: sellerCard),
+                  ],
+                ),
+              ],
             ],
           ),
         );
@@ -187,66 +249,76 @@ class ProductTitleWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildBrandChip(BuildContext context) {
+  Widget? _buildBrandCard(BuildContext context) {
     final brandProvider = Provider.of<BrandProvider>(context, listen: false);
-
-    String brandName =
+    final String brandName =
         product?.brand?.name ?? brandProvider.brandDetails?.name ?? '';
-
     String brandImage =
         product?.brand?.image ?? brandProvider.brandDetails?.imageUrl ?? '';
-    if (brandImage.isNotEmpty && !brandImage.startsWith('http://') && !brandImage.startsWith('https://')) {
-      final baseUrl = Provider.of<SplashProvider>(context, listen: false).baseUrls?.brandImageUrl;
+    if (brandImage.isNotEmpty &&
+        !brandImage.startsWith('http://') &&
+        !brandImage.startsWith('https://')) {
+      final baseUrl = Provider.of<SplashProvider>(context, listen: false)
+          .baseUrls
+          ?.brandImageUrl;
       if (baseUrl != null && baseUrl.isNotEmpty) {
         brandImage = '$baseUrl/$brandImage';
       }
     }
 
-    if (brandName.isEmpty) {
-      return const SizedBox();
-    }
+    if (brandName.isEmpty) return null;
 
-    return _buildInfoChip(
+    return _buildInfoCard(
       context: context,
       title: getTranslated('brand', context),
       value: brandName,
       image: brandImage,
       icon: Icons.workspace_premium_outlined,
+      onTap: product?.brand?.id != null
+          ? () => RouteHelper.getBrandProductsRoute(
+                brandId: '${product!.brand!.id}',
+                brandName: brandName,
+              )
+          : null,
     );
   }
 
-  Widget _buildSellerChip(BuildContext context) {
+  Widget? _buildSellerCard(BuildContext context) {
     final sellerProvider = Provider.of<SellerProvider>(context, listen: false);
-
     String sellerName = '';
     String sellerImage = '';
 
-    if (product?.seller?.name != null && product!.seller!.name!.trim().isNotEmpty) {
+    if (product?.seller?.name != null &&
+        product!.seller!.name!.trim().isNotEmpty) {
       sellerName = product!.seller!.name!;
-
-      sellerImage = (product?.seller?.image != null && product!.seller!.image!.trim().isNotEmpty)
+      sellerImage = (product?.seller?.image != null &&
+              product!.seller!.image!.trim().isNotEmpty)
           ? product!.seller!.image!
-          : (product?.seller?.logo != null && product!.seller!.logo!.trim().isNotEmpty)
+          : (product?.seller?.logo != null &&
+                  product!.seller!.logo!.trim().isNotEmpty)
               ? product!.seller!.logo!
               : (sellerProvider.sellerDetails?.logoUrl ?? '');
-      if (sellerImage.isNotEmpty && !sellerImage.startsWith('http://') && !sellerImage.startsWith('https://')) {
-        final baseUrl = Provider.of<SplashProvider>(context, listen: false).baseUrls?.sellerImageUrl;
+      if (sellerImage.isNotEmpty &&
+          !sellerImage.startsWith('http://') &&
+          !sellerImage.startsWith('https://')) {
+        final baseUrl = Provider.of<SplashProvider>(context, listen: false)
+            .baseUrls
+            ?.sellerImageUrl;
         if (baseUrl != null && baseUrl.isNotEmpty) {
           sellerImage = '$baseUrl/$sellerImage';
         }
       }
     } else if (product?.addedBy == 'admin') {
       sellerName = getTranslated('in_house_shop', context);
-    } else if (sellerProvider.sellerDetails?.name != null && sellerProvider.sellerDetails!.name!.trim().isNotEmpty) {
+    } else if (sellerProvider.sellerDetails?.name != null &&
+        sellerProvider.sellerDetails!.name!.trim().isNotEmpty) {
       sellerName = sellerProvider.sellerDetails!.name!;
       sellerImage = sellerProvider.sellerDetails?.logoUrl ?? '';
     }
 
-    if (sellerName.isEmpty) {
-      return const SizedBox();
-    }
+    if (sellerName.isEmpty) return null;
 
-    return _buildInfoChip(
+    return _buildInfoCard(
       context: context,
       title: getTranslated('seller', context),
       value: sellerName,
@@ -255,78 +327,87 @@ class ProductTitleWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildInfoChip({
+  Widget _buildInfoCard({
     required BuildContext context,
     required String title,
     required String value,
     required IconData icon,
     String? image,
+    VoidCallback? onTap,
   }) {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: Theme.of(context).dividerColor.withValues(alpha: 0.1),
-        ),
-        boxShadow: [
-          BoxShadow(
-            blurRadius: 15,
-            offset: const Offset(0, 4),
-            color: Colors.black.withValues(alpha: 0.03),
+    final bool isDark = JebnahTokens.isDark(context);
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        decoration: BoxDecoration(
+          color: JebnahTokens.card(context),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: JebnahTokens.border(context).withValues(alpha: 0.75),
+            width: 0.9,
           ),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (image != null && image.isNotEmpty)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: CustomImageWidget(
-                image: image,
-                height: 36,
-                width: 36,
-                fit: BoxFit.cover,
-              ),
-            )
-          else
+        ),
+        child: Row(
+          children: [
             Container(
               height: 36,
               width: 36,
               decoration: BoxDecoration(
-                color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                color: isDark
+                    ? JebnahTokens.navySurfaceDark
+                    : JebnahTokens.surfaceMutedLight,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(
-                icon,
-                size: 18,
-                color: Theme.of(context).primaryColor,
+              child: (image != null && image.isNotEmpty)
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: CustomImageWidget(
+                        image: image,
+                        height: 36,
+                        width: 36,
+                        fit: BoxFit.cover,
+                      ),
+                    )
+                  : Icon(
+                      icon,
+                      size: 18,
+                      color: isDark
+                          ? JebnahTokens.green
+                          : JebnahTokens.navyMid,
+                    ),
+            ),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: poppinsRegular.copyWith(
+                      fontSize: 10.5,
+                      color: JebnahTokens.textMuted(context),
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: poppinsBold.copyWith(
+                      fontSize: 12,
+                      color: JebnahTokens.textPrimary(context),
+                    ),
+                  ),
+                ],
               ),
             ),
-
-          const SizedBox(width: 10),
-
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: poppinsRegular.copyWith(
-                  fontSize: 11,
-                  color: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.color?.withValues(alpha: 0.6),
-                ),
-              ),
-
-              const SizedBox(height: 2),
-
-              Text(value, style: poppinsSemiBold.copyWith(fontSize: 13)),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -1,51 +1,77 @@
 import 'package:flutter/material.dart';
-import '../../../features/chat/providers/chat_provider.dart';
-import '../../../utill/color_resources.dart';
-import 'package:provider/provider.dart';
 import 'package:shimmer_animation/shimmer_animation.dart';
+
+import '../../../theme/jebnah_design_tokens.dart';
 
 class MessageBubbleShimmerWidget extends StatelessWidget {
   final bool isMe;
+
   const MessageBubbleShimmerWidget({super.key, required this.isMe});
 
   @override
   Widget build(BuildContext context) {
+    final double bubbleWidth =
+        MediaQuery.sizeOf(context).width * (isMe ? 0.56 : 0.66);
+
+    final BorderRadiusDirectional radius = isMe
+        ? const BorderRadiusDirectional.only(
+            topStart: Radius.circular(18),
+            topEnd: Radius.circular(18),
+            bottomStart: Radius.circular(18),
+            bottomEnd: Radius.circular(4),
+          )
+        : const BorderRadiusDirectional.only(
+            topStart: Radius.circular(18),
+            topEnd: Radius.circular(18),
+            bottomEnd: Radius.circular(18),
+            bottomStart: Radius.circular(4),
+          );
+
+    final Widget avatarSkeleton = Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: JebnahTokens.surfaceMuted(context),
+      ),
+    );
+
     return Padding(
-      padding: isMe
-          ? const EdgeInsets.fromLTRB(50, 5, 10, 5)
-          : const EdgeInsets.fromLTRB(10, 5, 50, 5),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: isMe
-            ? MainAxisAlignment.end
-            : MainAxisAlignment.start,
-        children: [
-          Flexible(
-            child: Shimmer(
-              duration: const Duration(seconds: 2),
-              enabled: Provider.of<ChatProvider>(context).isLoading,
-              child: Container(
-                height: 30,
-                width: MediaQuery.of(context).size.width,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.only(
-                    topLeft: const Radius.circular(10),
-                    bottomLeft: isMe
-                        ? const Radius.circular(10)
-                        : const Radius.circular(0),
-                    bottomRight: isMe
-                        ? const Radius.circular(0)
-                        : const Radius.circular(10),
-                    topRight: const Radius.circular(10),
-                  ),
-                  color: isMe
-                      ? Theme.of(context).hintColor.withValues(alpha: 0.6)
-                      : ColorResources.getSearchBg(context),
-                ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+      child: Shimmer(
+        duration: const Duration(milliseconds: 1600),
+        enabled: true,
+        color: JebnahTokens.isDark(context)
+            ? Colors.white.withValues(alpha: 0.08)
+            : Colors.white.withValues(alpha: 0.65),
+        child: Row(
+          mainAxisAlignment: isMe
+              ? MainAxisAlignment.end
+              : MainAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            if (!isMe) ...[
+              avatarSkeleton,
+              const SizedBox(width: 8),
+            ],
+            Container(
+              height: isMe ? 44 : 54,
+              width: bubbleWidth,
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                color: isMe
+                    ? (JebnahTokens.isDark(context)
+                          ? JebnahTokens.green.withValues(alpha: 0.22)
+                          : JebnahTokens.navyDark.withValues(alpha: 0.12))
+                    : JebnahTokens.surfaceMuted(context),
               ),
             ),
-          ),
-        ],
+            if (isMe) ...[
+              const SizedBox(width: 8),
+              avatarSkeleton,
+            ],
+          ],
+        ),
       ),
     );
   }

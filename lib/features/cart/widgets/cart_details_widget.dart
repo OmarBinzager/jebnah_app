@@ -10,6 +10,7 @@ import '../../../features/splash/providers/splash_provider.dart';
 import '../../../helper/price_converter_helper.dart';
 import '../../../localization/language_constraints.dart';
 import '../../../utill/dimensions.dart';
+import '../../../utill/order_constants.dart';
 import '../../../utill/styles.dart';
 import 'package:provider/provider.dart';
 
@@ -76,58 +77,35 @@ class CartDetailsWidget extends StatelessWidget {
                 builder: (context, orderProvider, _) {
                   final splashProvider =
                       Provider.of<SplashProvider>(context, listen: false);
-                  final setup = (splashProvider.deliveryInfoModelList != null &&
-                          splashProvider.deliveryInfoModelList!.isNotEmpty &&
-                          orderProvider.branchIndex <
-                              splashProvider.deliveryInfoModelList!.length)
-                      ? splashProvider
-                          .deliveryInfoModelList![orderProvider.branchIndex]
-                          .deliveryChargeSetup
+                  final infoList = splashProvider.deliveryInfoModelList;
+                  final deliveryInfo = (infoList != null &&
+                          orderProvider.branchIndex >= 0 &&
+                          orderProvider.branchIndex < infoList.length)
+                      ? infoList[orderProvider.branchIndex]
                       : null;
 
                   final locationProvider =
                       Provider.of<LocationProvider>(context, listen: false);
-                  double distance = CheckOutHelper.calculateDistance(
+                  final double distance = CheckOutHelper.calculateDistance(
                     configModel: configModel,
                     orderProvider: orderProvider,
                     locationProvider: locationProvider,
                   );
 
-                  double convenientPrice = 0.0;
-                  double fastPrice = 0.0;
-
-                  if (setup?.deliveryChargeType == 'fixed') {
-                    convenientPrice =
-                        setup?.convenientDeliveryCharge?.toDouble() ?? 0.0;
-                    fastPrice = setup?.fastDeliveryCharge?.toDouble() ??
-                        (setup?.fixedDeliveryCharge?.toDouble() ??
-                            (configModel.deliveryCharge ?? 0.0));
-                  } else if (setup?.deliveryChargeType == 'distance') {
-                    double perKm = setup?.deliveryChargePerKilometer?.toDouble() ?? 0.0;
-                    double minCharge = setup?.minimumDeliveryCharge?.toDouble() ?? 0.0;
-                    double freeDist = setup?.minimumDistanceForFreeDelivery?.toDouble() ?? 0.0;
-
-                    if (freeDist > 0 && distance > 0 && distance < freeDist) {
-                      fastPrice = 0.0;
-                    } else if (distance > 0) {
-                      fastPrice = distance * perKm;
-                      if (fastPrice < minCharge) {
-                        fastPrice = minCharge;
-                      }
-                    } else {
-                      fastPrice = minCharge;
-                    }
-
-                    if ((setup?.convenientDeliveryCharge ?? 0) > 0) {
-                      convenientPrice = setup!.convenientDeliveryCharge!.toDouble();
-                    } else {
-                      convenientPrice = fastPrice;
-                    }
-                  } else {
-                    fastPrice = setup?.minimumDeliveryCharge?.toDouble() ??
-                        (configModel.deliveryCharge ?? 0.0);
-                    convenientPrice = fastPrice;
-                  }
+                  final double fastPrice = CheckOutHelper.resolveSetupDeliveryCharge(
+                    deliveryInfo: deliveryInfo,
+                    configModel: configModel,
+                    orderType: OrderConstants.deliveryType,
+                    distance: distance,
+                    fallbackToMinForArea: true,
+                  );
+                  final double convenientPrice = CheckOutHelper.resolveSetupDeliveryCharge(
+                    deliveryInfo: deliveryInfo,
+                    configModel: configModel,
+                    orderType: OrderConstants.convenientDelivery,
+                    distance: distance,
+                    fallbackToMinForArea: true,
+                  );
 
                   String convenientPriceStr = convenientPrice <= 0
                       ? getTranslated('free', context)
@@ -140,7 +118,7 @@ class CartDetailsWidget extends StatelessWidget {
                     children: [
                       Expanded(
                         child: DeliveryOptionWidget(
-                          value: 'delivery',
+                          value: OrderConstants.deliveryType,
                           title: getTranslated('fast_delivery', context),
                           subTitle: fastPriceStr,
                         ),
@@ -148,7 +126,7 @@ class CartDetailsWidget extends StatelessWidget {
                       const SizedBox(width: Dimensions.paddingSizeSmall),
                       Expanded(
                         child: DeliveryOptionWidget(
-                          value: 'self_pickup',
+                          value: OrderConstants.convenientDelivery,
                           title: getTranslated('convenient_delivery', context),
                           subTitle: convenientPriceStr,
                         ),
@@ -239,76 +217,30 @@ class CartDetailsWidget extends StatelessWidget {
                 builder: (context, orderProvider, child) {
                   final SplashProvider splashProvider =
                       Provider.of<SplashProvider>(context, listen: false);
-                  double deliveryCharge = 0.0;
+                  final LocationProvider locationProvider =
+                      Provider.of<LocationProvider>(context, listen: false);
+                  final infoList = splashProvider.deliveryInfoModelList;
+                  final deliveryInfo = (infoList != null &&
+                          orderProvider.branchIndex >= 0 &&
+                          orderProvider.branchIndex < infoList.length)
+                      ? infoList[orderProvider.branchIndex]
+                      : null;
 
-                  if (_isFreeDelivery) {
-                    deliveryCharge = 0.0;
-                  } else {
-                    if (splashProvider.deliveryInfoModelList != null &&
-                        splashProvider.deliveryInfoModelList!.isNotEmpty &&
-                        orderProvider.branchIndex <
-                            splashProvider.deliveryInfoModelList!.length) {
-                      final setup = splashProvider
-                          .deliveryInfoModelList![orderProvider.branchIndex]
-                          .deliveryChargeSetup;
-                      if (setup?.deliveryChargeType == 'fixed') {
-                        if (orderProvider.orderType == 'self_pickup' ||
-                            orderProvider.orderType == 'convenient_delivery') {
-                          deliveryCharge =
-                              setup?.convenientDeliveryCharge?.toDouble() ?? 0.0;
-                        } else if (orderProvider.orderType == 'fast_delivery' ||
-                            orderProvider.orderType == 'delivery') {
-                          deliveryCharge =
-                              setup?.fastDeliveryCharge?.toDouble() ??
-                                  (setup?.fixedDeliveryCharge?.toDouble() ??
-                                      (configModel.deliveryCharge ?? 0.0));
-                        } else {
-                          deliveryCharge =
-                              setup?.fixedDeliveryCharge?.toDouble() ??
-                                  (configModel.deliveryCharge ?? 0.0);
-                        }
-                      } else if (setup?.deliveryChargeType == 'distance') {
-                        final locationProvider =
-                            Provider.of<LocationProvider>(context, listen: false);
-                        double distance = CheckOutHelper.calculateDistance(
+                  final double distance = CheckOutHelper.calculateDistance(
+                    configModel: configModel,
+                    orderProvider: orderProvider,
+                    locationProvider: locationProvider,
+                  );
+
+                  final double deliveryCharge = _isFreeDelivery
+                      ? 0.0
+                      : CheckOutHelper.resolveSetupDeliveryCharge(
+                          deliveryInfo: deliveryInfo,
                           configModel: configModel,
-                          orderProvider: orderProvider,
-                          locationProvider: locationProvider,
+                          orderType: orderProvider.orderType,
+                          distance: distance,
+                          fallbackToMinForArea: true,
                         );
-
-                        double perKm = setup?.deliveryChargePerKilometer?.toDouble() ?? 0.0;
-                        double minCharge = setup?.minimumDeliveryCharge?.toDouble() ?? 0.0;
-                        double freeDist = setup?.minimumDistanceForFreeDelivery?.toDouble() ?? 0.0;
-
-                        double computedFast = minCharge;
-                        if (freeDist > 0 && distance > 0 && distance < freeDist) {
-                          computedFast = 0.0;
-                        } else if (distance > 0) {
-                          computedFast = distance * perKm;
-                          if (computedFast < minCharge) {
-                            computedFast = minCharge;
-                          }
-                        }
-
-                        if (orderProvider.orderType == 'self_pickup' ||
-                            orderProvider.orderType == 'convenient_delivery') {
-                          if ((setup?.convenientDeliveryCharge ?? 0) > 0) {
-                            deliveryCharge = setup!.convenientDeliveryCharge!.toDouble();
-                          } else {
-                            deliveryCharge = computedFast;
-                          }
-                        } else {
-                          deliveryCharge = computedFast;
-                        }
-                      } else {
-                        deliveryCharge =
-                            setup?.minimumDeliveryCharge?.toDouble() ??
-                                (configModel.deliveryCharge ?? 0.0);
-                      }
-                    } else {
-                      deliveryCharge = configModel.deliveryCharge ?? 0.0;
-                    }
-                  }
 
                   return Column(
                     children: [

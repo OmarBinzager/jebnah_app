@@ -111,6 +111,55 @@ class OrderProvider extends ChangeNotifier {
     _reOrderIndex = value;
   }
 
+  final Map<int, List<String>> _orderImagesCache = {};
+  final Set<int> _fetchingOrderImages = {};
+
+  List<String> getOrderImages(OrderModel order) {
+    if (order.productImages != null && order.productImages!.isNotEmpty) {
+      return order.productImages!;
+    }
+    if (order.id != null && _orderImagesCache.containsKey(order.id)) {
+      return _orderImagesCache[order.id!] ?? const [];
+    }
+    return const [];
+  }
+
+  Future<void> fetchOrderImagesIfNeeded(OrderModel order) async {
+    final int? orderId = order.id;
+    if (orderId == null) return;
+    if (order.productImages != null && order.productImages!.isNotEmpty) return;
+    if (_orderImagesCache.containsKey(orderId) ||
+        _fetchingOrderImages.contains(orderId)) {
+      return;
+    }
+
+    _fetchingOrderImages.add(orderId);
+    try {
+      final ApiResponseModel apiResponse =
+          await orderRepo!.getOrderDetails('$orderId', null);
+      if (apiResponse.response != null &&
+          apiResponse.response!.statusCode == 200 &&
+          apiResponse.response!.data is List) {
+        final List<String> imgs = [];
+        for (final item in (apiResponse.response!.data as List)) {
+          final detail = OrderDetailsModel.fromJson(item);
+          final productImg = detail.productDetails?.image;
+          if (productImg != null && productImg.isNotEmpty) {
+            imgs.add(productImg.first);
+          }
+        }
+        _orderImagesCache[orderId] = imgs;
+      } else {
+        _orderImagesCache[orderId] = const [];
+      }
+    } catch (_) {
+      _orderImagesCache[orderId] = const [];
+    } finally {
+      _fetchingOrderImages.remove(orderId);
+      notifyListeners();
+    }
+  }
+
   Future<void> getOrderList(BuildContext context) async {
     ApiResponseModel apiResponse = await orderRepo!.getOrderList();
     if (apiResponse.response?.statusCode == 200) {

@@ -6,6 +6,7 @@ import '../../../common/models/config_model.dart';
 import '../../../helper/responsive_helper.dart';
 import '../../../helper/route_helper.dart';
 import '../../../localization/language_constraints.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../features/address/providers/location_provider.dart';
 import '../../../features/order/providers/order_provider.dart';
 import '../../../features/splash/providers/splash_provider.dart';
@@ -109,11 +110,14 @@ class AddAddressWidget extends StatelessWidget {
         ),
 
         Container(
-          height: 50.0,
+          height: 52.0,
           width: Dimensions.webScreenWidth,
-          margin: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+          margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
           child: !locationProvider.isLoading
               ? CustomButtonWidget(
+                  backgroundColor: JebnahTokens.green,
+                  borderRadius: 14,
+                  height: 52,
                   buttonText: isEnableUpdate
                       ? getTranslated('update_address', context)
                       : getTranslated('save_location', context),
@@ -237,6 +241,10 @@ class AddAddressWidget extends StatelessWidget {
                               addressModel.id = address!.id;
                               addressModel.userId = address!.userId;
                               addressModel.method = 'put';
+                              final String updatedMessage = getTranslated(
+                                'address_updated_successfully',
+                                context,
+                              );
                               locationProvider
                                   .updateAddress(
                                     context,
@@ -244,12 +252,10 @@ class AddAddressWidget extends StatelessWidget {
                                     addressId: addressModel.id,
                                   )
                                   .then((value) {
+                                    if (!context.mounted) return;
                                     if (value.isSuccess) {
                                       showCustomSnackBarHelper(
-                                        getTranslated(
-                                          'address_updated_successfully',
-                                          context,
-                                        ),
+                                        updatedMessage,
                                         isError: false,
                                       );
                                       Navigator.pop(context);

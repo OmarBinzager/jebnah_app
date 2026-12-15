@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import '../../../common/widgets/custom_asset_image_widget.dart';
 import '../../../features/wallet_and_loyalty/providers/wallet_provider.dart';
+import '../../../features/wallet_and_loyalty/screens/wallet_screen.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../utill/dimensions.dart';
 import '../../../utill/styles.dart';
-import '../../../features/wallet_and_loyalty/screens/wallet_screen.dart';
-import 'package:provider/provider.dart';
 
 class TabButtonWidget extends StatelessWidget {
   final TabButtonModel? tabButtonModel;
@@ -14,55 +16,44 @@ class TabButtonWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<WalletAndLoyaltyProvider>(
       builder: (context, walletProvider, _) {
+        final int index = tabButtonList.indexOf(tabButtonModel);
+        final bool isSelected = walletProvider.selectedTabButtonIndex == index;
+        final Color selectedBg = JebnahTokens.isDark(context)
+            ? JebnahTokens.green
+            : JebnahTokens.navyDark;
+
         return GestureDetector(
-          onTap: () => walletProvider.setCurrentTabButton(
-            tabButtonList.indexOf(tabButtonModel),
-          ),
-          child: Container(
-            margin: const EdgeInsets.symmetric(
-              horizontal: Dimensions.paddingSizeExtraSmall,
-              vertical: Dimensions.paddingSizeDefault,
-            ),
+          onTap: () => walletProvider.setCurrentTabButton(index),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
             decoration: BoxDecoration(
-              color:
-                  walletProvider.selectedTabButtonIndex ==
-                      tabButtonList.indexOf(tabButtonModel)
-                  ? Theme.of(context).cardColor
-                  : Theme.of(context).primaryColor.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(15),
-              boxShadow:
-                  walletProvider.selectedTabButtonIndex ==
-                      tabButtonList.indexOf(tabButtonModel)
-                  ? [
-                      BoxShadow(
-                        color: Theme.of(
-                          context,
-                        ).textTheme.bodyLarge!.color!.withValues(alpha: 0.1),
-                        blurRadius: 15,
-                        offset: const Offset(0, 4),
-                      ),
-                    ]
-                  : null,
+              color: isSelected ? selectedBg : JebnahTokens.card(context),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: isSelected ? selectedBg : JebnahTokens.border(context),
+              ),
             ),
-            padding: const EdgeInsets.symmetric(
-              vertical: Dimensions.paddingSizeExtraSmall,
-              horizontal: Dimensions.paddingSizeSmall,
-            ),
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
             child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 CustomAssetImageWidget(
                   tabButtonModel!.buttonIcon,
-                  height: 20,
-                  width: 20,
-                  color: Theme.of(context).primaryColor,
+                  height: 18,
+                  width: 18,
+                  color: isSelected
+                      ? Colors.white
+                      : JebnahTokens.textPrimary(context),
                 ),
-                const SizedBox(width: Dimensions.paddingSizeSmall),
-
+                const SizedBox(width: 8),
                 Text(
-                  tabButtonModel!.buttonText!,
-                  style: poppinsBold.copyWith(
+                  tabButtonModel!.buttonText ?? '',
+                  style: poppinsSemiBold.copyWith(
                     fontSize: Dimensions.fontSizeSmall,
-                    color: Theme.of(context).primaryColor,
+                    color: isSelected
+                        ? Colors.white
+                        : JebnahTokens.textPrimary(context),
                   ),
                 ),
               ],

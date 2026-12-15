@@ -1,717 +1,253 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import '../../../common/widgets/custom_image_widget.dart';
 import '../../../features/chat/domain/models/chat_model.dart';
-import '../../../helper/date_converter_helper.dart';
-import '../../../helper/responsive_helper.dart';
+import '../../../features/chat/widgets/image_dialog_widget.dart';
 import '../../../features/profile/providers/profile_provider.dart';
 import '../../../features/splash/providers/splash_provider.dart';
-import '../../../utill/color_resources.dart';
+import '../../../helper/date_converter_helper.dart';
+import '../../../helper/responsive_helper.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../utill/dimensions.dart';
 import '../../../utill/images.dart';
 import '../../../utill/styles.dart';
-import '../../../features/chat/widgets/image_dialog_widget.dart';
-import 'package:provider/provider.dart';
 
 class MessageBubbleWidget extends StatelessWidget {
   final Messages? messages;
   final bool? isAdmin;
+
   const MessageBubbleWidget({super.key, this.messages, this.isAdmin});
+
   @override
   Widget build(BuildContext context) {
+    final msg = messages;
+    if (msg == null) return const SizedBox.shrink();
+
+    final splashProvider = Provider.of<SplashProvider>(context, listen: false);
     final profileProvider = Provider.of<ProfileProvider>(
       context,
       listen: false,
     );
-    return !isAdmin!
-        ? messages!.deliverymanId != null
-              ? Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(
-                      Dimensions.paddingSizeSmall,
-                    ),
+
+    final bool adminChat = isAdmin ?? false;
+    final bool isReplyFromAdmin = adminChat && (msg.isReply ?? false);
+    final bool isFromDeliveryMan = !adminChat && msg.deliverymanId != null;
+    final bool isMe = !isReplyFromAdmin && !isFromDeliveryMan;
+
+    final String senderName;
+    final String avatarUrl;
+    final String placeholder;
+
+    if (isReplyFromAdmin) {
+      senderName = splashProvider.configModel?.ecommerceName ?? '';
+      avatarUrl =
+          '${splashProvider.baseUrls?.ecommerceImageUrl}/${splashProvider.configModel?.ecommerceLogo ?? ''}';
+      placeholder = Images.appLogo;
+    } else if (isFromDeliveryMan) {
+      senderName = msg.deliverymanId?.name ?? '';
+      avatarUrl =
+          '${splashProvider.baseUrls?.deliveryManImageUrl}/${msg.deliverymanId?.image ?? ''}';
+      placeholder = Images.profilePlaceholder;
+    } else {
+      final fName = profileProvider.userInfoModel?.fName ?? '';
+      final lName = profileProvider.userInfoModel?.lName ?? '';
+      senderName = '$fName $lName'.trim();
+      avatarUrl =
+          '${splashProvider.baseUrls?.customerImageUrl}/${profileProvider.userInfoModel?.image ?? ''}';
+      placeholder = Images.profile;
+    }
+
+    final String? text = isReplyFromAdmin ? msg.reply : msg.message;
+    final List<String> attachments = adminChat
+        ? (msg.image ?? [])
+        : (msg.attachment ?? []);
+    final bool prefixChatBaseUrl = adminChat;
+
+    final String? timeText = msg.createdAt != null
+        ? DateConverterHelper.localDateToIsoStringAMPM(
+            DateTime.parse(msg.createdAt!),
+            context,
+          )
+        : null;
+
+    final Widget avatar = Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: JebnahTokens.surfaceMuted(context),
+        border: Border.all(color: JebnahTokens.border(context)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: CustomImageWidget(
+        placeholder: placeholder,
+        fit: BoxFit.cover,
+        width: 32,
+        height: 32,
+        image: avatarUrl,
+      ),
+    );
+
+    final Color bubbleBg = isMe
+        ? (JebnahTokens.isDark(context)
+              ? JebnahTokens.green
+              : JebnahTokens.navyDark)
+        : JebnahTokens.surfaceMuted(context);
+
+    final Color bubbleTextColor = isMe
+        ? Colors.white
+        : JebnahTokens.textPrimary(context);
+
+    final BorderRadiusDirectional bubbleRadius = isMe
+        ? const BorderRadiusDirectional.only(
+            topStart: Radius.circular(18),
+            topEnd: Radius.circular(18),
+            bottomStart: Radius.circular(18),
+            bottomEnd: Radius.circular(4),
+          )
+        : const BorderRadiusDirectional.only(
+            topStart: Radius.circular(18),
+            topEnd: Radius.circular(18),
+            bottomEnd: Radius.circular(18),
+            bottomStart: Radius.circular(4),
+          );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      child: Column(
+        crossAxisAlignment: isMe
+            ? CrossAxisAlignment.end
+            : CrossAxisAlignment.start,
+        children: [
+          if (senderName.isNotEmpty)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
+                start: 40,
+                end: 40,
+                bottom: 4,
+              ),
+              child: Text(
+                senderName,
+                style: poppinsMedium.copyWith(
+                  fontSize: 11.5,
+                  color: JebnahTokens.textMuted(context),
+                ),
+              ),
+            ),
+          Row(
+            mainAxisAlignment: isMe
+                ? MainAxisAlignment.end
+                : MainAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (!isMe) ...[
+                avatar,
+                const SizedBox(width: 8),
+              ],
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: ResponsiveHelper.isDesktop(context)
+                        ? 480
+                        : MediaQuery.sizeOf(context).width * 0.72,
                   ),
-
-                  child: Padding(
-                    padding: const EdgeInsets.all(
-                      Dimensions.paddingSizeDefault,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          messages!.deliverymanId!.name ?? '',
-                          style: poppinsRegular.copyWith(
-                            fontSize: Dimensions.fontSizeLarge,
+                  child: Column(
+                    crossAxisAlignment: isMe
+                        ? CrossAxisAlignment.end
+                        : CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (text != null && text.trim().isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: bubbleBg,
+                            borderRadius: bubbleRadius,
+                            border: isMe
+                                ? null
+                                : Border.all(
+                                    color: JebnahTokens.border(context),
+                                  ),
+                          ),
+                          child: Text(
+                            text,
+                            style: poppinsRegular.copyWith(
+                              fontSize: Dimensions.fontSizeDefault,
+                              color: bubbleTextColor,
+                              height: 1.45,
+                            ),
                           ),
                         ),
-                        const SizedBox(height: Dimensions.paddingSizeSmall),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.only(
-                                right: Dimensions.paddingSizeSmall,
+                      if (attachments.isNotEmpty) ...[
+                        if (text != null && text.trim().isNotEmpty)
+                          const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          alignment: isMe
+                              ? WrapAlignment.end
+                              : WrapAlignment.start,
+                          children: attachments.map((img) {
+                            final String trimmedImg = img.trim();
+                            final String fullUrl =
+                                (trimmedImg.startsWith('http://') ||
+                                        trimmedImg.startsWith('https://'))
+                                    ? trimmedImg
+                                    : (prefixChatBaseUrl
+                                        ? '${splashProvider.baseUrls?.chatImageUrl}/$trimmedImg'
+                                        : trimmedImg);
+                            return InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: () => showDialog(
+                                context: context,
+                                builder: (ctx) =>
+                                    ImageDialogWidget(imageUrl: fullUrl),
                               ),
-                              child: Container(
-                                width: 30,
-                                height: 30,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    width: .5,
-                                    color: Theme.of(context).hintColor,
-                                  ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: CustomImageWidget(
+                                  placeholder: Images.placeHolder,
+                                  height: 92,
+                                  width: 92,
+                                  fit: BoxFit.cover,
+                                  image: fullUrl,
                                 ),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(50.0),
-                                  child: CustomImageWidget(
-                                    placeholder: Images.profilePlaceholder,
-                                    fit: BoxFit.cover,
-                                    width: 40,
-                                    height: 40,
-                                    image:
-                                        '${Provider.of<SplashProvider>(context, listen: false).baseUrls!.deliveryManImageUrl}/${messages!.deliverymanId!.image ?? ''}',
-                                  ),
-                                ),
                               ),
-                            ),
-                            Flexible(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (messages!.message != null)
-                                    Flexible(
-                                      child: Container(
-                                        decoration: BoxDecoration(
-                                          color: Theme.of(
-                                            context,
-                                          ).secondaryHeaderColor,
-                                          borderRadius: const BorderRadius.only(
-                                            topRight: Radius.circular(10),
-                                            bottomRight: Radius.circular(10),
-                                            bottomLeft: Radius.circular(10),
-                                          ),
-                                        ),
-                                        child: Padding(
-                                          padding: EdgeInsets.all(
-                                            messages!.message != null
-                                                ? Dimensions.paddingSizeDefault
-                                                : 0,
-                                          ),
-                                          child: Text(messages!.message ?? ''),
-                                        ),
-                                      ),
-                                    ),
-                                  if (messages!.attachment != null)
-                                    const SizedBox(
-                                      height: Dimensions.paddingSizeSmall,
-                                    ),
-                                  messages!.attachment != null
-                                      ? GridView.builder(
-                                          gridDelegate:
-                                              SliverGridDelegateWithFixedCrossAxisCount(
-                                                childAspectRatio: 1,
-                                                crossAxisCount:
-                                                    ResponsiveHelper.isDesktop(
-                                                      context,
-                                                    )
-                                                    ? 8
-                                                    : 3,
-                                                crossAxisSpacing: 5,
-                                              ),
-                                          shrinkWrap: true,
-                                          physics:
-                                              const NeverScrollableScrollPhysics(),
-                                          itemCount:
-                                              messages!.attachment!.length,
-                                          itemBuilder: (BuildContext context, index) {
-                                            return messages!
-                                                    .attachment!
-                                                    .isNotEmpty
-                                                ? InkWell(
-                                                    onTap: () => showDialog(
-                                                      context: context,
-                                                      builder: (ctx) =>
-                                                          ImageDialogWidget(
-                                                            imageUrl: messages!
-                                                                .attachment![index],
-                                                          ),
-                                                    ),
-                                                    child: ClipRRect(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            5,
-                                                          ),
-                                                      child: CustomImageWidget(
-                                                        placeholder:
-                                                            Images.placeHolder,
-                                                        height: 100,
-                                                        width: 100,
-                                                        fit: BoxFit.cover,
-                                                        image: messages!
-                                                            .attachment![index],
-                                                      ),
-                                                    ),
-                                                  )
-                                                : const SizedBox();
-                                          },
-                                        )
-                                      : const SizedBox(),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-
-                        const SizedBox(height: Dimensions.paddingSizeSmall),
-                        const SizedBox(),
-                        Text(
-                          DateConverterHelper.localDateToIsoStringAMPM(
-                            DateTime.parse(messages!.createdAt!),
-                            context,
-                          ),
-                          style: poppinsRegular.copyWith(
-                            color: Theme.of(context).hintColor,
-                            fontSize: Dimensions.fontSizeSmall,
-                          ),
+                            );
+                          }).toList(),
                         ),
                       ],
-                    ),
+                    ],
                   ),
-                )
-              : Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Dimensions.paddingSizeDefault,
-                  ),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(
-                        Dimensions.paddingSizeSmall,
-                      ),
-                      //color: Colors.red
-                    ),
-
-                    child: Padding(
-                      padding: const EdgeInsets.all(
-                        Dimensions.paddingSizeDefault,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            '${profileProvider.userInfoModel?.fName} ${profileProvider.userInfoModel?.lName}',
-                            style: poppinsRegular.copyWith(
-                              fontSize: Dimensions.fontSizeLarge,
-                            ),
-                          ),
-                          const SizedBox(height: Dimensions.paddingSizeSmall),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              Flexible(
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    if (messages!.message != null)
-                                      Flexible(
-                                        child: Container(
-                                          decoration: BoxDecoration(
-                                            color:
-                                                ColorResources.getChatAdminColor(
-                                                  context,
-                                                ),
-                                            borderRadius:
-                                                const BorderRadius.only(
-                                                  topLeft: Radius.circular(10),
-                                                  bottomRight: Radius.circular(
-                                                    10,
-                                                  ),
-                                                  bottomLeft: Radius.circular(
-                                                    10,
-                                                  ),
-                                                ),
-                                          ),
-                                          child: Padding(
-                                            padding: EdgeInsets.all(
-                                              messages!.message != null
-                                                  ? Dimensions
-                                                        .paddingSizeDefault
-                                                  : 0,
-                                            ),
-                                            child: Text(
-                                              messages!.message ?? '',
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    messages!.attachment != null
-                                        ? const SizedBox(
-                                            height: Dimensions.paddingSizeSmall,
-                                          )
-                                        : const SizedBox(),
-                                    messages!.attachment != null
-                                        ? Directionality(
-                                            textDirection: TextDirection.rtl,
-                                            child: GridView.builder(
-                                              gridDelegate:
-                                                  SliverGridDelegateWithFixedCrossAxisCount(
-                                                    childAspectRatio: 1,
-                                                    crossAxisCount:
-                                                        ResponsiveHelper.isDesktop(
-                                                          context,
-                                                        )
-                                                        ? 8
-                                                        : 3,
-                                                    crossAxisSpacing: 5,
-                                                  ),
-                                              shrinkWrap: true,
-                                              physics:
-                                                  const NeverScrollableScrollPhysics(),
-                                              itemCount:
-                                                  messages!.attachment!.length,
-                                              itemBuilder: (BuildContext context, index) {
-                                                return (messages!
-                                                        .attachment!
-                                                        .isNotEmpty)
-                                                    ? InkWell(
-                                                        onTap: () => showDialog(
-                                                          context: context,
-                                                          builder: (ctx) =>
-                                                              ImageDialogWidget(
-                                                                imageUrl: messages!
-                                                                    .attachment![index],
-                                                              ),
-                                                        ),
-                                                        child: ClipRRect(
-                                                          borderRadius:
-                                                              BorderRadius.circular(
-                                                                5,
-                                                              ),
-                                                          child: CustomImageWidget(
-                                                            height: 100,
-                                                            width: 100,
-                                                            fit: BoxFit.cover,
-                                                            image: messages!
-                                                                .attachment![index],
-                                                          ),
-                                                        ),
-                                                      )
-                                                    : const SizedBox();
-                                              },
-                                            ),
-                                          )
-                                        : const SizedBox(),
-                                  ],
-                                ),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.all(8.0),
-                                child: CircleAvatar(
-                                  radius: Dimensions.paddingSizeDefault,
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(50.0),
-                                    child: CustomImageWidget(
-                                      fit: BoxFit.cover,
-                                      width: 40,
-                                      height: 40,
-                                      image:
-                                          '${Provider.of<SplashProvider>(context, listen: false).baseUrls!.customerImageUrl}/${profileProvider.userInfoModel!.image}',
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-
-                          const SizedBox(height: Dimensions.paddingSizeSmall),
-                          Text(
-                            DateConverterHelper.localDateToIsoStringAMPM(
-                              DateTime.parse(messages!.createdAt!),
-                              context,
-                            ),
-                            style: poppinsRegular.copyWith(
-                              color: Theme.of(context).hintColor,
-                              fontSize: Dimensions.fontSizeSmall,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                )
-        //customer to admin
-        : Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: Dimensions.paddingSizeDefault,
-              vertical: Dimensions.paddingSizeExtraSmall,
+                ),
+              ),
+              if (isMe) ...[
+                const SizedBox(width: 8),
+                avatar,
+              ],
+            ],
+          ),
+          if (timeText != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
+                start: 40,
+                end: 40,
+                top: 4,
+              ),
+              child: Text(
+                timeText,
+                style: poppinsRegular.copyWith(
+                  fontSize: 10.5,
+                  color: JebnahTokens.textMuted(context),
+                ),
+              ),
             ),
-            child: (messages!.isReply != null && messages!.isReply!)
-                ? Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(
-                        Dimensions.paddingSizeSmall,
-                      ),
-                    ),
-
-                    child: Padding(
-                      padding: const EdgeInsets.all(
-                        Dimensions.paddingSizeDefault,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${Provider.of<SplashProvider>(context, listen: false).configModel!.ecommerceName}',
-                            style: poppinsRegular.copyWith(
-                              fontSize: Dimensions.fontSizeLarge,
-                            ),
-                          ),
-                          const SizedBox(height: Dimensions.paddingSizeSmall),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.start,
-                            children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(20.0),
-                                child: CustomImageWidget(
-                                  placeholder: Images.appLogo,
-                                  fit: BoxFit.cover,
-                                  width: 40,
-                                  height: 40,
-                                  image:
-                                      '${Provider.of<SplashProvider>(context, listen: false).baseUrls!.ecommerceImageUrl}/${Provider.of<SplashProvider>(context, listen: false).configModel!.ecommerceLogo}',
-                                ),
-                              ),
-
-                              Flexible(
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  mainAxisAlignment: MainAxisAlignment.start,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    if (messages!.reply != null &&
-                                        messages!.reply!.isNotEmpty)
-                                      Flexible(
-                                        child: Container(
-                                          decoration: BoxDecoration(
-                                            color: Theme.of(
-                                              context,
-                                            ).secondaryHeaderColor,
-                                            borderRadius:
-                                                const BorderRadius.only(
-                                                  bottomRight: Radius.circular(
-                                                    10,
-                                                  ),
-                                                  topRight: Radius.circular(10),
-                                                  bottomLeft: Radius.circular(
-                                                    10,
-                                                  ),
-                                                ),
-                                          ),
-                                          child: Padding(
-                                            padding: EdgeInsets.all(
-                                              messages!.reply != null
-                                                  ? Dimensions
-                                                        .paddingSizeDefault
-                                                  : 0,
-                                            ),
-                                            child: Text(messages!.reply ?? ''),
-                                          ),
-                                        ),
-                                      ),
-                                    if (messages!.reply != null &&
-                                        messages!.reply!.isNotEmpty)
-                                      const SizedBox(height: 8.0),
-
-                                    messages!.image != null
-                                        ? GridView.builder(
-                                            gridDelegate:
-                                                SliverGridDelegateWithFixedCrossAxisCount(
-                                                  childAspectRatio: 1,
-                                                  crossAxisCount:
-                                                      ResponsiveHelper.isDesktop(
-                                                        context,
-                                                      )
-                                                      ? 8
-                                                      : 3,
-                                                  crossAxisSpacing: 5,
-                                                ),
-                                            shrinkWrap: true,
-                                            physics:
-                                                const NeverScrollableScrollPhysics(),
-                                            itemCount: messages!.image!.length,
-                                            itemBuilder: (BuildContext context, index) {
-                                              return messages!.image!.isNotEmpty
-                                                  ? Padding(
-                                                      padding:
-                                                          const EdgeInsets.only(
-                                                            right: 8,
-                                                          ),
-                                                      child: InkWell(
-                                                        hoverColor:
-                                                            Colors.transparent,
-                                                        onTap: () => showDialog(
-                                                          context: context,
-                                                          builder: (ctx) =>
-                                                              ImageDialogWidget(
-                                                                imageUrl:
-                                                                    '${Provider.of<SplashProvider>(context, listen: false).baseUrls!.chatImageUrl}/${messages!.image![index]}',
-                                                              ),
-                                                        ),
-                                                        child: ClipRRect(
-                                                          borderRadius:
-                                                              BorderRadius.circular(
-                                                                10,
-                                                              ),
-                                                          child: CustomImageWidget(
-                                                            placeholder: Images
-                                                                .placeHolder,
-                                                            height: 100,
-                                                            width: 100,
-                                                            fit: BoxFit.cover,
-                                                            image:
-                                                                '${Provider.of<SplashProvider>(context, listen: false).baseUrls!.chatImageUrl}/${messages!.image![index]}',
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    )
-                                                  : const SizedBox();
-                                            },
-                                          )
-                                        : const SizedBox(),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-
-                          const SizedBox(height: Dimensions.paddingSizeSmall),
-                          Text(
-                            DateConverterHelper.localDateToIsoStringAMPM(
-                              DateTime.parse(messages!.createdAt!),
-                              context,
-                            ),
-                            style: poppinsRegular.copyWith(
-                              color: Theme.of(context).hintColor,
-                              fontSize: Dimensions.fontSizeSmall,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                : Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: Dimensions.paddingSizeDefault,
-                    ),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(
-                          Dimensions.paddingSizeSmall,
-                        ),
-                      ),
-
-                      child: Consumer<ProfileProvider>(
-                        builder: (context, profileController, _) {
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                '${profileController.userInfoModel != null ? profileController.userInfoModel!.fName ?? '' : ''} ${profileController.userInfoModel != null ? profileController.userInfoModel!.lName ?? '' : ''}',
-                                style: poppinsRegular.copyWith(
-                                  fontSize: Dimensions.fontSizeLarge,
-                                ),
-                              ),
-                              const SizedBox(
-                                height: Dimensions.paddingSizeSmall,
-                              ),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: MainAxisAlignment.end,
-                                children: [
-                                  Flexible(
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.end,
-                                      children: [
-                                        (messages!.message != null &&
-                                                messages!.message!.isNotEmpty)
-                                            ? Flexible(
-                                                child: Container(
-                                                  decoration: BoxDecoration(
-                                                    color:
-                                                        ColorResources.getChatAdminColor(
-                                                          context,
-                                                        ),
-                                                    borderRadius:
-                                                        const BorderRadius.only(
-                                                          topLeft:
-                                                              Radius.circular(
-                                                                10,
-                                                              ),
-                                                          bottomRight:
-                                                              Radius.circular(
-                                                                10,
-                                                              ),
-                                                          bottomLeft:
-                                                              Radius.circular(
-                                                                10,
-                                                              ),
-                                                        ),
-                                                  ),
-                                                  child: Padding(
-                                                    padding: EdgeInsets.all(
-                                                      messages!.message != null
-                                                          ? Dimensions
-                                                                .paddingSizeDefault
-                                                          : 0,
-                                                    ),
-                                                    child: Text(
-                                                      messages!.message ?? '',
-                                                    ),
-                                                  ),
-                                                ),
-                                              )
-                                            : const SizedBox(),
-                                        messages!.image != null
-                                            ? Directionality(
-                                                textDirection:
-                                                    TextDirection.rtl,
-                                                child: GridView.builder(
-                                                  reverse: true,
-                                                  gridDelegate:
-                                                      SliverGridDelegateWithFixedCrossAxisCount(
-                                                        childAspectRatio: 1,
-                                                        crossAxisCount:
-                                                            ResponsiveHelper.isDesktop(
-                                                              context,
-                                                            )
-                                                            ? 8
-                                                            : 3,
-                                                        crossAxisSpacing: 5,
-                                                      ),
-                                                  shrinkWrap: true,
-                                                  physics:
-                                                      const NeverScrollableScrollPhysics(),
-                                                  itemCount:
-                                                      messages!.image!.length,
-                                                  itemBuilder: (BuildContext context, index) {
-                                                    return messages!
-                                                            .image!
-                                                            .isNotEmpty
-                                                        ? InkWell(
-                                                            onTap: () => showDialog(
-                                                              context: context,
-                                                              builder: (ctx) =>
-                                                                  ImageDialogWidget(
-                                                                    imageUrl:
-                                                                        messages!
-                                                                            .image![index],
-                                                                  ),
-                                                            ),
-                                                            child: Padding(
-                                                              padding: EdgeInsets.only(
-                                                                left: Dimensions
-                                                                    .paddingSizeSmall,
-                                                                right: 0,
-                                                                top:
-                                                                    (messages!.message !=
-                                                                            null &&
-                                                                        messages!
-                                                                            .message!
-                                                                            .isNotEmpty)
-                                                                    ? Dimensions
-                                                                          .paddingSizeSmall
-                                                                    : 0,
-                                                              ),
-                                                              child: ClipRRect(
-                                                                borderRadius:
-                                                                    BorderRadius.circular(
-                                                                      5,
-                                                                    ),
-                                                                child: CustomImageWidget(
-                                                                  placeholder:
-                                                                      Images
-                                                                          .placeHolder,
-                                                                  height: 100,
-                                                                  width: 100,
-                                                                  fit: BoxFit
-                                                                      .cover,
-                                                                  image: messages!
-                                                                      .image![index],
-                                                                ),
-                                                              ),
-                                                            ),
-                                                          )
-                                                        : const SizedBox();
-                                                  },
-                                                ),
-                                              )
-                                            : const SizedBox(),
-                                      ],
-                                    ),
-                                  ),
-                                  Padding(
-                                    padding: const EdgeInsets.only(
-                                      left: Dimensions.paddingSizeSmall,
-                                    ),
-                                    child: Container(
-                                      width: 40,
-                                      height: 40,
-                                      decoration: const BoxDecoration(
-                                        borderRadius: BorderRadius.all(
-                                          Radius.circular(
-                                            Dimensions.paddingSizeDefault,
-                                          ),
-                                        ),
-                                      ),
-                                      child: ClipRRect(
-                                        borderRadius: BorderRadius.circular(
-                                          20.0,
-                                        ),
-                                        child: CustomImageWidget(
-                                          placeholder: Images.placeHolder,
-                                          fit: BoxFit.cover,
-                                          width: 40,
-                                          height: 40,
-                                          image:
-                                              profileController.userInfoModel !=
-                                                  null
-                                              ? '${Provider.of<SplashProvider>(context, listen: false).baseUrls!.customerImageUrl}/${profileController.userInfoModel!.image}'
-                                              : '',
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-
-                              const SizedBox(
-                                height: Dimensions.paddingSizeSmall,
-                              ),
-                              Text(
-                                DateConverterHelper.localDateToIsoStringAMPM(
-                                  DateTime.parse(messages!.createdAt!),
-                                  context,
-                                ),
-                                style: poppinsRegular.copyWith(
-                                  color: Theme.of(context).hintColor,
-                                  fontSize: Dimensions.fontSizeSmall,
-                                ),
-                              ),
-                              const SizedBox(
-                                height: Dimensions.paddingSizeDefault,
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-          );
+        ],
+      ),
+    );
   }
 }

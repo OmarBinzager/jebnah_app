@@ -16,6 +16,7 @@ import '../../../features/order/providers/order_provider.dart';
 import '../../../features/profile/providers/profile_provider.dart';
 import '../../../features/splash/providers/splash_provider.dart';
 import '../../../utill/app_constants.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../utill/dimensions.dart';
 import '../../../utill/images.dart';
 import '../../../utill/styles.dart';
@@ -87,13 +88,13 @@ class _PaymentMethodBottomSheetWidgetState
                   width: 550,
                   margin: const EdgeInsets.only(top: kIsWeb ? 0 : 30),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).cardColor,
+                    color: JebnahTokens.card(context),
                     borderRadius: ResponsiveHelper.isMobile()
                         ? const BorderRadius.vertical(
-                            top: Radius.circular(Dimensions.radiusSizeLarge),
+                            top: Radius.circular(24),
                           )
-                        : BorderRadius.all(
-                            Radius.circular(Dimensions.radiusSizeDefault),
+                        : const BorderRadius.all(
+                            Radius.circular(20),
                           ),
                   ),
                   padding: const EdgeInsets.symmetric(
@@ -173,22 +174,17 @@ class _PaymentMethodBottomSheetWidgetState
 
                             Text(
                               getTranslated('choose_payment_method', context),
-                              style: poppinsSemiBold.copyWith(
-                                fontSize: Dimensions.fontSizeDefault,
+                              style: poppinsBold.copyWith(
+                                fontSize: 17,
+                                color: JebnahTokens.textPrimary(context),
                               ),
                             ),
-                            const SizedBox(
-                              height: Dimensions.paddingSizeExtraSmall,
-                            ),
+                            const SizedBox(height: 4),
                             Text(
                               getTranslated('total_bill', context),
                               style: poppinsRegular.copyWith(
-                                fontSize: Dimensions.fontSizeSmall,
-                                color: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
-                                    ?.color
-                                    ?.withValues(alpha: 0.7),
+                                fontSize: 12.5,
+                                color: JebnahTokens.textMuted(context),
                               ),
                             ),
                             Text(
@@ -196,8 +192,9 @@ class _PaymentMethodBottomSheetWidgetState
                                 context,
                                 widget.totalPrice,
                               ),
-                              style: poppinsBold.copyWith(
-                                fontSize: Dimensions.fontSizeLarge,
+                              style: poppinsExtraBold.copyWith(
+                                fontSize: 20,
+                                color: JebnahTokens.green,
                               ),
                             ),
 

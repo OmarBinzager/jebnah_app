@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../features/order/domain/models/order_details_model.dart';
 import '../../../features/product/widgets/variation_widget.dart';
 import '../../../helper/order_helper.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../utill/dimensions.dart';
 import '../../../utill/styles.dart';
 
@@ -17,42 +18,68 @@ class OrderedProductVariationWidget extends StatelessWidget {
     final String formattedVal = OrderHelper.getVariationValue(
       orderDetailsModel.formattedVariation,
     );
-    final String displayText = (formattedVal.isNotEmpty && formattedVal != 'null')
-        ? formattedVal
-        : (orderDetailsModel.variant ?? '');
-    final Color? swatchColor = VariationWidget.parseHexColor(
+    final String rawVariant = (orderDetailsModel.variant ?? '').trim();
+    final String displayText =
+        (formattedVal.isNotEmpty && formattedVal != 'null')
+            ? formattedVal
+            : (rawVariant != 'null' ? rawVariant : '');
+
+    Color? swatchColor = VariationWidget.parseHexColor(
       orderDetailsModel.colorCode,
     );
+    if (swatchColor == null &&
+        orderDetailsModel.formattedVariation != null) {
+      for (final entry in orderDetailsModel.formattedVariation!.entries) {
+        final String keyLower = entry.key.toLowerCase();
+        if (keyLower == 'color' || keyLower == 'colour' || keyLower == 'اللون') {
+          swatchColor = VariationWidget.parseHexColor(entry.value?.toString());
+          if (swatchColor != null) break;
+        }
+      }
+    }
 
-    return (displayText.isNotEmpty && displayText != 'null') || swatchColor != null
-        ? Row(
-            children: [
-              Container(
-                height: 11,
-                width: 11,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: swatchColor ?? Theme.of(context).textTheme.bodyLarge!.color,
-                  border: swatchColor != null
-                      ? Border.all(color: Colors.black26, width: 0.7)
-                      : null,
-                ),
+    if (displayText.isEmpty && swatchColor == null) {
+      return const SizedBox.shrink();
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: JebnahTokens.surface(context),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: JebnahTokens.border(context).withValues(alpha: 0.6),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (swatchColor != null) ...[
+            Container(
+              height: 11,
+              width: 11,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: swatchColor,
+                border: Border.all(color: Colors.black26, width: 0.7),
               ),
-              const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-
-              if (displayText.isNotEmpty && displayText != 'null')
-                Flexible(
-                  child: Text(
-                    displayText,
-                    style: poppinsRegular.copyWith(
-                      fontSize: Dimensions.fontSizeSmall,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+            ),
+            if (displayText.isNotEmpty) const SizedBox(width: 5),
+          ],
+          if (displayText.isNotEmpty)
+            Flexible(
+              child: Text(
+                displayText,
+                style: poppinsRegular.copyWith(
+                  fontSize: Dimensions.fontSizeExtraSmall,
+                  color: JebnahTokens.textMuted(context),
                 ),
-            ],
-          )
-        : const SizedBox();
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }

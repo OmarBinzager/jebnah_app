@@ -12,6 +12,7 @@ import '../../../helper/price_converter_helper.dart';
 import '../../../helper/responsive_helper.dart';
 import '../../../localization/app_localization.dart';
 import '../../../localization/language_constraints.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../utill/dimensions.dart';
 import '../../../utill/styles.dart';
 import 'package:provider/provider.dart';
@@ -61,15 +62,15 @@ class _IncompleteOfflinePaymentDialogState
         horizontal: Dimensions.paddingSizeSmall,
       ),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
+        color: JebnahTokens.card(context),
         borderRadius: BorderRadius.only(
-          topLeft: const Radius.circular(Dimensions.paddingSizeDefault),
-          topRight: const Radius.circular(Dimensions.paddingSizeDefault),
+          topLeft: const Radius.circular(24),
+          topRight: const Radius.circular(24),
           bottomLeft: ResponsiveHelper.isDesktop(context)
-              ? const Radius.circular(Dimensions.paddingSizeDefault)
+              ? const Radius.circular(20)
               : Radius.zero,
           bottomRight: ResponsiveHelper.isDesktop(context)
-              ? const Radius.circular(Dimensions.paddingSizeDefault)
+              ? const Radius.circular(20)
               : Radius.zero,
         ),
       ),

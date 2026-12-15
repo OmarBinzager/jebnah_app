@@ -26,6 +26,7 @@ class OnBoardingProvider with ChangeNotifier {
         apiResponse.response!.statusCode == 200) {
       _onBoardingList.clear();
       _onBoardingList.addAll(apiResponse.response!.data);
+      _selectedIndex = 0;
       notifyListeners();
     }
   }

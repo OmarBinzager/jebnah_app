@@ -1,23 +1,22 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../../common/providers/cart_provider.dart';
 import '../../../common/widgets/custom_pop_scope_widget.dart';
-import '../../../common/widgets/custom_asset_image_widget.dart';
+import '../../../common/widgets/jebnah_icon.dart';
+import '../../../features/address/providers/location_provider.dart';
+import '../../../features/home/screens/home_screens.dart';
 import '../../../features/menu/domain/models/custom_drawer_controller_model.dart';
+import '../../../features/order/providers/order_provider.dart';
+import '../../../features/profile/providers/profile_provider.dart';
 import '../../../features/refer_and_earn/screens/refer_hint_widget.dart';
+import '../../../features/splash/providers/splash_provider.dart';
 import '../../../helper/responsive_helper.dart';
 import '../../../helper/route_helper.dart';
 import '../../../localization/language_constraints.dart';
-import '../../../common/providers/cart_provider.dart';
-import '../../../features/address/providers/location_provider.dart';
-import '../../../features/profile/providers/profile_provider.dart';
-import '../../../features/splash/providers/splash_provider.dart';
-import '../../../common/providers/theme_provider.dart';
-
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../utill/dimensions.dart';
-import '../../../utill/images.dart';
 import '../../../utill/styles.dart';
-import '../../../features/home/screens/home_screens.dart';
-import 'package:provider/provider.dart';
 
 class MainScreen extends StatefulWidget {
   final bool isReload;
@@ -52,12 +51,19 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isDarkTheme = Provider.of<ThemeProvider>(context).darkTheme;
-
     final bool isDesktop = ResponsiveHelper.isDesktop(context);
+    final bool isDark = JebnahTokens.isDark(context);
 
     return Consumer<SplashProvider>(
       builder: (context, splash, child) {
+        final bool hasCustomHeader =
+            splash.pageIndex == 0 ||
+            splash.pageIndex == 1 ||
+            splash.pageIndex == 2 ||
+            splash.pageIndex == 3 ||
+            splash.pageIndex == 4 ||
+            splash.pageIndex == 12;
+
         return CustomPopScopeWidget(
           child: Consumer<ProfileProvider>(
             builder: (context, profileProvider, child) {
@@ -71,129 +77,56 @@ class _MainScreenState extends State<MainScreen> {
                     }
                   },
                   child: Scaffold(
-                    // Floating Action Button لسلة المشتريات مع تعديل المسافة
-                    floatingActionButton: (!kIsWeb && !isDesktop)
-                        ? Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: _buildFloatingCartButton(
-                              splash,
-                              isDarkTheme,
-                            ),
-                          )
-                        : null,
-                    floatingActionButtonLocation:
-                        FloatingActionButtonLocation.centerDocked,
-                    floatingActionButtonAnimator:
-                        FloatingActionButtonAnimator.scaling,
-
-                    appBar: (ResponsiveHelper.isDesktop(context) || kIsWeb)
+                    extendBody: true,
+                    backgroundColor: JebnahTokens.background(context),
+                    // Home & Categories render their own custom top header on mobile
+                    appBar: (isDesktop || kIsWeb || hasCustomHeader)
                         ? null
                         : AppBar(
-                            toolbarHeight: 63,
-                            backgroundColor: Theme.of(context).cardColor,
+                            toolbarHeight: 58,
+                            backgroundColor: JebnahTokens.card(context),
+                            surfaceTintColor: Colors.transparent,
+                            elevation: 0,
                             automaticallyImplyLeading: false,
-                            leading: splash.pageIndex == 0
-                                ? null
-                                : IconButton(
-                                    icon: Icon(
-                                      Icons.arrow_back_ios,
-                                      color: Theme.of(context).primaryColor,
-                                      size: 20,
-                                    ),
-                                    onPressed: () {
-                                      splash.popPageIndex();
-                                    },
-                                  ),
-                            title: splash.pageIndex == 0
-                                ? Row(
-                                    children: [
-                                      CustomAssetImageWidget(
-                                        isDarkTheme
-                                            ? Images.darkAppLogo
-                                            : Images.webBarLogoPlaceHolder,
-                                        height: 42,
-                                        fit: BoxFit.contain,
-                                      ),
-                                      const SizedBox(
-                                        width: Dimensions.paddingSizeExtraLarge,
-                                      ),
-                                    ],
-                                  )
-                                : Text(
-                                    getTranslated(
-                                      splash.screenList[splash.pageIndex].title,
-                                      context,
-                                    ),
-                                    style: poppinsMedium.copyWith(
-                                      fontSize: Dimensions.fontSizeLarge,
-                                      color: Theme.of(context).primaryColor,
-                                    ),
-                                  ),
-                            elevation: 1,
+                            bottom: PreferredSize(
+                              preferredSize: const Size.fromHeight(1),
+                              child: Divider(
+                                height: 1,
+                                color: JebnahTokens.border(context),
+                              ),
+                            ),
+                            leading: IconButton(
+                              icon: Icon(
+                                Icons.arrow_back_ios_new_rounded,
+                                color: JebnahTokens.textPrimary(context),
+                                size: 19,
+                              ),
+                              onPressed: () {
+                                splash.popPageIndex();
+                              },
+                            ),
+                            title: Text(
+                              getTranslated(
+                                splash.screenList[splash.pageIndex].title,
+                                context,
+                              ),
+                              style: poppinsBold.copyWith(
+                                fontSize: Dimensions.fontSizeLarge,
+                                color: JebnahTokens.textPrimary(context),
+                              ),
+                            ),
                             actions: [
-                              if (splash.screenList[splash.pageIndex].title ==
-                                  'home') ...[
-                                IconButton(
-                                  icon: Image.asset(
-                                    Images.search,
-                                    color: Theme.of(context).primaryColor,
-                                    width: 20,
-                                  ),
-                                  onPressed: () {
-                                    RouteHelper.getSearchProduct();
-                                  },
+                              IconButton(
+                                onPressed: () =>
+                                    RouteHelper.getSearchProduct(),
+                                icon: JebnahIcon(
+                                  JebnahIcons.search,
+                                  size: 21,
+                                  color: JebnahTokens.textPrimary(context),
                                 ),
-                                Consumer<CartProvider>(
-                                  builder: (context, cartProvider, child) {
-                                    final cartQuantity =
-                                        cartProvider.getTotalCartQuantity();
-                                    return IconButton(
-                                      icon: Stack(
-                                        clipBehavior: Clip.none,
-                                        children: [
-                                          Icon(
-                                            Icons.shopping_cart_outlined,
-                                            color: Theme.of(context).primaryColor,
-                                            size: 24,
-                                          ),
-                                          if (cartQuantity > 0)
-                                            Positioned(
-                                              top: -6,
-                                              right: -6,
-                                              child: Container(
-                                                padding: const EdgeInsets.all(4),
-                                                decoration: const BoxDecoration(
-                                                  shape: BoxShape.circle,
-                                                  color: Colors.red,
-                                                ),
-                                                constraints: const BoxConstraints(
-                                                  minWidth: 18,
-                                                  minHeight: 18,
-                                                ),
-                                                child: Text(
-                                                  cartQuantity > 99
-                                                      ? '99+'
-                                                      : '$cartQuantity',
-                                                  style: const TextStyle(
-                                                    color: Colors.white,
-                                                    fontSize: 9,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                  textAlign: TextAlign.center,
-                                                ),
-                                              ),
-                                            ),
-                                        ],
-                                      ),
-                                      onPressed: () {
-                                        splash.setPageIndex(2);
-                                      },
-                                    );
-                                  },
-                                ),
-                              ],
+                              ),
                               if (splash.screenList[splash.pageIndex].title ==
-                                  'loyalty_point') ...[
+                                  'loyalty_point')
                                 IconButton(
                                   onPressed: () {
                                     ResponsiveHelper().showDialogOrBottomSheet(
@@ -203,28 +136,71 @@ class _MainScreenState extends State<MainScreen> {
                                       ),
                                     );
                                   },
-                                  icon: Icon(Icons.info_outline),
+                                  icon: Icon(
+                                    Icons.info_outline,
+                                    color: JebnahTokens.textPrimary(context),
+                                  ),
                                 ),
-                              ],
-                              // إضافة أيقونة الجرس للتنبيهات
-                              IconButton(
-                                icon: Icon(
-                                  Icons.notifications_outlined,
-                                  color: Theme.of(context).primaryColor,
-                                  size: 24,
-                                ),
-                                onPressed: () {
-                                  RouteHelper.getNotificationScreen();
+                              Consumer<CartProvider>(
+                                builder: (context, cartProvider, _) {
+                                  final qty =
+                                      cartProvider.getTotalCartQuantity();
+                                  return IconButton(
+                                    onPressed: () => splash.setPageIndex(2),
+                                    icon: Stack(
+                                      clipBehavior: Clip.none,
+                                      children: [
+                                        JebnahIcon(
+                                          JebnahIcons.bagLine,
+                                          size: 22,
+                                          color:
+                                              JebnahTokens.textPrimary(context),
+                                        ),
+                                        if (qty > 0)
+                                          PositionedDirectional(
+                                            top: -4,
+                                            end: -5,
+                                            child: Container(
+                                              padding: const EdgeInsets.all(3),
+                                              constraints: const BoxConstraints(
+                                                minWidth: 16,
+                                                minHeight: 16,
+                                              ),
+                                              decoration: const BoxDecoration(
+                                                color: JebnahTokens.rose,
+                                                shape: BoxShape.circle,
+                                              ),
+                                              child: Center(
+                                                child: Text(
+                                                  qty > 99 ? '99+' : '$qty',
+                                                  style: poppinsBold.copyWith(
+                                                    color: Colors.white,
+                                                    fontSize: 8.5,
+                                                    height: 1,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  );
                                 },
+                              ),
+                              IconButton(
+                                onPressed: () =>
+                                    RouteHelper.getNotificationScreen(),
+                                icon: JebnahIcon(
+                                  JebnahIcons.bellLine,
+                                  size: 22,
+                                  color: JebnahTokens.textPrimary(context),
+                                ),
                               ),
                             ],
                           ),
-
-                    // قائمة سفلية متباعدة مع مسافة من زر السلة
                     bottomNavigationBar: (!kIsWeb && !isDesktop)
-                        ? _buildBottomNavigationBar(splash)
+                        ? _buildBottomNavigationBar(splash, isDark)
                         : null,
-
                     body: splash.screenList[splash.pageIndex].screen,
                   ),
                 ),
@@ -236,180 +212,203 @@ class _MainScreenState extends State<MainScreen> {
     );
   }
 
-  // دالة لبناء Floating Action Button لسلة المشتريات
-  Widget _buildFloatingCartButton(SplashProvider splash, bool isDarkTheme) {
-    return Consumer<CartProvider>(
-      builder: (context, cartProvider, child) {
-        final cartQuantity = cartProvider.getTotalCartQuantity();
-
-        return Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          child: FloatingActionButton(
-            onPressed: () {
-              splash.setPageIndex(2); // الانتقال إلى صفحة السلة
-            },
-            backgroundColor: Theme.of(context).primaryColor,
-            elevation: 8,
-            shape: const CircleBorder(),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Icon(Icons.shopping_bag, color: Colors.white, size: 28),
-                if (cartQuantity > 0)
-                  Positioned(
-                    top: -8,
-                    right: -8,
-                    child: Container(
-                      padding: const EdgeInsets.all(5),
-                      decoration: BoxDecoration(
-                        color: Colors.red,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
-                      ),
-                      constraints: const BoxConstraints(
-                        minWidth: 22,
-                        minHeight: 22,
-                      ),
-                      child: Text(
-                        cartQuantity > 99 ? '99+' : '$cartQuantity',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  // دالة لبناء القائمة السفلية المتباعدة والجميلة
-  Widget _buildBottomNavigationBar(SplashProvider splash) {
-    // تعريف عناصر القائمة (4 عناصر فقط)
-    final List<NavigationItem> navItems = [
-      NavigationItem(
+  Widget _buildBottomNavigationBar(SplashProvider splash, bool isDark) {
+    final List<_NavItem> navItems = [
+      _NavItem(
         label: getTranslated('home', context),
-        icon: Icons.home_outlined,
-        activeIcon: Icons.home,
-        index: 0, // الرئيسية
+        icon: JebnahIcons.homeLine,
+        activeIcon: JebnahIcons.homeFill,
+        pageIndex: 0,
       ),
-      NavigationItem(
+      _NavItem(
         label: getTranslated('categories', context),
-        icon: Icons.category_outlined,
-        activeIcon: Icons.category,
-        index: 1, // الفئات
+        icon: JebnahIcons.categoriesLine,
+        activeIcon: JebnahIcons.categoriesFill,
+        pageIndex: 1,
       ),
-      NavigationItem(
+      _NavItem(
+        label: getTranslated('orders_nav', context),
+        icon: JebnahIcons.ordersLine,
+        activeIcon: JebnahIcons.ordersFill,
+        pageIndex: 4,
+        showOrdersBadge: true,
+      ),
+      _NavItem(
         label: getTranslated('favorites', context),
-        icon: Icons.favorite_border,
-        activeIcon: Icons.favorite,
-        index: 3, // المفضلة
+        icon: JebnahIcons.heartLine,
+        activeIcon: JebnahIcons.heartFill,
+        pageIndex: 3,
       ),
-      NavigationItem(
+      _NavItem(
         label: getTranslated('my_account', context),
-        icon: Icons.person_outline,
-        activeIcon: Icons.person,
-        index: 12, // حسابي
+        icon: JebnahIcons.userLine,
+        activeIcon: JebnahIcons.userFill,
+        pageIndex: 12,
       ),
     ];
 
-    // حساب المؤشر الحالي للقائمة السفلية
-    int getBottomNavIndex() {
-      final currentIndex = splash.pageIndex;
-      if (currentIndex == 0) return 0; // الرئيسية
-      if (currentIndex == 1) return 1; // الفئات
-      if (currentIndex == 3) return 2; // المفضلة
-      if (currentIndex == 12) return 3; // حسابي
-      return 0;
-    }
+    final Color activeColor =
+        isDark ? JebnahTokens.green : JebnahTokens.navyMid;
+    final Color inactiveColor = JebnahTokens.textMuted(context);
 
-    return Container(
-      decoration: BoxDecoration(
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 15,
-            offset: const Offset(0, -5),
+    return Material(
+      type: MaterialType.transparency,
+      child: Container(
+        decoration: BoxDecoration(
+          color: isDark ? JebnahTokens.navySurfaceDark : Colors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          border: Border(
+            top: BorderSide(
+              color: JebnahTokens.border(context).withValues(alpha: 0.45),
+              width: 0.8,
+            ),
           ),
-        ],
-      ),
-      child: BottomNavigationBar(
-        currentIndex: getBottomNavIndex(),
-        onTap: (bottomNavIndex) {
-          int newPageIndex;
-          switch (bottomNavIndex) {
-            case 0:
-              newPageIndex = 0;
-              break;
-            case 1:
-              newPageIndex = 1;
-              break;
-            case 2:
-              newPageIndex = 3;
-              break;
-            case 3:
-              newPageIndex = 12;
-              break;
-            default:
-              newPageIndex = 0;
-          }
-          splash.setPageIndex(newPageIndex);
-        },
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: Theme.of(context).cardColor,
-        selectedItemColor: (splash.pageIndex == 0 ||
-                splash.pageIndex == 1 ||
-                splash.pageIndex == 3 ||
-                splash.pageIndex == 12)
-            ? Theme.of(context).primaryColor
-            : Theme.of(context).hintColor.withValues(alpha: 0.6),
-        unselectedItemColor: Theme.of(context).hintColor.withValues(alpha: 0.6),
-        selectedLabelStyle: poppinsMedium.copyWith(
-          fontSize: Dimensions.fontSizeDefault,
-        ),
-        unselectedLabelStyle: poppinsRegular.copyWith(
-          fontSize: Dimensions.fontSizeDefault,
-        ),
-        elevation: 0,
-        // إضافة مسافة داخلية للقائمة
-        enableFeedback: true,
-        showSelectedLabels: true,
-        showUnselectedLabels: true,
-        items: navItems.map((item) {
-          return BottomNavigationBarItem(
-            icon: Container(
-              margin: const EdgeInsets.only(bottom: 4),
-              child: Icon(item.icon, size: 28),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
+              blurRadius: 20,
+              spreadRadius: 0,
+              offset: const Offset(0, -4),
             ),
-            activeIcon: Container(
-              margin: const EdgeInsets.only(bottom: 4),
-              child: Icon(item.activeIcon, size: 28),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          child: SafeArea(
+            top: false,
+            child: SizedBox(
+              height: 66,
+              child: Row(
+              children: navItems.map((item) {
+                final bool isSelected = splash.pageIndex == item.pageIndex;
+                return Expanded(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(24),
+                    onTap: () => splash.setPageIndex(item.pageIndex),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        // Top active indicator pill flush with the top edge of the bar
+                        Positioned(
+                          top: 0,
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOutCubic,
+                            width: isSelected ? 28 : 0,
+                            height: 4.5,
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? activeColor
+                                  : Colors.transparent,
+                              borderRadius: const BorderRadius.vertical(
+                                bottom: Radius.circular(6),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const SizedBox(height: 4),
+                            Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                JebnahIcon(
+                                  isSelected ? item.activeIcon : item.icon,
+                                  size: 24,
+                                  color:
+                                      isSelected ? activeColor : inactiveColor,
+                                ),
+                                if (item.showOrdersBadge)
+                                  Consumer<OrderProvider>(
+                                    builder: (context, orderProvider, _) {
+                                      final int activeCount = orderProvider
+                                              .runningOrderList?.length ??
+                                          0;
+                                      if (activeCount <= 0) {
+                                        return const SizedBox.shrink();
+                                      }
+                                      return PositionedDirectional(
+                                        top: -4,
+                                        end: -6,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 4,
+                                            vertical: 1,
+                                          ),
+                                          constraints: const BoxConstraints(
+                                            minWidth: 16,
+                                            minHeight: 16,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFFCA5A5),
+                                            shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color: isDark
+                                                  ? JebnahTokens.navySurfaceDark
+                                                  : Colors.white,
+                                              width: 1.2,
+                                            ),
+                                          ),
+                                          child: Center(
+                                            child: Text(
+                                              activeCount > 99
+                                                  ? '99+'
+                                                  : '$activeCount',
+                                              style: poppinsBold.copyWith(
+                                                fontSize: 8.5,
+                                                color: Colors.white,
+                                                height: 1,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              item.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: (isSelected
+                                      ? poppinsBold
+                                      : poppinsMedium)
+                                  .copyWith(
+                                fontSize: 11,
+                                color: isSelected ? activeColor : inactiveColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
             ),
-            label: item.label,
-          );
-        }).toList(),
+          ),
+        ),
       ),
+    ),
     );
   }
 }
 
-// نموذج لعناصر القائمة
-class NavigationItem {
+class _NavItem {
   final String label;
-  final IconData icon;
-  final IconData activeIcon;
-  final int index;
+  final String icon;
+  final String activeIcon;
+  final int pageIndex;
+  final bool showOrdersBadge;
 
-  NavigationItem({
+  const _NavItem({
     required this.label,
     required this.icon,
     required this.activeIcon,
-    required this.index,
+    required this.pageIndex,
+    this.showOrdersBadge = false,
   });
 }

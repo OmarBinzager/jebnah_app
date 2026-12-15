@@ -1,26 +1,25 @@
-import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
 import '../../../common/models/product_model.dart';
 import '../../../common/widgets/custom_slider_list_widget.dart';
-import '../../../utill/product_type.dart';
-import '../../../helper/responsive_helper.dart';
-import '../../../features/home/providers/flash_deal_provider.dart';
-import '../../../common/providers/product_provider.dart';
-import '../../../utill/dimensions.dart';
 import '../../../common/widgets/product_widget.dart';
 import '../../../common/widgets/web_product_shimmer_widget.dart';
-import 'package:provider/provider.dart';
+import '../../../helper/responsive_helper.dart';
+import '../../../utill/product_type.dart';
 
 class HomeItemWidget extends StatefulWidget {
   final List<Product>? productList;
   final bool isFlashDeal;
   final bool isFeaturedItem;
+  final bool isGridLayout;
+  final int maxGridItems;
 
   const HomeItemWidget({
     super.key,
     this.productList,
     this.isFlashDeal = false,
     this.isFeaturedItem = false,
+    this.isGridLayout = false,
+    this.maxGridItems = 4,
   });
 
   @override
@@ -31,110 +30,99 @@ class _HomeItemWidgetState extends State<HomeItemWidget> {
   final ScrollController scrollController = ScrollController();
 
   @override
+  void dispose() {
+    scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Consumer<FlashDealProvider>(
-      builder: (context, flashDealProvider, child) {
-        return Consumer<ProductProvider>(
-          builder: (context, productProvider, child) {
-            return widget.productList != null
-                ? Column(
-                    children: [
-                      widget.isFlashDeal
-                          ? SizedBox(
-                              height: 340,
-                              child: CarouselSlider.builder(
-                                itemCount: widget.productList!.length,
-                                options: CarouselOptions(
-                                  height: 340,
-                                  autoPlay: true,
-                                  autoPlayInterval: const Duration(seconds: 5),
-                                  autoPlayAnimationDuration: const Duration(
-                                    milliseconds: 1000,
-                                  ),
-                                  autoPlayCurve: Curves.fastOutSlowIn,
-                                  enlargeCenterPage: true,
-                                  viewportFraction: 0.6,
-                                  enlargeFactor: 0.2,
-                                  onPageChanged: (index, reason) {
-                                    flashDealProvider.setCurrentIndex(index);
-                                  },
-                                ),
-                                itemBuilder: (context, index, realIndex) {
-                                  return ProductWidget(
-                                    isGrid: true,
-                                    product: widget.productList![index],
-                                    productType: ProductType.flashSale,
-                                  );
-                                },
-                              ),
-                            )
-                          : SizedBox(
-                              height: widget.isFeaturedItem ? 150 : 285,
-                              child: CustomSliderListWidget(
-                                controller: scrollController,
-                                verticalPosition: widget.isFeaturedItem
-                                    ? 50
-                                    : 120,
-                                isShowForwardButton:
-                                    (widget.productList?.length ?? 0) > 3,
-                                child: ListView.builder(
-                                  controller: scrollController,
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal:
-                                        ResponsiveHelper.isDesktop(context)
-                                        ? 0
-                                        : Dimensions.paddingSizeSmall,
-                                  ),
-                                  itemCount: widget.productList?.length,
-                                  scrollDirection: Axis.horizontal,
-                                  itemBuilder: (context, index) {
-                                    return Container(
-                                      width: widget.isFeaturedItem
-                                          ? ResponsiveHelper.isDesktop(context)
-                                                ? 370
-                                                : MediaQuery.of(
-                                                        context,
-                                                      ).size.width *
-                                                      0.90
-                                          : (ResponsiveHelper.isDesktop(context)
-                                                ? 220
-                                                : 185),
-                                      // width: ResponsiveHelper.isDesktop(context) ? widget.isFeaturedItem ? 370 : 260 : widget.isFeaturedItem ? MediaQuery.of(context).size.width * 0.90 : MediaQuery.of(context).size.width * 0.65,
-                                      padding: const EdgeInsets.all(5),
-                                      child: ProductWidget(
-                                        isGrid: widget.isFeaturedItem
-                                            ? false
-                                            : true,
-                                        product: widget.productList![index],
-                                        productType: ProductType.dailyItem,
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ),
-                            ),
-                    ],
-                  )
-                : SizedBox(
-                    height: 250,
-                    child: ListView.builder(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: Dimensions.paddingSizeSmall,
-                      ),
-                      itemCount: 10,
-                      scrollDirection: Axis.horizontal,
-                      itemBuilder: (context, index) {
-                        return Container(
-                          width: 195,
-                          padding: const EdgeInsets.all(5),
-                          child: const WebProductShimmerWidget(isEnabled: true),
-                        );
-                      },
-                    ),
-                  );
+    final bool isDesktop = ResponsiveHelper.isDesktop(context);
+    final double screenWidth = MediaQuery.sizeOf(context).width;
+
+    if (widget.productList == null) {
+      return SizedBox(
+        height: 270,
+        child: ListView.separated(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          itemCount: 4,
+          scrollDirection: Axis.horizontal,
+          separatorBuilder: (_, _) => const SizedBox(width: 12),
+          itemBuilder: (context, index) {
+            return SizedBox(
+              width: isDesktop ? 220 : (screenWidth - 44) / 2,
+              child: const WebProductShimmerWidget(isEnabled: true),
+            );
           },
-        );
-      },
+        ),
+      );
+    }
+
+    if (widget.productList!.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    // 2-Column Grid Layout (matching Top Rated / Best Selling sections in Figma)
+    if (widget.isGridLayout && !isDesktop) {
+      final items = widget.productList!.take(widget.maxGridItems).toList();
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 16,
+            childAspectRatio: 0.60,
+          ),
+          itemCount: items.length,
+          itemBuilder: (context, index) {
+            return ProductWidget(
+              isGrid: true,
+              product: items[index],
+              productType: widget.isFlashDeal
+                  ? ProductType.flashSale
+                  : ProductType.dailyItem,
+            );
+          },
+        ),
+      );
+    }
+
+    // Horizontal Carousel (2-up visible cards on mobile, matching Exclusive Deals)
+    final double cardWidth = isDesktop
+        ? 220.0
+        : ((screenWidth - 44) / 2).clamp(155.0, 210.0);
+
+    return SizedBox(
+      height: isDesktop ? 310 : 282,
+      child: CustomSliderListWidget(
+        controller: scrollController,
+        verticalPosition: 110,
+        isShowForwardButton: isDesktop && (widget.productList?.length ?? 0) > 4,
+        child: ListView.separated(
+          controller: scrollController,
+          physics: const BouncingScrollPhysics(),
+          padding: EdgeInsets.symmetric(horizontal: isDesktop ? 0 : 16),
+          itemCount: widget.productList!.length,
+          scrollDirection: Axis.horizontal,
+          separatorBuilder: (_, _) => const SizedBox(width: 12),
+          itemBuilder: (context, index) {
+            return SizedBox(
+              width: cardWidth,
+              child: ProductWidget(
+                isGrid: true,
+                product: widget.productList![index],
+                productType: widget.isFlashDeal
+                    ? ProductType.flashSale
+                    : ProductType.dailyItem,
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 }

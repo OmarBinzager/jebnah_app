@@ -1,31 +1,27 @@
 import 'package:flutter/material.dart';
-import '../utill/app_constants.dart';
 
-const poppinsLight = TextStyle(
-  fontFamily: AppConstants.fontFamily,
+/// TextStyle presets inheriting the app-wide IBM Plex Sans Arabic font family
+/// configured in `light_theme.dart` and `dark_theme.dart`.
+const TextStyle poppinsLight = TextStyle(
   fontWeight: FontWeight.w300,
 );
 
-const poppinsRegular = TextStyle(
-  fontFamily: AppConstants.fontFamily,
+const TextStyle poppinsRegular = TextStyle(
   fontWeight: FontWeight.w400,
 );
 
-const poppinsMedium = TextStyle(
-  fontFamily: AppConstants.fontFamily,
+const TextStyle poppinsMedium = TextStyle(
   fontWeight: FontWeight.w500,
 );
-const TextStyle poppinsExtraBold = TextStyle(
-  fontFamily: 'Poppins',
-  fontWeight: FontWeight.w800, // ExtraBold weight
-  // or use FontWeight.w900 for Black weight
-);
-const poppinsSemiBold = TextStyle(
-  fontFamily: AppConstants.fontFamily,
+
+const TextStyle poppinsSemiBold = TextStyle(
   fontWeight: FontWeight.w600,
 );
 
-const poppinsBold = TextStyle(
-  fontFamily: AppConstants.fontFamily,
+const TextStyle poppinsBold = TextStyle(
   fontWeight: FontWeight.w700,
+);
+
+const TextStyle poppinsExtraBold = TextStyle(
+  fontWeight: FontWeight.w800,
 );

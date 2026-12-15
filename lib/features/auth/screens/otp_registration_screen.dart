@@ -1,8 +1,9 @@
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:jebnah/features/auth/widgets/auth_hero_scaffold.dart';
+import 'package:jebnah/theme/jebnah_design_tokens.dart';
 import '../../../common/enums/footer_type_enum.dart';
 import '../../../common/models/config_model.dart';
-import '../../../common/widgets/custom_app_bar_widget.dart';
 import '../../../common/widgets/custom_button_widget.dart';
 import '../../../common/widgets/custom_text_field_widget.dart';
 import '../../../common/widgets/footer_web_widget.dart';
@@ -69,390 +70,231 @@ class _OtpRegistrationScreenState extends State<OtpRegistrationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final double width = MediaQuery.of(context).size.width;
-    final Size size = MediaQuery.of(context).size;
-
     bool isNumber = PhoneNumberCheckerHelper.isValidPhone(
       widget.userInput.trim().replaceAll('+', ''),
     );
+    final bool isDesktop = ResponsiveHelper.isDesktop(context);
     return Scaffold(
-      appBar: ResponsiveHelper.isDesktop(context)
+      backgroundColor: JebnahTokens.background(context),
+      appBar: isDesktop
           ? const PreferredSize(
               preferredSize: Size.fromHeight(100),
               child: WebAppBarWidget(),
             )
-          : PreferredSize(
-              preferredSize: const Size.fromHeight(40),
-              child: CustomAppBarWidget(isBackButtonExist: true, title: ''),
-            ),
-      body: SafeArea(
-        child: Center(
-          child: CustomScrollView(
-            slivers: [
-              if (ResponsiveHelper.isDesktop(context))
-                const SliverToBoxAdapter(
-                  child: SizedBox(height: Dimensions.paddingSizeLarge),
-                ),
-
-              SliverToBoxAdapter(
-                child: Center(
-                  child: Container(
-                    width: width > 700 ? 400 : width,
-                    margin: const EdgeInsets.only(
-                      top: Dimensions.paddingSizeLarge,
-                    ),
-                    padding: width > 700
-                        ? const EdgeInsets.all(Dimensions.paddingSizeDefault)
-                        : null,
-                    decoration: width > 700
-                        ? BoxDecoration(
-                            color: Theme.of(context).cardColor,
-                            borderRadius: BorderRadius.circular(
-                              Dimensions.radiusSizeTen,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Theme.of(context).shadowColor,
-                                blurRadius: 5,
-                                spreadRadius: 1,
-                              ),
-                            ],
-                          )
-                        : null,
-                    child: Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          SizedBox(height: size.height * 0.05),
-
-                          Consumer<SplashProvider>(
-                            builder: (context, splash, child) {
-                              return Directionality(
-                                textDirection: TextDirection.ltr,
-                                child: Image.asset(
-                                  Images.appLogo,
-                                  height: ResponsiveHelper.isDesktop(context)
-                                      ? MediaQuery.of(context).size.height *
-                                            0.15
-                                      : MediaQuery.of(context).size.height /
-                                            4.5,
-                                  fit: BoxFit.scaleDown,
-                                ),
-                              );
-                            },
-                          ),
-                          const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: Dimensions.paddingSizeExtraLarge,
-                            ),
-                            child: Center(
-                              child: Column(
-                                children: [
-                                  Text(
-                                    getTranslated(
-                                      'just_one_step_away_will_help_make_your_profile',
-                                      context,
-                                    ),
-                                    textAlign: TextAlign.center,
-                                    style: poppinsRegular.copyWith(
-                                      fontSize: Dimensions.fontSizeDefault,
-                                      color: Theme.of(context).hintColor,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 30),
-
-                                  CustomTextFieldWidget(
-                                    isShowBorder: true,
-                                    controller: _nameController,
-                                    inputType: TextInputType.emailAddress,
-                                    title: getTranslated('name', context),
-                                    hintText: getTranslated(
-                                      'write_your_name',
-                                      context,
-                                    ),
-                                    prefixAssetUrl: Images.userIcon,
-                                    isShowPrefixIcon: true,
-                                    prefixAssetImageColor: Theme.of(
-                                      context,
-                                    ).hintColor,
-                                  ),
-                                  const SizedBox(
-                                    height: Dimensions.paddingSizeExtraLarge,
-                                  ),
-
-                                  isNumber
-                                      ? CustomTextFieldWidget(
-                                          hintText: getTranslated(
-                                            'demo_gmail',
-                                            context,
-                                          ),
-                                          isShowBorder: true,
-                                          controller: _emailController,
-                                          inputType: TextInputType.emailAddress,
-                                          title: getTranslated(
-                                            'email',
-                                            context,
-                                          ),
-                                          prefixAssetUrl: Images.emailIcon,
-                                          isShowPrefixIcon: true,
-                                          prefixAssetImageColor: Theme.of(
-                                            context,
-                                          ).hintColor,
-                                        )
-                                      : CustomTextFieldWidget(
-                                          countryDialCode: countryCode,
-                                          onCountryChanged:
-                                              (CountryCode value) =>
-                                                  countryCode = value.dialCode,
-                                          //hintText: getTranslated('demo_gmail', context),
-                                          isShowBorder: true,
-                                          hintText: '',
-                                          controller: _phoneNumberController,
-                                          inputType: TextInputType.phone,
-                                          title: getTranslated(
-                                            'mobile_number',
-                                            context,
-                                          ),
-                                          //prefixIconColor: Theme.of(context).primaryColor,
-                                        ),
-                                  const SizedBox(
-                                    height: Dimensions.paddingSizeExtraLarge,
-                                  ),
-
-                                  CustomTextFieldWidget(
-                                    isShowBorder: true,
-                                    isShowPrefixIcon: true,
-                                    prefixAssetUrl: Images.referralIcon,
-                                    prefixAssetImageColor: Theme.of(
-                                      context,
-                                    ).hintColor,
-                                    hintText: getTranslated(
-                                      'hint_refer_text',
-                                      context,
-                                    ),
-                                    controller: _referCodeController,
-                                    inputType: TextInputType.text,
-                                    title: getTranslated(
-                                      'referral_code',
-                                      context,
-                                    ),
-                                    //prefixIconColor: Theme.of(context).primaryColor,
-                                  ),
-                                  const SizedBox(
-                                    height: Dimensions.paddingSizeExtraLarge,
-                                  ),
-
-                                  Consumer<AuthProvider>(
-                                    builder: (context, authProvider, child) {
-                                      return CustomButtonWidget(
-                                        isLoading: authProvider.isLoading,
-                                        buttonText: getTranslated(
-                                          'done',
-                                          context,
-                                        ),
-                                        textStyle: poppinsBold.copyWith(
-                                          color: Theme.of(context).cardColor,
-                                          fontSize: Dimensions.fontSizeDefault,
-                                        ),
-                                        onPressed: () {
-                                          String name = _nameController!.text
-                                              .trim();
-                                          String email = _emailController!.text
-                                              .trim();
-                                          String phone = _phoneNumberController!
-                                              .text
-                                              .trim();
-
-                                          if (_nameController!.text.isEmpty) {
-                                            showCustomSnackBarHelper(
-                                              getTranslated(
-                                                'enter_your_name',
-                                                context,
-                                              ),
-                                            );
-                                          } else if (!isNumber &&
-                                              phone.isEmpty) {
-                                            showCustomSnackBarHelper(
-                                              getTranslated(
-                                                'enter_phone_number',
-                                                context,
-                                              ),
-                                            );
-                                          } else {
-                                            if (isNumber) {
-                                              authProvider
-                                                  .registerWithOtp(
-                                                    name,
-                                                    email: email,
-                                                    phone: widget.userInput,
-                                                    referralCode:
-                                                        _referCodeController
-                                                            ?.text
-                                                            .trim(),
-                                                  )
-                                                  .then((value) {
-                                                    if (value.isSuccess) {
-                                                      if (authProvider
-                                                          .isActiveRememberMe) {
-                                                        String userCountryCode =
-                                                            PhoneNumberCheckerHelper.getCountryCode(
-                                                              widget.userInput,
-                                                            )!;
-
-                                                        authProvider.saveUserNumberAndPassword(
-                                                          UserLogData(
-                                                            countryCode:
-                                                                userCountryCode,
-                                                            phoneNumber:
-                                                                PhoneNumberCheckerHelper.getPhoneNumber(
-                                                                  widget
-                                                                      .userInput,
-                                                                  userCountryCode,
-                                                                ),
-                                                            email: email,
-                                                            password: null,
-                                                            loginType: FromPage
-                                                                .otp
-                                                                .name,
-                                                          ),
-                                                        );
-                                                      } else {
-                                                        authProvider
-                                                            .clearUserLogData();
-                                                      }
-                                                      RouteHelper.getMainRoute(
-                                                        action: RouteAction
-                                                            .pushNamedAndRemoveUntil,
-                                                      );
-                                                    }
-                                                  });
-                                            } else {
-                                              String cleanPhone = phone.replaceAll(RegExp(r'[\s\-()]'), '');
-                                              if (cleanPhone.startsWith('+')) {
-                                                phone = cleanPhone;
-                                              } else if (countryCode != null &&
-                                                  cleanPhone.startsWith(countryCode!.replaceAll('+', ''))) {
-                                                phone = '+$cleanPhone';
-                                              } else {
-                                                if (cleanPhone.startsWith('0')) {
-                                                  cleanPhone = cleanPhone.substring(1);
-                                                }
-                                                phone = '${countryCode ?? ''}$cleanPhone';
-                                              }
-                                              bool isNumberValid =
-                                                  PhoneNumberCheckerHelper.isPhoneValidWithCountryCode(
-                                                    phone,
-                                                  );
-                                              if (!isNumberValid) {
-                                                showCustomSnackBarHelper(
-                                                  getTranslated(
-                                                    'invalid_phone_number',
-                                                    context,
-                                                  ),
-                                                );
-                                              } else {
-                                                authProvider
-                                                    .registerWithSocialMedia(
-                                                      name,
-                                                      email: widget.userInput,
-                                                      phone: phone,
-                                                      referralCode:
-                                                          _referCodeController
-                                                              ?.text
-                                                              .trim(),
-                                                    )
-                                                    .then((value) {
-                                                      final (
-                                                        responseModel,
-                                                        tempToken,
-                                                      ) = value;
-                                                      if (responseModel
-                                                              .isSuccess &&
-                                                          tempToken == null) {
-                                                        authProvider
-                                                            .clearUserLogData();
-                                                        RouteHelper.getMainRoute(
-                                                          action: RouteAction
-                                                              .pushNamedAndRemoveUntil,
-                                                        );
-                                                      } else if (responseModel
-                                                              .isSuccess &&
-                                                          tempToken != null) {
-                                                        final VerificationProvider
-                                                        verificationProvider =
-                                                            Provider.of<
-                                                              VerificationProvider
-                                                            >(
-                                                              Get.context!,
-                                                              listen: false,
-                                                            );
-                                                        final ConfigModel
-                                                        configModel =
-                                                            Provider.of<
-                                                                  SplashProvider
-                                                                >(
-                                                                  Get.context!,
-                                                                  listen: false,
-                                                                )
-                                                                .configModel!;
-
-                                                        verificationProvider
-                                                            .sendVerificationCode(
-                                                              Get.context!,
-                                                              configModel,
-                                                              phone,
-                                                              type:
-                                                                  VerificationType
-                                                                      .phone
-                                                                      .name,
-                                                              fromPage: FromPage
-                                                                  .login
-                                                                  .name,
-                                                            );
-                                                      }
-                                                    });
-                                              }
-                                            }
-                                          }
-                                        },
-                                      );
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-
-                          if (ResponsiveHelper.isDesktop(context))
-                            SizedBox(height: size.height * 0.05),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+          : null,
+      body: Column(
+        children: [
+          Expanded(
+            child: AuthHeroScaffold(
+              title: getTranslated('sign_up', context),
+              subtitle: getTranslated(
+                'just_one_step_away_will_help_make_your_profile',
+                context,
               ),
-
-              if (ResponsiveHelper.isDesktop(context))
-                const SliverToBoxAdapter(
-                  child: SizedBox(height: Dimensions.paddingSizeExtraLarge),
-                ),
-
-              if (ResponsiveHelper.isDesktop(context))
-                const SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      // SizedBox(height: Dimensions.paddingSizeLarge),
-                      FooterWebWidget(footerType: FooterType.nonSliver),
-                    ],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  CustomTextFieldWidget(
+                    isShowBorder: true,
+                    controller: _nameController,
+                    inputType: TextInputType.name,
+                    title: getTranslated('name', context),
+                    hintText: getTranslated('write_your_name', context),
+                    prefixAssetUrl: Images.userIcon,
+                    isShowPrefixIcon: true,
+                    prefixAssetImageColor: JebnahTokens.textMuted(context),
                   ),
-                ),
-            ],
+                  const SizedBox(height: 16),
+
+                  isNumber
+                      ? CustomTextFieldWidget(
+                          hintText: getTranslated('demo_gmail', context),
+                          isShowBorder: true,
+                          controller: _emailController,
+                          inputType: TextInputType.emailAddress,
+                          title: getTranslated('email', context),
+                          prefixAssetUrl: Images.emailIcon,
+                          isShowPrefixIcon: true,
+                          prefixAssetImageColor:
+                              JebnahTokens.textMuted(context),
+                        )
+                      : CustomTextFieldWidget(
+                          countryDialCode: countryCode,
+                          onCountryChanged: (CountryCode value) {
+                            setState(() {
+                              countryCode = value.dialCode;
+                            });
+                          },
+                          isShowBorder: true,
+                          hintText: getTranslated('number_hint', context),
+                          controller: _phoneNumberController,
+                          inputType: TextInputType.phone,
+                          title: getTranslated('mobile_number', context),
+                        ),
+                  const SizedBox(height: 16),
+
+                  CustomTextFieldWidget(
+                    isShowBorder: true,
+                    isShowPrefixIcon: true,
+                    prefixAssetUrl: Images.referralIcon,
+                    prefixAssetImageColor: JebnahTokens.textMuted(context),
+                    hintText: getTranslated('hint_refer_text', context),
+                    controller: _referCodeController,
+                    inputType: TextInputType.text,
+                    title: getTranslated('referral_code', context),
+                  ),
+                  const SizedBox(height: 24),
+
+                  Consumer<AuthProvider>(
+                    builder: (context, authProvider, child) {
+                      return CustomButtonWidget(
+                        isLoading: authProvider.isLoading,
+                        buttonText: getTranslated('done', context),
+                        backgroundColor: JebnahTokens.green,
+                        borderRadius: 14,
+                        height: 52,
+                        textStyle: poppinsBold.copyWith(
+                          color: Colors.white,
+                          fontSize: Dimensions.fontSizeDefault,
+                        ),
+                        onPressed: () {
+                          String name = _nameController!.text.trim();
+                          String email = _emailController!.text.trim();
+                          String phone = _phoneNumberController!.text.trim();
+
+                          if (_nameController!.text.isEmpty) {
+                            showCustomSnackBarHelper(
+                              getTranslated('enter_your_name', context),
+                            );
+                          } else if (!isNumber && phone.isEmpty) {
+                            showCustomSnackBarHelper(
+                              getTranslated('enter_phone_number', context),
+                            );
+                          } else {
+                            if (isNumber) {
+                              authProvider
+                                  .registerWithOtp(
+                                    name,
+                                    email: email,
+                                    phone: widget.userInput,
+                                    referralCode: _referCodeController?.text
+                                        .trim(),
+                                  )
+                                  .then((value) {
+                                    if (value.isSuccess) {
+                                      if (authProvider.isActiveRememberMe) {
+                                        String userCountryCode =
+                                            PhoneNumberCheckerHelper.getCountryCode(
+                                              widget.userInput,
+                                            )!;
+
+                                        authProvider.saveUserNumberAndPassword(
+                                          UserLogData(
+                                            countryCode: userCountryCode,
+                                            phoneNumber:
+                                                PhoneNumberCheckerHelper.getPhoneNumber(
+                                                  widget.userInput,
+                                                  userCountryCode,
+                                                ),
+                                            email: email,
+                                            password: null,
+                                            loginType: FromPage.otp.name,
+                                          ),
+                                        );
+                                      } else {
+                                        authProvider.clearUserLogData();
+                                      }
+                                      RouteHelper.getMainRoute(
+                                        action:
+                                            RouteAction.pushNamedAndRemoveUntil,
+                                      );
+                                    }
+                                  });
+                            } else {
+                              String cleanPhone = phone.replaceAll(
+                                RegExp(r'[\s\-()]'),
+                                '',
+                              );
+                              if (cleanPhone.startsWith('+')) {
+                                phone = cleanPhone;
+                              } else if (countryCode != null &&
+                                  cleanPhone.startsWith(
+                                    countryCode!.replaceAll('+', ''),
+                                  )) {
+                                phone = '+$cleanPhone';
+                              } else {
+                                if (cleanPhone.startsWith('0')) {
+                                  cleanPhone = cleanPhone.substring(1);
+                                }
+                                phone = '${countryCode ?? ''}$cleanPhone';
+                              }
+                              bool isNumberValid =
+                                  PhoneNumberCheckerHelper.isPhoneValidWithCountryCode(
+                                    phone,
+                                  );
+                              if (!isNumberValid) {
+                                showCustomSnackBarHelper(
+                                  getTranslated(
+                                    'invalid_phone_number',
+                                    context,
+                                  ),
+                                );
+                              } else {
+                                authProvider
+                                    .registerWithSocialMedia(
+                                      name,
+                                      email: widget.userInput,
+                                      phone: phone,
+                                      referralCode: _referCodeController?.text
+                                          .trim(),
+                                    )
+                                    .then((value) {
+                                      final (responseModel, tempToken) = value;
+                                      if (responseModel.isSuccess &&
+                                          tempToken == null) {
+                                        authProvider.clearUserLogData();
+                                        RouteHelper.getMainRoute(
+                                          action: RouteAction
+                                              .pushNamedAndRemoveUntil,
+                                        );
+                                      } else if (responseModel.isSuccess &&
+                                          tempToken != null) {
+                                        final VerificationProvider
+                                        verificationProvider =
+                                            Provider.of<VerificationProvider>(
+                                              Get.context!,
+                                              listen: false,
+                                            );
+                                        final ConfigModel configModel =
+                                            Provider.of<SplashProvider>(
+                                              Get.context!,
+                                              listen: false,
+                                            ).configModel!;
+
+                                        verificationProvider
+                                            .sendVerificationCode(
+                                              Get.context!,
+                                              configModel,
+                                              phone,
+                                              type: VerificationType.phone.name,
+                                              fromPage: FromPage.login.name,
+                                            );
+                                      }
+                                    });
+                              }
+                            }
+                          }
+                        },
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
           ),
-        ),
+          if (isDesktop)
+            const FooterWebWidget(footerType: FooterType.nonSliver),
+        ],
       ),
     );
   }

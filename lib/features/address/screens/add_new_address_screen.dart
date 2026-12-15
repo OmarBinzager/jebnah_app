@@ -16,6 +16,7 @@ import '../../../features/profile/providers/profile_provider.dart';
 import '../../../features/splash/providers/splash_provider.dart';
 import '../../../helper/responsive_helper.dart';
 import '../../../localization/language_constraints.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../utill/dimensions.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:provider/provider.dart';
@@ -79,6 +80,7 @@ class _AddNewAddressScreenState extends State<AddNewAddressScreen> {
   Widget build(BuildContext context) {
     return CustomPopScopeHandelDeepLinkWidget(
       child: Scaffold(
+        backgroundColor: JebnahTokens.background(context),
         appBar:
             (ResponsiveHelper.isDesktop(context)
                     ? const PreferredSize(
@@ -86,6 +88,7 @@ class _AddNewAddressScreenState extends State<AddNewAddressScreen> {
                         child: WebAppBarWidget(),
                       )
                     : CustomAppBarWidget(
+                        isCenter: false,
                         title: widget.isEnableUpdate
                             ? getTranslated('update_address', context)
                             : getTranslated('add_new_address', context),
@@ -98,15 +101,22 @@ class _AddNewAddressScreenState extends State<AddNewAddressScreen> {
               children: [
                 Expanded(
                   child: CustomScrollView(
+                    physics: const BouncingScrollPhysics(),
                     slivers: [
                       SliverToBoxAdapter(
                         child: Padding(
-                          padding: const EdgeInsets.all(
-                            Dimensions.paddingSizeLarge,
-                          ),
+                          padding: const EdgeInsets.all(16),
                           child: Center(
-                            child: SizedBox(
+                            child: Container(
                               width: Dimensions.webScreenWidth,
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: JebnahTokens.card(context),
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(
+                                  color: JebnahTokens.border(context),
+                                ),
+                              ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -193,21 +203,34 @@ class _AddNewAddressScreenState extends State<AddNewAddressScreen> {
                 ),
 
                 if (!ResponsiveHelper.isDesktop(context))
-                  AddAddressWidget(
-                    isEnableUpdate: widget.isEnableUpdate,
-                    fromCheckout: widget.fromCheckout,
-                    contactPersonNumberController:
-                        _contactPersonNumberController,
-                    contactPersonNameController: _contactPersonNameController,
-                    address: widget.address,
-                    streetNumberController: _streetNumberController,
-                    houseNumberController: _houseNumberController,
-                    floorNumberController: _florNumberController,
-                    countryCode: countryCode!,
-                    // أضف هذه المعاملات الجديدة
-                    cityController: _cityController,
-                    districtController: _districtController,
-                    streetNameController: _streetNameController,
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                    decoration: BoxDecoration(
+                      color: JebnahTokens.card(context),
+                      border: Border(
+                        top: BorderSide(color: JebnahTokens.border(context)),
+                      ),
+                    ),
+                    child: SafeArea(
+                      top: false,
+                      child: AddAddressWidget(
+                        isEnableUpdate: widget.isEnableUpdate,
+                        fromCheckout: widget.fromCheckout,
+                        contactPersonNumberController:
+                            _contactPersonNumberController,
+                        contactPersonNameController:
+                            _contactPersonNameController,
+                        address: widget.address,
+                        streetNumberController: _streetNumberController,
+                        houseNumberController: _houseNumberController,
+                        floorNumberController: _florNumberController,
+                        countryCode: countryCode!,
+                        // أضف هذه المعاملات الجديدة
+                        cityController: _cityController,
+                        districtController: _districtController,
+                        streetNameController: _streetNameController,
+                      ),
+                    ),
                   ),
               ],
             );

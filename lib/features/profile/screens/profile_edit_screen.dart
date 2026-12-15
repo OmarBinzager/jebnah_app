@@ -1,5 +1,9 @@
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:flutter/material.dart';
+import '../../../common/widgets/custom_button_widget.dart';
+import '../../../common/widgets/jebnah_icon.dart';
+import '../../../common/widgets/custom_app_bar_widget.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../common/models/config_model.dart';
 import '../../../common/models/response_model.dart';
 import '../../../common/widgets/custom_image_widget.dart';
@@ -11,13 +15,11 @@ import '../../../features/profile/domain/models/userinfo_model.dart';
 import '../../../helper/auth_helper.dart';
 import '../../../helper/phone_number_checker_helper.dart';
 import '../../../helper/responsive_helper.dart';
-import '../../../helper/route_helper.dart';
 import '../../../localization/app_localization.dart';
 import '../../../localization/language_constraints.dart';
 import '../../../features/auth/providers/auth_provider.dart';
 import '../../../features/profile/providers/profile_provider.dart';
 import '../../../features/splash/providers/splash_provider.dart';
-import '../../../utill/color_resources.dart';
 import '../../../utill/dimensions.dart';
 import '../../../utill/images.dart';
 import '../../../utill/styles.dart';
@@ -74,38 +76,15 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     return CustomPopScopeHandelDeepLinkWidget(
       child: Scaffold(
         key: _scaffoldKey,
+        backgroundColor: JebnahTokens.background(context),
         appBar: ResponsiveHelper.isDesktop(context)
             ? const PreferredSize(
                 preferredSize: Size.fromHeight(120),
                 child: WebAppBarWidget(),
               )
-            : AppBar(
-                backgroundColor: Theme.of(context).cardColor,
-                leading: IconButton(
-                  icon: Icon(
-                    Icons.arrow_back_ios,
-                    color: Theme.of(context).primaryColor,
-                  ),
-                  onPressed: () {
-                    splashProvider.setPageIndex(0);
-                    if (Navigator.canPop(context)) {
-                      Navigator.pop(context);
-                      return;
-                    } else {
-                      RouteHelper.getMainRoute(
-                        action: RouteAction.pushNamedAndRemoveUntil,
-                      );
-                      return;
-                    }
-                  },
-                ),
-                title: Text(
-                  getTranslated('update_profile', context),
-                  style: poppinsMedium.copyWith(
-                    fontSize: Dimensions.fontSizeSmall,
-                    color: Theme.of(context).textTheme.bodyLarge!.color,
-                  ),
-                ),
+            : CustomAppBarWidget(
+                title: getTranslated('update_profile', context),
+                isCenter: false,
               ),
         body: ResponsiveHelper.isDesktop(context)
             ? Consumer<ProfileProvider>(
@@ -135,100 +114,153 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                   builder: (context, profileProvider, child) {
                     return SingleChildScrollView(
                       physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.all(
-                        Dimensions.paddingSizeSmall,
-                      ),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
                       child: Center(
                         child: SizedBox(
                           width: Dimensions.webScreenWidth,
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              // for profile image
+                              // Profile Avatar Card
                               Container(
-                                margin: const EdgeInsets.only(
-                                  top: 25,
-                                  bottom: 24,
+                                margin: const EdgeInsets.only(bottom: 16),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 20,
+                                  horizontal: 16,
                                 ),
-                                alignment: Alignment.center,
                                 decoration: BoxDecoration(
+                                  color: JebnahTokens.card(context),
+                                  borderRadius: BorderRadius.circular(20),
                                   border: Border.all(
-                                    color: ColorResources.getGreyColor(context),
-                                    width: 3,
+                                    color: JebnahTokens.border(context),
                                   ),
-                                  shape: BoxShape.circle,
                                 ),
-                                child: InkWell(
-                                  onTap: () {
-                                    if (ResponsiveHelper.isMobilePhone()) {
-                                      profileProvider.choosePhoto(context);
-                                    } else {
-                                      profileProvider.pickImage(context);
-                                    }
-                                  },
-                                  child: Stack(
-                                    clipBehavior: Clip.none,
-                                    children: [
-                                      ClipRRect(
-                                        borderRadius: BorderRadius.circular(50),
-                                        child: profileProvider.file != null
-                                            ? Image.file(
-                                                profileProvider.file!,
-                                                width: 80,
-                                                height: 80,
-                                                fit: BoxFit.fill,
-                                              )
-                                            : profileProvider.data != null
-                                            ? Image.network(
-                                                profileProvider.data!.path,
-                                                width: 80,
-                                                height: 80,
-                                                fit: BoxFit.fill,
-                                              )
-                                            : ClipRRect(
-                                                borderRadius:
-                                                    BorderRadius.circular(50),
-                                                child: CustomImageWidget(
-                                                  placeholder:
-                                                      Images.placeHolder,
-                                                  width: 80,
-                                                  height: 80,
-                                                  fit: BoxFit.cover,
-                                                  image:
-                                                      profileProvider
-                                                              .userInfoModel !=
-                                                          null
-                                                      ? '${splashProvider.baseUrls!.customerImageUrl}'
-                                                            '/${profileProvider.userInfoModel!.image}'
-                                                      : '',
+                                child: Column(
+                                  children: [
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(50),
+                                      onTap: () {
+                                        if (ResponsiveHelper.isMobilePhone()) {
+                                          profileProvider.choosePhoto(context);
+                                        } else {
+                                          profileProvider.pickImage(context);
+                                        }
+                                      },
+                                      child: Stack(
+                                        clipBehavior: Clip.none,
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.all(3),
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              border: Border.all(
+                                                color: JebnahTokens.green
+                                                    .withValues(alpha: 0.45),
+                                                width: 2,
+                                              ),
+                                            ),
+                                            child: ClipRRect(
+                                              borderRadius:
+                                                  BorderRadius.circular(50),
+                                              child: profileProvider.file !=
+                                                      null
+                                                  ? Image.file(
+                                                      profileProvider.file!,
+                                                      width: 86,
+                                                      height: 86,
+                                                      fit: BoxFit.cover,
+                                                    )
+                                                  : profileProvider.data != null
+                                                      ? Image.network(
+                                                          profileProvider
+                                                              .data!.path,
+                                                          width: 86,
+                                                          height: 86,
+                                                          fit: BoxFit.cover,
+                                                        )
+                                                      : CustomImageWidget(
+                                                          placeholder:
+                                                              Images.placeHolder,
+                                                          width: 86,
+                                                          height: 86,
+                                                          fit: BoxFit.cover,
+                                                          image: profileProvider
+                                                                      .userInfoModel !=
+                                                                  null
+                                                              ? '${splashProvider.baseUrls!.customerImageUrl}/${profileProvider.userInfoModel!.image}'
+                                                              : '',
+                                                        ),
+                                            ),
+                                          ),
+                                          PositionedDirectional(
+                                            bottom: 0,
+                                            end: 0,
+                                            child: Container(
+                                              width: 30,
+                                              height: 30,
+                                              decoration: BoxDecoration(
+                                                color: JebnahTokens.green,
+                                                shape: BoxShape.circle,
+                                                border: Border.all(
+                                                  color: JebnahTokens.card(
+                                                    context,
+                                                  ),
+                                                  width: 2,
                                                 ),
                                               ),
+                                              child: const Center(
+                                                child: JebnahIcon(
+                                                  JebnahIcons.camera,
+                                                  size: 15,
+                                                  color: Colors.white,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
-
-                                      Positioned(
-                                        bottom: 5,
-                                        right: 0,
-                                        child: Image.asset(
-                                          Images.camera,
-                                          width: 24,
-                                          height: 24,
+                                    ),
+                                    if (profileProvider.userInfoModel != null) ...[
+                                      const SizedBox(height: 10),
+                                      Text(
+                                        '${profileProvider.userInfoModel?.fName ?? ''} ${profileProvider.userInfoModel?.lName ?? ''}'
+                                            .trim(),
+                                        style: poppinsBold.copyWith(
+                                          fontSize: 16,
+                                          color:
+                                              JebnahTokens.textPrimary(context),
                                         ),
                                       ),
+                                      if ((profileProvider
+                                                  .userInfoModel?.email ??
+                                              '')
+                                          .isNotEmpty)
+                                        Text(
+                                          profileProvider.userInfoModel!.email!,
+                                          style: poppinsRegular.copyWith(
+                                            fontSize: 12.5,
+                                            color:
+                                                JebnahTokens.textMuted(context),
+                                          ),
+                                        ),
                                     ],
-                                  ),
+                                  ],
                                 ),
                               ),
 
-                              const SizedBox(height: 10),
-                              //mobileNumber,email,gender
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: Dimensions.paddingSizeDefault,
+                              // Form Card reusing CustomTextFieldWidget
+                              Container(
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: JebnahTokens.card(context),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                    color: JebnahTokens.border(context),
+                                  ),
                                 ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    // for first name section
                                     CustomTextFieldWidget(
                                       title: getTranslated(
                                         'first_name',
@@ -238,6 +270,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                         'enter_first_name',
                                         context,
                                       ),
+                                      fillColor: JebnahTokens.surface(context),
                                       isShowBorder: true,
                                       controller: _firstNameController,
                                       focusNode: firstNameFocus,
@@ -247,7 +280,6 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                       height: Dimensions.paddingSizeDefault,
                                     ),
 
-                                    // for Last name section
                                     CustomTextFieldWidget(
                                       title: getTranslated(
                                         'last_name',
@@ -257,6 +289,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                         'enter_last_name',
                                         context,
                                       ),
+                                      fillColor: JebnahTokens.surface(context),
                                       isShowBorder: true,
                                       controller: _lastNameController,
                                       focusNode: lastNameFocus,
@@ -281,6 +314,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                             'enter_email_address',
                                             context,
                                           ),
+                                          fillColor:
+                                              JebnahTokens.surface(context),
                                           isShowBorder: true,
                                           controller: _emailController,
                                           focusNode: emailFocus,
@@ -293,9 +328,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                                   ) &&
                                                   _emailController!
                                                       .text
-                                                      .isNotEmpty
-                                              ? true
-                                              : false,
+                                                      .isNotEmpty,
                                           toolTipMessage:
                                               profileProvider
                                                       .userInfoModel
@@ -402,15 +435,12 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                               isShowBorder: true,
                                               controller: _phoneController,
                                               isShowSuffixIcon: true,
-                                              fillColor: Theme.of(context)
-                                                  .hintColor
-                                                  .withValues(alpha: 0.08),
+                                              fillColor:
+                                                  JebnahTokens.surface(context),
                                               isToolTipSuffix:
                                                   AuthHelper.isPhoneVerificationEnable(
                                                     splashProvider.configModel,
-                                                  )
-                                                  ? true
-                                                  : false,
+                                                  ),
                                               toolTipMessage:
                                                   profileProvider
                                                           .userInfoModel
@@ -439,7 +469,6 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                               focusNode: phoneFocus,
                                               nextFocus: passwordFocus,
                                               inputType: TextInputType.phone,
-
                                               onSuffixTap: () {
                                                 final configModel =
                                                     Provider.of<SplashProvider>(
@@ -483,6 +512,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                         'password_hint',
                                         context,
                                       ),
+                                      fillColor: JebnahTokens.surface(context),
                                       isShowBorder: true,
                                       isPassword: true,
                                       isShowSuffixIcon: true,
@@ -503,6 +533,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                         'password_hint',
                                         context,
                                       ),
+                                      fillColor: JebnahTokens.surface(context),
                                       isShowBorder: true,
                                       isPassword: true,
                                       isShowSuffixIcon: true,
@@ -510,45 +541,22 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                       focusNode: confirmPasswordFocus,
                                       inputAction: TextInputAction.done,
                                     ),
-                                    const SizedBox(
-                                      height: Dimensions.paddingSizeSmall,
-                                    ),
                                   ],
                                 ),
                               ),
+                              const SizedBox(height: 20),
 
-                              !profileProvider.isLoading &&
-                                      profileProvider.userInfoModel != null
-                                  ? TextButton(
-                                      onPressed: () async => _onSubmit(),
-                                      child: Container(
-                                        height: 50,
-                                        width: MediaQuery.of(
-                                          context,
-                                        ).size.width,
-                                        decoration: BoxDecoration(
-                                          color: Theme.of(context).primaryColor,
-                                          borderRadius: BorderRadius.circular(
-                                            10,
-                                          ),
-                                        ),
-                                        child: Center(
-                                          child: Text(
-                                            getTranslated('save', context),
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize:
-                                                  Dimensions.paddingSizeDefault,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    )
-                                  : Center(
-                                      child: CustomLoaderWidget(
-                                        color: Theme.of(context).primaryColor,
-                                      ),
-                                    ),
+                              CustomButtonWidget(
+                                isLoading: profileProvider.isLoading ||
+                                    profileProvider.userInfoModel == null,
+                                backgroundColor: JebnahTokens.isDark(context)
+                                    ? JebnahTokens.green
+                                    : JebnahTokens.navyMid,
+                                borderRadius: 28,
+                                height: 50,
+                                buttonText: getTranslated('save', context),
+                                onPressed: () async => _onSubmit(),
+                              ),
                             ],
                           ),
                         ),

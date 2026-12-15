@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+
 import '../../../../common/widgets/custom_asset_image_widget.dart';
-import '../../../../common/widgets/custom_button_widget.dart';
+import '../../../../common/widgets/custom_loader_widget.dart';
 import '../../../../helper/responsive_helper.dart';
 import '../../../../localization/language_constraints.dart';
+import '../../../../theme/jebnah_design_tokens.dart';
 import '../../../../utill/dimensions.dart';
 import '../../../../utill/styles.dart';
 
@@ -17,9 +19,9 @@ class CustomAlertDialogWidget extends StatelessWidget {
   final Function? onPressRight;
   final Color? iconColor;
   final Widget? child;
-  final Widget? iconWidget;
   final bool? isLoading;
   final Color? buttonColor;
+  final Widget? iconWidget;
 
   const CustomAlertDialogWidget({
     super.key,
@@ -40,14 +42,13 @@ class CustomAlertDialogWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Color confirmColor = buttonColor ?? JebnahTokens.rose;
+
     return _CustomAlertDialogShape(
       child:
           child ??
           Container(
-            padding: const EdgeInsets.symmetric(
-              vertical: Dimensions.paddingSizeLarge,
-              horizontal: Dimensions.paddingSizeSmall,
-            ),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
             width: ResponsiveHelper.isDesktop(context)
                 ? (Dimensions.webScreenWidth / 2)
                 : MediaQuery.sizeOf(context).width,
@@ -55,83 +56,124 @@ class CustomAlertDialogWidget extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (ResponsiveHelper.isDesktop(context))
-                  const SizedBox(height: Dimensions.paddingSizeLarge),
+                  const SizedBox(height: 12),
 
-                if (image != null) CustomAssetImageWidget(image!, width: 50),
+                if (image != null) ...[
+                  CustomAssetImageWidget(image!, width: 52),
+                  const SizedBox(height: 14),
+                ],
 
-                if (icon != null)
-                  Icon(
-                    icon!,
-                    size: 50,
-                    color: iconColor ?? Theme.of(context).colorScheme.error,
+                if (icon != null) ...[
+                  Container(
+                    width: 60,
+                    height: 60,
+                    decoration: BoxDecoration(
+                      color: (iconColor ?? confirmColor).withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      icon!,
+                      size: 30,
+                      color: iconColor ?? confirmColor,
+                    ),
                   ),
+                  const SizedBox(height: 14),
+                ],
 
-                if (iconWidget != null) iconWidget!,
-
-                const SizedBox(height: Dimensions.paddingSizeDefault),
+                if (iconWidget != null) ...[
+                  iconWidget!,
+                  const SizedBox(height: 14),
+                ],
 
                 if (title != null)
                   Text(
                     title!,
                     style: poppinsBold.copyWith(
-                      fontSize: Dimensions.fontSizeExtraLarge,
+                      fontSize: 18,
+                      color: JebnahTokens.textPrimary(context),
                     ),
                     textAlign: TextAlign.center,
                   ),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
 
-                if (subTitle != null)
+                if (subTitle != null) ...[
+                  const SizedBox(height: 8),
                   Text(
                     subTitle!,
                     style: poppinsRegular.copyWith(
-                      fontSize: Dimensions.fontSizeLarge,
+                      fontSize: Dimensions.fontSizeDefault,
+                      color: JebnahTokens.textMuted(context),
+                      height: 1.5,
                     ),
                     textAlign: TextAlign.center,
                   ),
+                ],
 
-                const SizedBox(height: 50),
+                const SizedBox(height: 24),
 
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Flexible(
-                      child: SizedBox(
-                        width: ResponsiveHelper.isDesktop(context) ? 120 : null,
-                        child: CustomButtonWidget(
-                          backgroundColor: Theme.of(
-                            context,
-                          ).disabledColor.withValues(alpha: 0.2),
-                          buttonText:
-                              leftButtonText ?? getTranslated('no', context),
-                          textStyle: poppinsMedium.copyWith(
-                            color: Theme.of(
-                              context,
-                            ).textTheme.titleMedium?.color,
-                            fontSize: Dimensions.fontSizeLarge,
+                if (isLoading ?? false)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: CustomLoaderWidget(color: confirmColor),
+                  )
+                else
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () {
+                            if (onPressLeft != null) {
+                              onPressLeft!();
+                            } else {
+                              Navigator.pop(context);
+                            }
+                          },
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            side: BorderSide(
+                              color: JebnahTokens.border(context),
+                            ),
                           ),
-                          onPressed:
-                              onPressLeft ?? () => Navigator.pop(context),
+                          child: Text(
+                            leftButtonText ?? getTranslated('no', context),
+                            style: poppinsSemiBold.copyWith(
+                              color: JebnahTokens.textPrimary(context),
+                              fontSize: Dimensions.fontSizeDefault,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: Dimensions.paddingSizeDefault),
-
-                    Flexible(
-                      child: SizedBox(
-                        width: ResponsiveHelper.isDesktop(context) ? 120 : null,
-                        child: CustomButtonWidget(
-                          backgroundColor: buttonColor,
-                          isLoading: isLoading ?? false,
-                          buttonText:
-                              rightButtonText ?? getTranslated('yes', context),
-                          onPressed:
-                              onPressRight ?? () => Navigator.pop(context),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () {
+                            if (onPressRight != null) {
+                              onPressRight!();
+                            } else {
+                              Navigator.pop(context);
+                            }
+                          },
+                          style: ElevatedButton.styleFrom(
+                            elevation: 0,
+                            backgroundColor: confirmColor,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          child: Text(
+                            rightButtonText ?? getTranslated('yes', context),
+                            style: poppinsBold.copyWith(
+                              color: Colors.white,
+                              fontSize: Dimensions.fontSizeDefault,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
               ],
             ),
           ),
@@ -147,30 +189,34 @@ class _CustomAlertDialogShape extends StatelessWidget {
   Widget build(BuildContext context) {
     return ResponsiveHelper.isDesktop(context)
         ? Dialog(
+            backgroundColor: JebnahTokens.card(context),
+            surfaceTintColor: Colors.transparent,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(20),
+              side: BorderSide(color: JebnahTokens.border(context)),
             ),
             child: SizedBox(
               width: 400,
               child: Stack(
                 children: [
                   child,
-                  Positioned.fill(
-                    child: Padding(
-                      padding: const EdgeInsets.all(
-                        Dimensions.paddingSizeSmall,
-                      ),
-                      child: Align(
-                        alignment: Alignment.topRight,
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(
-                            Dimensions.radiusSizeDefault,
-                          ),
-                          onTap: () => Navigator.pop(context),
-                          child: Icon(
-                            Icons.cancel,
-                            color: Theme.of(context).colorScheme.error,
-                          ),
+                  Positioned(
+                    top: 10,
+                    right: 10,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () => Navigator.pop(context),
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: JebnahTokens.surfaceMuted(context),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.close_rounded,
+                          size: 18,
+                          color: JebnahTokens.textPrimary(context),
                         ),
                       ),
                     ),
@@ -179,35 +225,37 @@ class _CustomAlertDialogShape extends StatelessWidget {
               ),
             ),
           )
-        : Container(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(context).size.height * 0.7,
-            ),
-            padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-            decoration: BoxDecoration(
-              color: Theme.of(context).canvasColor,
-              borderRadius: ResponsiveHelper.isMobile()
-                  ? const BorderRadius.only(
-                      topLeft: Radius.circular(20),
-                      topRight: Radius.circular(20),
-                    )
-                  : const BorderRadius.all(Radius.circular(20)),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  height: 4,
-                  width: 40,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).dividerColor,
-                    borderRadius: BorderRadius.circular(25),
-                  ),
+        : SafeArea(
+            top: false,
+            child: Container(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * 0.72,
+              ),
+              padding: const EdgeInsets.only(top: 12, bottom: 8),
+              decoration: BoxDecoration(
+                color: JebnahTokens.card(context),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(28),
                 ),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                child,
-              ],
+                border: Border(
+                  top: BorderSide(color: JebnahTokens.border(context)),
+                ),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    height: 4,
+                    width: 42,
+                    decoration: BoxDecoration(
+                      color: JebnahTokens.border(context),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  child,
+                ],
+              ),
             ),
           );
   }

@@ -326,7 +326,8 @@ class OrderHelper {
 
   static bool isShowDeliveryAddress(OrderModel? trackOrder) {
     return trackOrder != null &&
-        trackOrder.orderType == OrderConstants.deliveryType &&
+        trackOrder.orderType != OrderConstants.posType &&
+        trackOrder.orderType != 'take_away' &&
         trackOrder.deliveryAddress != null;
   }
 

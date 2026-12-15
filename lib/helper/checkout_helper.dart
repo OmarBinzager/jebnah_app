@@ -14,6 +14,7 @@ import '../features/address/providers/location_provider.dart';
 import '../features/order/providers/order_provider.dart';
 import '../features/splash/providers/splash_provider.dart';
 import '../utill/images.dart';
+import '../utill/order_constants.dart';
 import '../common/widgets/custom_loader_widget.dart';
 import '../helper/custom_snackbar_helper.dart';
 import '../features/checkout/widgets/delivery_fee_dialog_widget.dart';
@@ -59,6 +60,95 @@ class CheckOutHelper {
     return paymentMethodList;
   }
 
+  static bool isConvenientDelivery(String? orderType) =>
+      orderType == OrderConstants.convenientDelivery ||
+      orderType == OrderConstants.selfPickUp;
+
+  static bool isDeliveryOrder(String? orderType) =>
+      orderType != null &&
+      orderType.isNotEmpty &&
+      orderType != 'take_away' &&
+      orderType != OrderConstants.posType &&
+      orderType != OrderConstants.selfPickUp;
+
+  static double computeDistanceCharge({
+    required double distance,
+    required double perKm,
+    required double minCharge,
+    double freeDistance = 0.0,
+  }) {
+    if (freeDistance > 0 && distance > 0 && distance < freeDistance) {
+      return 0.0;
+    }
+    if (distance > 0) {
+      final double byDistance = distance * perKm;
+      return byDistance < minCharge ? minCharge : byDistance;
+    }
+    return minCharge;
+  }
+
+  static double resolveSetupDeliveryCharge({
+    required DeliveryInfoModel? deliveryInfo,
+    required ConfigModel? configModel,
+    required String? orderType,
+    required double distance,
+    double? areaDeliveryCharge,
+    bool fallbackToMinForArea = false,
+  }) {
+    final DeliveryChargeSetup? setup = deliveryInfo?.deliveryChargeSetup;
+    final String? chargeType = setup?.deliveryChargeType;
+    final bool isConvenient = isConvenientDelivery(orderType);
+
+    if (chargeType == DeliveryChargeType.fixed.name) {
+      if (isConvenient) {
+        return setup?.convenientDeliveryCharge?.toDouble() ?? 0.0;
+      }
+      if (orderType == OrderConstants.fastDelivery ||
+          orderType == OrderConstants.deliveryType) {
+        return setup?.fastDeliveryCharge?.toDouble() ??
+            (setup?.fixedDeliveryCharge?.toDouble() ??
+                (configModel?.deliveryCharge ?? 0.0));
+      }
+      return setup?.fixedDeliveryCharge?.toDouble() ??
+          (configModel?.deliveryCharge ?? 0.0);
+    }
+
+    if (chargeType == DeliveryChargeType.distance.name) {
+      final double perKm = isConvenient
+          ? (setup?.convenientDeliveryPerKilometer ??
+              setup?.deliveryChargePerKilometer ??
+              0.0)
+          : (setup?.deliveryChargePerKilometer ?? 0.0);
+      final double minCharge = isConvenient
+          ? (setup?.convenientMinimumDeliveryCharge ??
+              setup?.minimumDeliveryCharge ??
+              0.0)
+          : (setup?.minimumDeliveryCharge ?? 0.0);
+      final double freeDist = setup?.minimumDistanceForFreeDelivery ?? 0.0;
+
+      return computeDistanceCharge(
+        distance: distance,
+        perKm: perKm,
+        minCharge: minCharge,
+        freeDistance: freeDist,
+      );
+    }
+
+    if (chargeType == DeliveryChargeType.area.name) {
+      if (areaDeliveryCharge != null) {
+        return areaDeliveryCharge;
+      }
+      if (fallbackToMinForArea) {
+        return setup?.minimumDeliveryCharge?.toDouble() ??
+            (configModel?.deliveryCharge ?? 0.0);
+      }
+      return 0.0;
+    }
+
+    return setup?.minimumDeliveryCharge?.toDouble() ??
+        (configModel?.deliveryCharge ?? 0.0);
+  }
+
   static double getDeliveryCharge({
     required double orderAmount,
     required double distance,
@@ -66,6 +156,10 @@ class CheckOutHelper {
     required String? freeDeliveryType,
     required ConfigModel configModel,
   }) {
+    if (freeDeliveryType == 'free_delivery') {
+      return 0;
+    }
+
     final OrderProvider orderProvider = Provider.of<OrderProvider>(
       Get.context!,
       listen: false,
@@ -75,63 +169,25 @@ class CheckOutHelper {
       listen: false,
     );
 
-    double deliveryCharge = 0;
+    final infoList = splashProvider.deliveryInfoModelList;
+    final DeliveryInfoModel? deliveryInfo = (infoList != null &&
+            orderProvider.branchIndex >= 0 &&
+            orderProvider.branchIndex < infoList.length)
+        ? infoList[orderProvider.branchIndex]
+        : null;
 
-    if (freeDeliveryType == 'free_delivery') {
-      deliveryCharge = 0;
-    } else {
-      if (getDeliveryChargeType() == DeliveryChargeType.fixed.name) {
-        final setup = splashProvider
-            .deliveryInfoModelList?[orderProvider.branchIndex]
-            .deliveryChargeSetup;
-        if (orderProvider.orderType == 'self_pickup' ||
-            orderProvider.orderType == 'convenient_delivery') {
-          deliveryCharge = setup?.convenientDeliveryCharge?.toDouble() ?? 0.0;
-        } else if (orderProvider.orderType == 'fast_delivery' ||
-            orderProvider.orderType == 'delivery') {
-          deliveryCharge = setup?.fastDeliveryCharge?.toDouble() ??
-              (setup?.fixedDeliveryCharge?.toDouble() ?? 0.0);
-        } else {
-          deliveryCharge = setup?.fixedDeliveryCharge?.toDouble() ?? 0.0;
-        }
-      } else if (getDeliveryChargeType() == DeliveryChargeType.distance.name) {
-        final setup = splashProvider
-            .deliveryInfoModelList?[orderProvider.branchIndex]
-            .deliveryChargeSetup;
+    final String? chargeType = deliveryInfo?.deliveryChargeSetup?.deliveryChargeType;
+    final double? areaCharge = chargeType == DeliveryChargeType.area.name
+        ? getAreaWiseDeliveryCharge()
+        : null;
 
-        double computedDistanceCharge = 0.0;
-        if (distance != -1 && distance > 0) {
-          if (getMinimumDistanceForFreeDelivery() > 0 &&
-              distance < getMinimumDistanceForFreeDelivery()) {
-            computedDistanceCharge = 0;
-          } else {
-            computedDistanceCharge = distance * getDeliveryChargePerKm();
-            if (computedDistanceCharge <
-                getMinimumDeliveryChargeForDistanceWise()) {
-              computedDistanceCharge =
-                  getMinimumDeliveryChargeForDistanceWise();
-            }
-          }
-        } else {
-          computedDistanceCharge = getMinimumDeliveryChargeForDistanceWise();
-        }
-
-        if (orderProvider.orderType == 'self_pickup' ||
-            orderProvider.orderType == 'convenient_delivery') {
-          if (setup?.convenientDeliveryCharge != null &&
-              setup!.convenientDeliveryCharge! > 0) {
-            deliveryCharge = setup.convenientDeliveryCharge!.toDouble();
-          } else {
-            deliveryCharge = computedDistanceCharge;
-          }
-        } else {
-          deliveryCharge = computedDistanceCharge;
-        }
-      } else if (getDeliveryChargeType() == DeliveryChargeType.area.name) {
-        deliveryCharge = getAreaWiseDeliveryCharge();
-      }
-    }
-    return deliveryCharge;
+    return resolveSetupDeliveryCharge(
+      deliveryInfo: deliveryInfo,
+      configModel: configModel,
+      orderType: orderProvider.orderType,
+      distance: distance,
+      areaDeliveryCharge: areaCharge,
+    );
   }
 
   static double calculateDistance({
@@ -440,7 +496,7 @@ class CheckOutHelper {
 
     if (isLoggedIn &&
         deliveryAddress != null &&
-        (orderType == 'delivery' || orderType == 'self_pickup' || orderType == 'convenient_delivery') &&
+        (isDeliveryOrder(orderType) || isConvenientDelivery(orderType)) &&
         locationProvider.getAddressIndex(deliveryAddress) != null) {
       if (((deliveryAddress.longitude != null &&
                   deliveryAddress.longitude!.isNotEmpty) &&

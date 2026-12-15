@@ -26,6 +26,7 @@ import '../../../localization/language_constraints.dart';
 import '../../../features/order/providers/order_provider.dart';
 import '../../../features/splash/providers/splash_provider.dart';
 import '../../../main.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../utill/dimensions.dart';
 import '../../../utill/images.dart';
 import '../../../utill/styles.dart';
@@ -61,6 +62,7 @@ class OfflinePaymentWidget extends StatefulWidget {
 class _OfflinePaymentWidgetState extends State<OfflinePaymentWidget> {
   AutoScrollController? scrollController;
   Map<String, String>? selectedValue;
+  final GlobalKey<FormState> _localFormKey = GlobalKey<FormState>();
 
   @override
   void initState() {
@@ -605,6 +607,7 @@ class _OfflinePaymentWidgetState extends State<OfflinePaymentWidget> {
                           methodName:
                               orderProvider.selectedOfflineMethod!.methodName ??
                               "",
+                          formKey: _localFormKey,
                         ),
                     ],
                   ),
@@ -618,17 +621,26 @@ class _OfflinePaymentWidgetState extends State<OfflinePaymentWidget> {
                 child: orderProvider.isLoading
                     ? CustomLoaderWidget(color: Theme.of(context).primaryColor)
                     : CustomButtonWidget(
+                        borderRadius: 28,
+                        backgroundColor: JebnahTokens.isDark(context)
+                            ? JebnahTokens.green
+                            : JebnahTokens.navyMid,
                         buttonText: getTranslated("confirm_payment", context),
                         onPressed: () {
-                          if (orderProvider.formKey.currentState?.validate() ??
-                              false) {
+                          if (_localFormKey.currentState?.validate() ?? false) {
                             FocusScope.of(context).unfocus();
+
+                            final List<Map<String, String>> collectedData = [];
+                            orderProvider.field.forEach((key, ctrl) {
+                              collectedData.add({key: ctrl.text});
+                            });
+                            orderProvider.setOfflineSelectedValue(collectedData);
 
                             final offlinePaymentInfo = OfflinePaymentInfo(
                               methodFields: CheckOutHelper.getOfflineMethodJson(
                                 orderProvider.selectedOfflineMethod?.methodFields,
                               ),
-                              methodInformation: orderProvider.getOfflinePaymentData(),
+                              methodInformation: collectedData,
                               paymentName: orderProvider.selectedOfflineMethod?.methodName,
                               paymentNote: orderProvider.selectedOfflineMethod?.paymentNote,
                               customerReceiptBase64: orderProvider.receiptBase64,
@@ -901,12 +913,14 @@ class _PaymentInfoWidget extends StatefulWidget {
   final List<MethodInformation> methodInfo;
   final OfflinePaymentInformation? orderOfflineData;
   final String methodName;
+  final GlobalKey<FormState> formKey;
 
   const _PaymentInfoWidget({
     super.key,
     required this.methodInfo,
     this.orderOfflineData,
     required this.methodName,
+    required this.formKey,
   });
 
   @override
@@ -979,7 +993,7 @@ class _PaymentInfoWidgetState extends State<_PaymentInfoWidget> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Form(
-                      key: orderProvider.formKey,
+                      key: widget.formKey,
                       child: ListView.builder(
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),

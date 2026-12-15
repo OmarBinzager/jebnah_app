@@ -1,27 +1,28 @@
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:flutter/material.dart';
-import '../../../common/enums/footer_type_enum.dart';
-import '../../../common/models/config_model.dart';
-import '../../../common/widgets/custom_pop_scope_handel_deep_link_widget.dart';
-import '../../../features/auth/enum/from_page_enum.dart';
-import '../../../features/auth/enum/verification_type_enum.dart';
-import '../../../features/auth/providers/verification_provider.dart';
-import '../../../helper/auth_helper.dart';
-import '../../../helper/email_checker_helper.dart';
-import '../../../helper/phone_number_checker_helper.dart';
-import '../../../helper/responsive_helper.dart';
-import '../../../helper/route_helper.dart';
-import '../../../localization/language_constraints.dart';
-import '../../../features/auth/providers/auth_provider.dart';
-import '../../../features/splash/providers/splash_provider.dart';
-import '../../../utill/dimensions.dart';
-import '../../../utill/images.dart';
-import '../../../common/widgets/custom_app_bar_widget.dart';
-import '../../../common/widgets/custom_button_widget.dart';
-import '../../../helper/custom_snackbar_helper.dart';
-import '../../../common/widgets/custom_text_field_widget.dart';
-import '../../../common/widgets/footer_web_widget.dart';
-import '../../../common/widgets/web_app_bar_widget.dart';
+import 'package:jebnah/common/enums/footer_type_enum.dart';
+import 'package:jebnah/common/models/config_model.dart';
+import 'package:jebnah/common/widgets/custom_button_widget.dart';
+import 'package:jebnah/common/widgets/custom_text_field_widget.dart';
+import 'package:jebnah/common/widgets/footer_web_widget.dart';
+import 'package:jebnah/common/widgets/web_app_bar_widget.dart';
+import 'package:jebnah/features/auth/enum/from_page_enum.dart';
+import 'package:jebnah/features/auth/enum/verification_type_enum.dart';
+import 'package:jebnah/features/auth/providers/auth_provider.dart';
+import 'package:jebnah/features/auth/providers/verification_provider.dart';
+import 'package:jebnah/features/auth/widgets/auth_hero_scaffold.dart';
+import 'package:jebnah/features/splash/providers/splash_provider.dart';
+import 'package:jebnah/helper/auth_helper.dart';
+import 'package:jebnah/helper/custom_snackbar_helper.dart';
+import 'package:jebnah/helper/email_checker_helper.dart';
+import 'package:jebnah/helper/phone_number_checker_helper.dart';
+import 'package:jebnah/helper/responsive_helper.dart';
+import 'package:jebnah/helper/route_helper.dart';
+import 'package:jebnah/localization/language_constraints.dart';
+import 'package:jebnah/theme/jebnah_design_tokens.dart';
+import 'package:jebnah/utill/dimensions.dart';
+import 'package:jebnah/utill/images.dart';
+import 'package:jebnah/utill/styles.dart';
 import 'package:provider/provider.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
@@ -33,332 +34,243 @@ class ForgotPasswordScreen extends StatefulWidget {
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final TextEditingController _emailOrPhoneController = TextEditingController();
+  final FocusNode _emailOrPhoneFocus = FocusNode();
   String? _countryDialCode;
 
   @override
   void initState() {
     super.initState();
-    try {
-      final config =
-          Provider.of<SplashProvider>(context, listen: false).configModel;
-      if (config?.country != null) {
-        _countryDialCode =
-            CountryCode.fromCountryCode(config!.country!).dialCode;
-      }
-    } catch (_) {}
-    _countryDialCode ??= '+967';
+    _countryDialCode = CountryCode.fromCountryCode(
+      Provider.of<SplashProvider>(context, listen: false).configModel!.country!,
+    ).dialCode;
+  }
+
+  @override
+  void dispose() {
+    _emailOrPhoneController.dispose();
+    _emailOrPhoneFocus.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final AuthProvider authProvider = Provider.of<AuthProvider>(
-      context,
-      listen: false,
-    );
-    final ConfigModel configModel = Provider.of<SplashProvider>(
-      context,
-      listen: false,
-    ).configModel!;
-    double width = MediaQuery.of(context).size.width;
+    final ConfigModel configModel =
+        Provider.of<SplashProvider>(context, listen: false).configModel!;
+    final bool isDesktop = ResponsiveHelper.isDesktop(context);
+    final bool phoneEnabled = (configModel.forgetPassword?.phone ?? 1) == 1 ||
+        (configModel.forgetPassword?.firebase ?? 0) == 1;
+    final bool emailEnabled = (configModel.forgetPassword?.email ?? 1) == 1;
+    final String forgotPasswordMethod = (phoneEnabled && emailEnabled)
+        ? 'both'
+        : (phoneEnabled ? 'phone' : 'email');
 
-    String forgotPasswordMethod = "both";
-
-    return CustomPopScopeHandelDeepLinkWidget(
-      child: Scaffold(
-        appBar:
-            (ResponsiveHelper.isDesktop(context)
-                    ? const PreferredSize(
-                        preferredSize: Size.fromHeight(120),
-                        child: WebAppBarWidget(),
-                      )
-                    : CustomAppBarWidget(
-                        title: getTranslated('forgot_password', context),
-                      ))
-                as PreferredSizeWidget?,
-        body: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: Center(
-                child: Container(
-                  width: !ResponsiveHelper.isMobile() ? 700 : width,
-                  padding: !ResponsiveHelper.isMobile()
-                      ? const EdgeInsets.all(Dimensions.paddingSizeDefault)
-                      : null,
-                  margin: !ResponsiveHelper.isMobile()
-                      ? const EdgeInsets.symmetric(
-                          vertical: Dimensions.paddingSizeLarge,
-                        )
-                      : null,
-                  decoration: !ResponsiveHelper.isMobile()
-                      ? BoxDecoration(
-                          color: Theme.of(context).cardColor,
-                          borderRadius: BorderRadius.circular(10),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Theme.of(context).shadowColor,
-                              blurRadius: 5,
-                              spreadRadius: 1,
+    return Scaffold(
+      backgroundColor: JebnahTokens.background(context),
+      appBar: isDesktop
+          ? const PreferredSize(
+              preferredSize: Size.fromHeight(120),
+              child: WebAppBarWidget(),
+            )
+          : null,
+      body: Consumer<AuthProvider>(
+        builder: (context, authProvider, child) {
+          return Column(
+            children: [
+              Expanded(
+                child: AuthHeroScaffold(
+                  title: getTranslated('forgot_password', context),
+                  subtitle: getTranslated(
+                    forgotPasswordMethod == 'phone'
+                        ? 'please_enter_your_mobile_number_to'
+                        : 'please_enter_your_email_to',
+                    context,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Decorative lock badge
+                      Center(
+                        child: Container(
+                          width: 76,
+                          height: 76,
+                          decoration: BoxDecoration(
+                            color: JebnahTokens.greenTint(context),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: JebnahTokens.green.withValues(alpha: 0.25),
                             ),
-                          ],
-                        )
-                      : null,
-                  child: Consumer<VerificationProvider>(
-                    builder: (context, verificationProvider, child) {
-                      return Column(
-                        children: [
-                          const SizedBox(height: 55),
-                          Image.asset(
-                            Images.closeLock,
-                            width: 142,
-                            height: 142,
-                            color: Theme.of(context).primaryColor,
                           ),
+                          padding: const EdgeInsets.all(18),
+                          child: Image.asset(
+                            Images.closeLock,
+                            color: JebnahTokens.green,
+                            fit: BoxFit.contain,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
 
-                          Padding(
-                            padding: const EdgeInsets.all(
-                              Dimensions.paddingSizeLarge,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const SizedBox(height: 80),
+                      // Phone or Email input field
+                      CustomTextFieldWidget(
+                        controller: _emailOrPhoneController,
+                        focusNode: _emailOrPhoneFocus,
+                        hintText: forgotPasswordMethod == 'phone'
+                            ? getTranslated('number_hint', context)
+                            : forgotPasswordMethod == 'email'
+                                ? getTranslated('demo_gmail', context)
+                                : getTranslated('email_or_phone', context),
+                        isShowBorder: true,
+                        inputAction: TextInputAction.done,
+                        inputType: forgotPasswordMethod == 'phone'
+                            ? TextInputType.phone
+                            : TextInputType.emailAddress,
+                        isShowPrefixIcon: forgotPasswordMethod != 'email',
+                        prefixAssetUrl: forgotPasswordMethod == 'email'
+                            ? Images.emailIcon
+                            : null,
+                        isIcon: forgotPasswordMethod == 'email',
+                        countryDialCode: forgotPasswordMethod != 'email'
+                            ? _countryDialCode
+                            : null,
+                        onCountryChanged: (CountryCode value) {
+                          setState(() {
+                            _countryDialCode = value.dialCode;
+                          });
+                        },
+                      ),
+                      const SizedBox(height: 24),
 
-                                (forgotPasswordMethod == "both")
-                                    ? Selector<AuthProvider, bool>(
-                                        selector: (context, authProvider) =>
-                                            authProvider.isNumberLogin,
-                                        builder: (context, isNumberLogin, child) {
-                                          return CustomTextFieldWidget(
-                                            countryDialCode: isNumberLogin
-                                                ? _countryDialCode
-                                                : null,
-                                            onCountryChanged:
-                                                (CountryCode value) =>
-                                                    _countryDialCode =
-                                                        value.dialCode,
-                                            onChanged: (String text) =>
-                                                AuthHelper.identifyEmailOrNumber(
-                                                  text,
-                                                  authProvider,
-                                                ),
-                                            hintText: getTranslated(
-                                              'enter_email_phone_number',
-                                              context,
-                                            ),
-                                            title: getTranslated(
-                                              'email_phone',
-                                              context,
-                                            ),
-                                            isShowBorder: true,
-                                            controller: _emailOrPhoneController,
-                                            inputType:
-                                                TextInputType.emailAddress,
-                                          );
-                                        },
-                                      )
-                                    : (forgotPasswordMethod == "phone")
-                                    ? Selector<AuthProvider, bool>(
-                                        selector: (context, authProvider) =>
-                                            authProvider.isNumberLogin,
-                                        builder: (context, isNumberLogin, child) {
-                                          return CustomTextFieldWidget(
-                                            countryDialCode: _countryDialCode,
-                                            onCountryChanged:
-                                                (CountryCode value) =>
-                                                    _countryDialCode =
-                                                        value.dialCode,
-                                            onChanged: (String text) =>
-                                                AuthHelper.identifyEmailOrNumber(
-                                                  text,
-                                                  authProvider,
-                                                ),
-                                            hintText: getTranslated(
-                                              'number_hint',
-                                              context,
-                                            ),
-                                            title: getTranslated(
-                                              'phone',
-                                              context,
-                                            ),
-                                            isShowBorder: true,
-                                            controller: _emailOrPhoneController,
-                                            inputType: TextInputType.phone,
-                                          );
-                                        },
-                                      )
-                                    : Selector<AuthProvider, bool>(
-                                        selector: (context, authProvider) =>
-                                            authProvider.isNumberLogin,
-                                        builder:
-                                            (context, isNumberLogin, child) {
-                                              return CustomTextFieldWidget(
-                                                hintText: getTranslated(
-                                                  'demo_gmail',
-                                                  context,
-                                                ),
-                                                title: getTranslated(
-                                                  'email',
-                                                  context,
-                                                ),
-                                                isShowBorder: true,
-                                                controller:
-                                                    _emailOrPhoneController,
-                                                inputType:
-                                                    TextInputType.emailAddress,
-                                              );
-                                            },
-                                      ),
-                                const SizedBox(
-                                  height: Dimensions.paddingSizeExtraLarge,
-                                ),
+                      // Send OTP / Reset button
+                      Consumer<VerificationProvider>(
+                        builder: (context, verificationProvider, _) {
+                          return CustomButtonWidget(
+                            buttonText: getTranslated('send', context),
+                            isLoading: authProvider.isLoading ||
+                                verificationProvider.isLoading,
+                            backgroundColor: JebnahTokens.green,
+                            borderRadius: 14,
+                            height: 52,
+                            onPressed: () async {
+                              String userInput =
+                                  _emailOrPhoneController.text.trim();
+                              if (userInput.isEmpty) {
+                                showCustomSnackBarHelper(
+                                  getTranslated(
+                                    forgotPasswordMethod == 'phone'
+                                        ? 'enter_phone_number'
+                                        : 'enter_email_address',
+                                    context,
+                                  ),
+                                );
+                                return;
+                              }
 
-                                SizedBox(
-                                  width: Dimensions.webScreenWidth,
-                                  child: CustomButtonWidget(
-                                    isLoading:
-                                        verificationProvider.isLoading ||
-                                        authProvider.isLoading,
-                                    buttonText: getTranslated('send', context),
-                                    onPressed: () {
-                                      String rawInput =
-                                          _emailOrPhoneController.text.trim();
-                                      bool isNumber =
-                                          EmailCheckerHelper.isNotValid(
-                                            rawInput,
-                                          );
-                                      String userInput = rawInput;
-                                      bool isNumberValid = true;
+                              final bool isNumber =
+                                  EmailCheckerHelper.isNotValid(userInput);
 
-                                      if (isNumber) {
-                                        String cleanNumber = rawInput
-                                            .replaceAll(' ', '')
-                                            .replaceAll('-', '');
-                                        if (cleanNumber.startsWith('+')) {
-                                          userInput = cleanNumber;
-                                        } else if (_countryDialCode != null &&
-                                            cleanNumber.startsWith(
-                                              _countryDialCode!.replaceAll(
-                                                '+',
-                                                '',
-                                              ),
-                                            )) {
-                                          userInput = '+$cleanNumber';
-                                        } else {
-                                          if (cleanNumber.startsWith('0')) {
-                                           cleanNumber =
-                                               cleanNumber.substring(1);
-                                          }
-                                          userInput =
-                                              '${_countryDialCode ?? ''}$cleanNumber';
-                                        }
-                                        isNumberValid =
-                                            PhoneNumberCheckerHelper
-                                                .isPhoneValidWithCountryCode(
-                                                  userInput,
-                                                ) ||
-                                            PhoneNumberCheckerHelper
-                                                .isValidPhone(cleanNumber);
-                                      }
+                              if (isNumber && forgotPasswordMethod == 'email') {
+                                showCustomSnackBarHelper(
+                                  getTranslated('enter_valid_email', context),
+                                );
+                                return;
+                              }
 
-                                      if (_emailOrPhoneController
-                                              .text
-                                              .isEmpty &&
-                                          forgotPasswordMethod == "both") {
-                                        showCustomSnackBarHelper(
-                                          getTranslated(
-                                            'enter_email_or_phone',
-                                            context,
-                                          ),
-                                        );
-                                      } else if (_emailOrPhoneController
-                                              .text
-                                              .isEmpty &&
-                                          forgotPasswordMethod == "email") {
-                                        showCustomSnackBarHelper(
-                                          getTranslated(
-                                            'enter_email_address',
-                                            context,
-                                          ),
-                                        );
-                                      } else if (_emailOrPhoneController
-                                              .text
-                                              .isNotEmpty &&
-                                          forgotPasswordMethod == "email" &&
-                                          EmailCheckerHelper.isNotValid(
-                                            _emailOrPhoneController.text,
-                                          )) {
-                                        showCustomSnackBarHelper(
-                                          getTranslated(
-                                            'enter_valid_email',
-                                            context,
-                                          ),
-                                        );
-                                      } else if (isNumber &&
-                                          !isNumberValid &&
-                                          (forgotPasswordMethod == "both" ||
-                                              forgotPasswordMethod ==
-                                                  "phone")) {
-                                        showCustomSnackBarHelper(
-                                          getTranslated(
-                                            'invalid_phone_number',
-                                            context,
-                                          ),
+                              if (!isNumber &&
+                                  forgotPasswordMethod == 'phone') {
+                                showCustomSnackBarHelper(
+                                  getTranslated('invalid_phone_number', context),
+                                );
+                                return;
+                              }
+
+                              if (isNumber) {
+                                String rawNumber = userInput;
+                                if (rawNumber.startsWith('+')) {
+                                  userInput = rawNumber;
+                                } else if (_countryDialCode != null &&
+                                    rawNumber.startsWith(
+                                      _countryDialCode!.replaceAll('+', ''),
+                                    )) {
+                                  userInput = '+$rawNumber';
+                                } else {
+                                  if (rawNumber.startsWith('0')) {
+                                    rawNumber = rawNumber.substring(1);
+                                  }
+                                  userInput =
+                                      '${_countryDialCode ?? ''}$rawNumber';
+                                }
+
+                                if (!PhoneNumberCheckerHelper
+                                    .isPhoneValidWithCountryCode(userInput)) {
+                                  showCustomSnackBarHelper(
+                                    getTranslated(
+                                      'invalid_phone_number',
+                                      context,
+                                    ),
+                                  );
+                                  return;
+                                }
+                              }
+
+                              if (AuthHelper.isFirebaseVerificationEnable(
+                                    configModel,
+                                  ) &&
+                                  isNumber) {
+                                await verificationProvider
+                                    .firebaseVerifyPhoneNumber(
+                                      context,
+                                      userInput,
+                                      FromPage.forget.name,
+                                      isForgetPassword: true,
+                                    );
+                              } else {
+                                await authProvider
+                                    .forgetPassword(
+                                      userInput,
+                                      isNumber
+                                          ? VerificationType.phone.name
+                                          : VerificationType.email.name,
+                                    )
+                                    .then((value) {
+                                      if (value.isSuccess) {
+                                        RouteHelper.getVerifyRoute(
+                                          userInput,
+                                          FromPage.forget.name,
                                         );
                                       } else {
-                                        if (AuthHelper.isFirebaseVerificationEnable(
-                                              configModel,
-                                            ) &&
-                                            isNumber) {
-                                          verificationProvider
-                                              .firebaseVerifyPhoneNumber(
-                                                context,
-                                                userInput,
-                                                FromPage.forget.name,
-                                                isForgetPassword: true,
-                                              );
-                                        } else {
-                                          authProvider
-                                              .forgetPassword(
-                                                userInput,
-                                                isNumber
-                                                    ? VerificationType
-                                                          .phone
-                                                          .name
-                                                    : VerificationType
-                                                          .email
-                                                          .name,
-                                              )
-                                              .then((value) {
-                                                if (value.isSuccess) {
-                                                  RouteHelper.getVerifyRoute(
-                                                    userInput,
-                                                    FromPage.forget.name,
-                                                  );
-                                                } else {
-                                                  showCustomSnackBarHelper(
-                                                    value.message!,
-                                                  );
-                                                }
-                                              });
-                                        }
+                                        showCustomSnackBarHelper(value.message);
                                       }
-                                    },
-                                  ),
-                                ),
-                              ],
+                                    });
+                              }
+                            },
+                          );
+                        },
+                      ),
+
+                      const SizedBox(height: 18),
+
+                      // Back to login link
+                      Center(
+                        child: TextButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          child: Text(
+                            getTranslated('back_to_login', context),
+                            style: poppinsMedium.copyWith(
+                              color: JebnahTokens.textMuted(context),
+                              fontSize: Dimensions.fontSizeDefault,
                             ),
                           ),
-                        ],
-                      );
-                    },
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ),
-
-            const FooterWebWidget(footerType: FooterType.sliver),
-          ],
-        ),
+              if (isDesktop)
+                const FooterWebWidget(footerType: FooterType.nonSliver),
+            ],
+          );
+        },
       ),
     );
   }

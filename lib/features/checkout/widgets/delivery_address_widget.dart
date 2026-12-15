@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import '../../../common/widgets/jebnah_icon.dart';
 import '../../../features/address/domain/models/address_model.dart';
 import '../../../common/models/config_model.dart';
 import '../../../features/order/enums/delivery_charge_type.dart';
+import '../../../features/profile/providers/profile_provider.dart';
 import '../../../helper/checkout_helper.dart';
+import '../../../helper/responsive_helper.dart';
 import '../../../localization/language_constraints.dart';
 import '../../../features/address/providers/location_provider.dart';
 import '../../../features/order/providers/order_provider.dart';
 import '../../../features/splash/providers/splash_provider.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../utill/dimensions.dart';
 import '../../../utill/styles.dart';
 import '../../../common/widgets/custom_shadow_widget.dart';
@@ -25,6 +29,10 @@ class DeliveryAddressWidget extends StatelessWidget {
       context,
       listen: false,
     ).configModel!;
+
+    if (!ResponsiveHelper.isDesktop(context)) {
+      return _buildMobileAddressAndContact(context, configModel);
+    }
 
     return CustomShadowWidget(
             margin: const EdgeInsets.symmetric(
@@ -250,6 +258,168 @@ class DeliveryAddressWidget extends StatelessWidget {
               ),
             ),
           );
+  }
+
+  Widget _buildMobileAddressAndContact(
+    BuildContext context,
+    ConfigModel configModel,
+  ) {
+    final bool isDark = JebnahTokens.isDark(context);
+
+    return Consumer3<LocationProvider, OrderProvider, ProfileProvider>(
+      builder: (context, locationProvider, orderProvider, profileProvider, _) {
+        if (locationProvider.addressList == null) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: _DeliverySectionShimmer(),
+          );
+        }
+
+        AddressModel? deliveryAddress = CheckOutHelper.getDeliveryAddress(
+          addressList: locationProvider.addressList,
+          selectedAddress: orderProvider.addressIndex == -1
+              ? null
+              : (orderProvider.addressIndex <
+                      (locationProvider.addressList?.length ?? 0)
+                  ? locationProvider.addressList![orderProvider.addressIndex]
+                  : null),
+          lastOrderAddress: null,
+        );
+
+        if (deliveryAddress != null &&
+            (configModel.googleMapStatus ?? false) &&
+            CheckOutHelper.getDeliveryChargeType() ==
+                DeliveryChargeType.distance.name &&
+            ((deliveryAddress.latitude?.isNotEmpty ?? false) &&
+                (deliveryAddress.longitude?.isNotEmpty ?? false))) {
+          final bool isAvailable = CheckOutHelper.isBranchAvailable(
+            branches: configModel.branches ?? [],
+            selectedBranch: configModel.branches![orderProvider.branchIndex],
+            selectedAddress: deliveryAddress,
+          );
+          if (!isAvailable) {
+            deliveryAddress = null;
+          }
+        }
+
+        final String addressLine =
+            (deliveryAddress?.address?.trim().isNotEmpty ?? false)
+                ? deliveryAddress!.address!
+                : getTranslated('no_address_selected_tap', context);
+
+        final String contactPhone =
+            (deliveryAddress?.contactPersonNumber?.trim().isNotEmpty ?? false)
+                ? deliveryAddress!.contactPersonNumber!
+                : (profileProvider.userInfoModel?.phone ??
+                    getTranslated('no_address_available', context));
+
+        void openAddressDialog() {
+          showDialog(
+            context: context,
+            builder: (_) => const AddAddressDialogWidget(),
+          );
+        }
+
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(
+            children: [
+              _MobileInfoCard(
+                title: getTranslated('delivery_address', context),
+                subtitle: addressLine,
+                isDark: isDark,
+                onTap: openAddressDialog,
+              ),
+              const SizedBox(height: 10),
+              _MobileInfoCard(
+                title: getTranslated('contact_information', context),
+                subtitle: contactPhone,
+                isDark: isDark,
+                onTap: openAddressDialog,
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _MobileInfoCard extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  const _MobileInfoCard({
+    required this.title,
+    required this.subtitle,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: isDark
+              ? JebnahTokens.navyCardDark
+              : JebnahTokens.surface(context),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: JebnahTokens.border(context).withValues(alpha: 0.5),
+          ),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: poppinsBold.copyWith(
+                      fontSize: 13.5,
+                      color: JebnahTokens.textPrimary(context),
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: poppinsRegular.copyWith(
+                      fontSize: 12,
+                      color: JebnahTokens.textMuted(context),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: isDark ? JebnahTokens.green : JebnahTokens.navyMid,
+                shape: BoxShape.circle,
+              ),
+              child: const Center(
+                child: JebnahIcon(
+                  JebnahIcons.editLine,
+                  size: 16,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

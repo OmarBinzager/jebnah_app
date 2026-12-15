@@ -3,6 +3,7 @@ import '../../../common/models/product_model.dart';
 import '../../../common/providers/cart_provider.dart';
 import '../../../common/providers/product_provider.dart';
 import '../../../helper/responsive_helper.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../utill/dimensions.dart';
 import '../../../utill/styles.dart';
 import 'package:provider/provider.dart';
@@ -113,16 +114,17 @@ class VariationWidget extends StatelessWidget {
                             listen: false,
                           ).setImageSliderSelectedIndex(0);
                         },
-                        child: Container(
-                          width: 38,
-                          height: 38,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 160),
+                          width: 36,
+                          height: 36,
                           padding: const EdgeInsets.all(2.5),
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             border: Border.all(
                               color: isSelected
-                                  ? Theme.of(context).primaryColor
-                                  : Theme.of(context).dividerColor,
+                                  ? JebnahTokens.green
+                                  : JebnahTokens.border(context),
                               width: isSelected ? 2 : 1,
                             ),
                           ),
@@ -202,9 +204,9 @@ class VariationWidget extends StatelessWidget {
                       children: [
                         Text(
                           '${choice.title ?? choice.name ?? ''}:',
-                          style: poppinsMedium.copyWith(
-                            fontSize: Dimensions.fontSizeDefault,
-                            fontWeight: FontWeight.w600,
+                          style: poppinsBold.copyWith(
+                            fontSize: 13.5,
+                            color: JebnahTokens.textPrimary(context),
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -223,9 +225,7 @@ class VariationWidget extends StatelessWidget {
                             );
 
                             return InkWell(
-                              borderRadius: BorderRadius.circular(
-                                Dimensions.radiusSizeTen,
-                              ),
+                              borderRadius: BorderRadius.circular(12),
                               onTap: () {
                                 cartProvider.setCartVariationIndex(
                                   attrIdx,
@@ -233,52 +233,41 @@ class VariationWidget extends StatelessWidget {
                                   product: product,
                                 );
                               },
-                              child: Container(
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 160),
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 8,
+                                  horizontal: 15,
+                                  vertical: 9,
                                 ),
                                 decoration: BoxDecoration(
                                   color: isSelected
-                                      ? Theme.of(context)
-                                          .primaryColor
-                                          .withValues(alpha: 0.12)
+                                      ? JebnahTokens.greenTint(context)
                                       : isOptionAvailable
-                                          ? Theme.of(context).canvasColor
-                                          : Theme.of(context)
-                                              .disabledColor
-                                              .withValues(alpha: 0.08),
-                                  borderRadius: BorderRadius.circular(
-                                    Dimensions.radiusSizeTen,
-                                  ),
+                                          ? JebnahTokens.card(context)
+                                          : JebnahTokens.surfaceMuted(context),
+                                  borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
                                     color: isSelected
-                                        ? Theme.of(context).primaryColor
-                                        : isOptionAvailable
-                                            ? Theme.of(context)
-                                                .dividerColor
-                                                .withValues(alpha: 0.4)
-                                            : Theme.of(context)
-                                                .disabledColor
-                                                .withValues(alpha: 0.25),
-                                    width: isSelected ? 1.5 : 1,
+                                        ? JebnahTokens.green
+                                        : JebnahTokens.border(context),
+                                    width: isSelected ? 1.4 : 0.9,
                                   ),
                                 ),
                                 child: Text(
                                   label,
-                                  style: poppinsMedium.copyWith(
-                                    fontSize: Dimensions.fontSizeDefault,
+                                  style: (isSelected
+                                          ? poppinsBold
+                                          : poppinsMedium)
+                                      .copyWith(
+                                    fontSize: 13,
                                     decoration: isOptionAvailable
                                         ? TextDecoration.none
                                         : TextDecoration.lineThrough,
                                     color: isSelected
-                                        ? Theme.of(context).primaryColor
+                                        ? JebnahTokens.green
                                         : isOptionAvailable
-                                            ? Theme.of(context)
-                                                .textTheme
-                                                .bodyLarge
-                                                ?.color
-                                            : Theme.of(context).disabledColor,
+                                            ? JebnahTokens.textPrimary(context)
+                                            : JebnahTokens.textMuted(context),
                                   ),
                                 ),
                               ),

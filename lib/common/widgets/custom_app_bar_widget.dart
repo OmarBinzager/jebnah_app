@@ -1,17 +1,19 @@
-import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
 import '../../../../common/providers/cart_provider.dart';
 import '../../../../features/category/providers/category_provider.dart';
 import '../../../../features/splash/providers/splash_provider.dart';
 import '../../../../helper/route_helper.dart';
 import '../../../../localization/language_constraints.dart';
-import '../../../../utill/dimensions.dart';
+import '../../../../theme/jebnah_design_tokens.dart';
 import '../../../../utill/styles.dart';
-import 'package:provider/provider.dart';
 
 class CustomAppBarWidget extends StatelessWidget
     implements PreferredSizeWidget {
   final String? title;
+  final Widget? titleBadge;
   final Widget? subTitle;
   final bool isBackButtonExist;
   final Function? onBackPressed;
@@ -23,6 +25,7 @@ class CustomAppBarWidget extends StatelessWidget
   const CustomAppBarWidget({
     super.key,
     required this.title,
+    this.titleBadge,
     this.isBackButtonExist = true,
     this.onBackPressed,
     this.isCenter = true,
@@ -44,25 +47,39 @@ class CustomAppBarWidget extends StatelessWidget
         crossAxisAlignment: isCenter
             ? CrossAxisAlignment.center
             : CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            title!,
-            style: poppinsMedium.copyWith(
-              fontSize: Dimensions.fontSizeLarge,
-              color: Theme.of(context).textTheme.bodyLarge!.color,
-            ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  title ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: poppinsBold.copyWith(
+                    fontSize: 18,
+                    color: JebnahTokens.textPrimary(context),
+                  ),
+                ),
+              ),
+              if (titleBadge != null) ...[
+                const SizedBox(width: 8),
+                titleBadge!,
+              ],
+            ],
           ),
-          subTitle ?? const SizedBox(),
+          ?subTitle,
         ],
       ),
-      centerTitle: isCenter ? true : false,
+      centerTitle: isCenter,
       leading: isBackButtonExist
           ? IconButton(
               icon: Icon(
-                Icons.arrow_back_ios,
-                color: Theme.of(context).textTheme.bodyLarge!.color,
+                Icons.arrow_back_ios_new_rounded,
+                size: 18,
+                color: JebnahTokens.textPrimary(context),
               ),
-              color: Theme.of(context).textTheme.bodyLarge!.color,
               onPressed: () {
                 if (onBackPressed != null) {
                   onBackPressed!();
@@ -82,8 +99,18 @@ class CustomAppBarWidget extends StatelessWidget
               },
             )
           : const SizedBox(),
-      backgroundColor: Theme.of(context).cardColor,
+      backgroundColor: JebnahTokens.background(context),
+      surfaceTintColor: Colors.transparent,
       elevation: isElevation ? 2 : 0,
+      bottom: isElevation
+          ? null
+          : PreferredSize(
+              preferredSize: const Size.fromHeight(1),
+              child: Divider(
+                height: 1,
+                color: JebnahTokens.border(context).withValues(alpha: 0.6),
+              ),
+            ),
       actions: [
         if (fromCategory)
           IconButton(
@@ -91,24 +118,25 @@ class CustomAppBarWidget extends StatelessWidget
               clipBehavior: Clip.none,
               children: [
                 Icon(
-                  Icons.shopping_cart,
-                  color: Theme.of(context).disabledColor.withValues(alpha: 0.3),
-                  size: 25,
+                  Icons.shopping_cart_outlined,
+                  color: JebnahTokens.textPrimary(context),
+                  size: 24,
                 ),
                 Positioned(
-                  top: -7,
-                  right: -2,
+                  top: -6,
+                  right: -4,
                   child: Container(
-                    padding: const EdgeInsets.all(3),
-                    decoration: BoxDecoration(
+                    padding: const EdgeInsets.all(4),
+                    decoration: const BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Theme.of(context).primaryColor,
+                      color: JebnahTokens.green,
                     ),
                     child: Text(
                       '${Provider.of<CartProvider>(context).getTotalCartQuantity()}',
-                      style: TextStyle(
-                        color: Theme.of(context).cardColor,
+                      style: const TextStyle(
+                        color: Colors.white,
                         fontSize: 10,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -127,35 +155,33 @@ class CustomAppBarWidget extends StatelessWidget
             },
           ),
 
-        fromCategory
-            ? PopupMenuButton(
-                elevation: 20,
-                enabled: true,
-                icon: Icon(
-                  Icons.more_vert,
-                  color: Theme.of(context).textTheme.bodyLarge!.color,
-                ),
-                onSelected: (String? value) {
-                  int index = categoryProvider.allSortBy.indexOf(value);
-                  categoryProvider.sortCategoryProduct(index);
-                },
+        if (fromCategory)
+          PopupMenuButton(
+            elevation: 8,
+            enabled: true,
+            icon: Icon(
+              Icons.more_vert_rounded,
+              color: JebnahTokens.textPrimary(context),
+            ),
+            onSelected: (String? value) {
+              int index = categoryProvider.allSortBy.indexOf(value);
+              categoryProvider.sortCategoryProduct(index);
+            },
+            itemBuilder: (context) {
+              return categoryProvider.allSortBy.map((choice) {
+                return PopupMenuItem(
+                  value: choice,
+                  child: Text(getTranslated(choice, context)),
+                );
+              }).toList();
+            },
+          ),
 
-                itemBuilder: (context) {
-                  return categoryProvider.allSortBy.map((choice) {
-                    return PopupMenuItem(
-                      value: choice,
-                      child: Text(getTranslated(choice, context)),
-                    );
-                  }).toList();
-                },
-              )
-            : const SizedBox(),
-
-        actionView != null ? actionView! : const SizedBox(),
+        ?actionView,
       ],
     );
   }
 
   @override
-  Size get preferredSize => const Size(double.maxFinite, 50);
+  Size get preferredSize => const Size(double.maxFinite, 56);
 }

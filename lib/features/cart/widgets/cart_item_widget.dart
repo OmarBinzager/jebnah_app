@@ -3,16 +3,20 @@ import 'package:flutter/material.dart';
 import '../../../common/models/cart_model.dart';
 import '../../../common/providers/cart_provider.dart';
 import '../../../common/providers/theme_provider.dart';
+import '../../../common/widgets/custom_directionality_widget.dart';
 import '../../../common/widgets/custom_image_widget.dart';
 import '../../../common/widgets/custom_tooltip.dart';
+import '../../../common/widgets/jebnah_icon.dart';
 import '../../../features/cart/widgets/discounted_price_widget.dart';
 import '../../../features/coupon/providers/coupon_provider.dart';
 import '../../../features/product/widgets/variation_widget.dart';
 import '../../../features/splash/providers/splash_provider.dart';
 import '../../../helper/custom_snackbar_helper.dart';
+import '../../../helper/price_converter_helper.dart';
 import '../../../helper/responsive_helper.dart';
 import '../../../helper/route_helper.dart';
 import '../../../localization/language_constraints.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../utill/dimensions.dart';
 import '../../../utill/styles.dart';
 import 'package:provider/provider.dart';
@@ -35,6 +39,10 @@ class CartItemWidget extends StatelessWidget {
       listen: false,
     );
     String? variationText = _getVariationValue();
+
+    if (!ResponsiveHelper.isDesktop(context)) {
+      return _buildMobileCartItem(context, cartProvider, variationText);
+    }
 
     final GlobalKey<CustomTooltipState> tooltipKey =
         GlobalKey<CustomTooltipState>();
@@ -510,5 +518,339 @@ class CartItemWidget extends StatelessWidget {
     }
 
     return varType;
+  }
+
+  Widget _buildMobileCartItem(
+    BuildContext context,
+    CartProvider cartProvider,
+    String? variationText,
+  ) {
+    final bool isDark = JebnahTokens.isDark(context);
+    final double unitPrice =
+        (cart.discountedPrice ?? cart.price ?? 0).toDouble();
+    final double totalItemPrice = unitPrice * (cart.quantity ?? 1);
+    final Color? swatchColor = VariationWidget.parseHexColor(cart.colorCode);
+
+    return Dismissible(
+      key: ValueKey('cart_item_${cart.id}_${cart.variation?.type}_$index'),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        alignment: AlignmentDirectional.centerEnd,
+        decoration: BoxDecoration(
+          color: JebnahTokens.rose.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: const JebnahIcon(
+          JebnahIcons.trashLine,
+          color: JebnahTokens.rose,
+          size: 24,
+        ),
+      ),
+      onDismissed: (_) {
+        cartProvider.setExistData(null);
+        Provider.of<CouponProvider>(
+          context,
+          listen: false,
+        ).removeCouponData(false);
+        cartProvider.removeItemFromCart(index, context);
+      },
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () {
+          RouteHelper.getProductDetailsRoute(
+            productId: cart.product?.id ?? cart.id,
+            initialColorCode: cart.colorCode,
+          );
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Product Image with floating Trash button
+              SizedBox(
+                width: 94,
+                height: 94,
+                child: Stack(
+                  children: [
+                    Container(
+                      width: 94,
+                      height: 94,
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? JebnahTokens.navyCardDark
+                            : JebnahTokens.surface(context),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: JebnahTokens.border(context)
+                              .withValues(alpha: 0.55),
+                        ),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: CustomImageWidget(
+                          image:
+                              '${Provider.of<SplashProvider>(context, listen: false).baseUrls?.productImageUrl}/${cart.image}',
+                          height: 94,
+                          width: 94,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ),
+                    PositionedDirectional(
+                      bottom: 6,
+                      start: 6,
+                      child: InkWell(
+                        onTap: () {
+                          cartProvider.setExistData(null);
+                          Provider.of<CouponProvider>(
+                            context,
+                            listen: false,
+                          ).removeCouponData(false);
+                          cartProvider.removeItemFromCart(index, context);
+                        },
+                        borderRadius: BorderRadius.circular(14),
+                        child: Container(
+                          width: 28,
+                          height: 28,
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? JebnahTokens.navySurfaceDark
+                                : Colors.white,
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.10),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: const Center(
+                            child: JebnahIcon(
+                              JebnahIcons.trashLine,
+                              size: 14,
+                              color: JebnahTokens.rose,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 14),
+
+              // Product Info + Price + Stepper
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      cart.name ?? '',
+                      style: poppinsBold.copyWith(
+                        fontSize: 14,
+                        height: 1.3,
+                        color: JebnahTokens.textPrimary(context),
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 6),
+
+                    if ((variationText != null && variationText.isNotEmpty) ||
+                        swatchColor != null)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: JebnahTokens.surface(context),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (swatchColor != null) ...[
+                              Container(
+                                width: 10,
+                                height: 10,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: swatchColor,
+                                  border: Border.all(
+                                    color: JebnahTokens.border(context),
+                                    width: 0.8,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 5),
+                            ],
+                            Flexible(
+                              child: Text(
+                                variationText ?? '',
+                                style: poppinsRegular.copyWith(
+                                  fontSize: 11.5,
+                                  color: JebnahTokens.textMuted(context),
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            JebnahIcon(
+                              JebnahIcons.editLine,
+                              size: 11,
+                              color: JebnahTokens.textMuted(context),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        CustomDirectionalityWidget(
+                          child: Text(
+                            PriceConverterHelper.convertPrice(
+                              context,
+                              totalItemPrice,
+                            ),
+                            style: poppinsExtraBold.copyWith(
+                              fontSize: 15.5,
+                              color: JebnahTokens.textPrimary(context),
+                            ),
+                          ),
+                        ),
+
+                        // Horizontal - [qty] + Stepper
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _StepperCircleButton(
+                              icon: Icons.remove,
+                              onTap: () {
+                                Provider.of<CouponProvider>(
+                                  context,
+                                  listen: false,
+                                ).removeCouponData(false);
+                                if ((cart.quantity ?? 1) > 1) {
+                                  cartProvider.setCartQuantity(
+                                    false,
+                                    index,
+                                    showMessage: false,
+                                    context: context,
+                                  );
+                                } else {
+                                  cartProvider.removeItemFromCart(
+                                    index,
+                                    context,
+                                  );
+                                  cartProvider.setExistData(null);
+                                }
+                              },
+                            ),
+                            Container(
+                              constraints: const BoxConstraints(minWidth: 32),
+                              margin: const EdgeInsets.symmetric(horizontal: 6),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: JebnahTokens.surface(context),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                '${cart.quantity ?? 1}',
+                                textAlign: TextAlign.center,
+                                style: poppinsBold.copyWith(
+                                  fontSize: 13,
+                                  color: JebnahTokens.textPrimary(context),
+                                ),
+                              ),
+                            ),
+                            _StepperCircleButton(
+                              icon: Icons.add,
+                              onTap: () {
+                                final int? maxOrderQty =
+                                    cart.product?.maximumOrderQuantity;
+                                if (maxOrderQty == null ||
+                                    (cart.quantity ?? 0) < maxOrderQty) {
+                                  if ((cart.quantity ?? 0) <
+                                      (cart.stock ?? 0)) {
+                                    Provider.of<CouponProvider>(
+                                      context,
+                                      listen: false,
+                                    ).removeCouponData(false);
+                                    cartProvider.setCartQuantity(
+                                      true,
+                                      index,
+                                      showMessage: false,
+                                      context: context,
+                                    );
+                                  } else {
+                                    showCustomSnackBarHelper(
+                                      '${getTranslated('there_is_nt_enough_quantity_on_stock', context)} ${getTranslated('only', context)} ${cart.stock} ${getTranslated('is_available', context)}',
+                                      snackBarStatus: SnackBarStatus.info,
+                                    );
+                                  }
+                                } else {
+                                  showCustomSnackBarHelper(
+                                    '${getTranslated('you_cant_add_more_than', context)} $maxOrderQty ${getTranslated(maxOrderQty > 1 ? 'items' : 'item', context)}',
+                                  );
+                                }
+                              },
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StepperCircleButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+
+  const _StepperCircleButton({
+    required this.icon,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(15),
+      child: Container(
+        width: 28,
+        height: 28,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: JebnahTokens.textPrimary(context).withValues(alpha: 0.7),
+            width: 1.3,
+          ),
+        ),
+        child: Icon(
+          icon,
+          size: 15,
+          color: JebnahTokens.textPrimary(context),
+        ),
+      ),
+    );
   }
 }

@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../../helper/price_converter_helper.dart';
-import '../../../helper/responsive_helper.dart';
+import 'package:provider/provider.dart';
+
+import '../../../common/widgets/custom_button_widget.dart';
+import '../../../common/widgets/custom_loader_widget.dart';
 import '../../../features/profile/providers/profile_provider.dart';
-import '../../../main.dart';
-import '../../../utill/dimensions.dart';
-import '../../../localization/language_constraints.dart';
 import '../../../features/splash/providers/splash_provider.dart';
 import '../../../features/wallet_and_loyalty/providers/wallet_provider.dart';
+import '../../../helper/custom_snackbar_helper.dart';
+import '../../../helper/dialog_helper.dart';
+import '../../../helper/price_converter_helper.dart';
+import '../../../helper/responsive_helper.dart';
+import '../../../localization/language_constraints.dart';
+import '../../../main.dart';
+import '../../../theme/jebnah_design_tokens.dart';
+import '../../../utill/dimensions.dart';
 import '../../../utill/images.dart';
 import '../../../utill/styles.dart';
-import '../../../common/widgets/custom_button_widget.dart';
-import '../../../helper/dialog_helper.dart';
-import '../../../common/widgets/custom_loader_widget.dart';
-import '../../../helper/custom_snackbar_helper.dart';
-import 'package:provider/provider.dart';
 
 class ConvertMoneyWidget extends StatefulWidget {
   const ConvertMoneyWidget({super.key});
@@ -27,8 +29,9 @@ class _ConvertMoneyWidgetState extends State<ConvertMoneyWidget> {
   final TextEditingController _pointController = TextEditingController();
 
   @override
-  void initState() {
-    super.initState();
+  void dispose() {
+    _pointController.dispose();
+    super.dispose();
   }
 
   @override
@@ -38,337 +41,320 @@ class _ConvertMoneyWidgetState extends State<ConvertMoneyWidget> {
       context,
       listen: false,
     );
-
-    final List<String?> noteList = [
-      getTranslated('only_earning_point_can_converted', context),
-
-      '${Provider.of<SplashProvider>(context, listen: false).configModel!.loyaltyPointExchangeRate} ${getTranslated('point', context)} ${getTranslated('remain', context)} ${PriceConverterHelper.convertPrice(context, 1)}',
-      getTranslated('once_you_convert_the_point', context),
-      getTranslated('point_can_use_for_get_bonus_money', context),
-    ];
     final configModel = Provider.of<SplashProvider>(
       context,
       listen: false,
     ).configModel;
-    return SingleChildScrollView(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Dimensions.paddingSizeLarge,
-          vertical: Dimensions.paddingSizeSmall,
+
+    final List<String?> noteList = [
+      getTranslated('only_earning_point_can_converted', context),
+      '${configModel!.loyaltyPointExchangeRate} ${getTranslated('point', context)} ${getTranslated('remain', context)} ${PriceConverterHelper.convertPrice(context, 1)}',
+      getTranslated('once_you_convert_the_point', context),
+      getTranslated('point_can_use_for_get_bonus_money', context),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          getTranslated('enters_point_amount', context),
+          style: poppinsBold.copyWith(
+            fontSize: Dimensions.fontSizeDefault,
+            color: JebnahTokens.textPrimary(context),
+          ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: Dimensions.paddingSizeDefault),
-            Text(
-              getTranslated('enters_point_amount', context),
-              style: poppinsMedium.copyWith(
-                fontSize: Dimensions.fontSizeDefault,
+        const SizedBox(height: 12),
+
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: JebnahTokens.card(context),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: JebnahTokens.border(context)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Text(
+                getTranslated('convert_point_to_wallet_money', context),
+                textAlign: TextAlign.center,
+                style: poppinsBold.copyWith(
+                  fontSize: Dimensions.fontSizeDefault,
+                  color: JebnahTokens.green,
+                ),
               ),
+              const SizedBox(height: 16),
+              Container(
+                width: ResponsiveHelper.isDesktop(context)
+                    ? 260
+                    : size.width * 0.65,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: JebnahTokens.surfaceMuted(context),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: JebnahTokens.border(context)),
+                ),
+                child: TextField(
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: <TextInputFormatter>[
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9]')),
+                    FilteringTextInputFormatter.digitsOnly,
+                  ],
+                  controller: _pointController,
+                  textAlignVertical: TextAlignVertical.center,
+                  textAlign: TextAlign.center,
+                  style: poppinsBold.copyWith(
+                    fontSize: 24,
+                    color: JebnahTokens.textPrimary(context),
+                  ),
+                  decoration: InputDecoration(
+                    isCollapsed: true,
+                    hintText: 'ex: 300',
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    hintStyle: poppinsMedium.copyWith(
+                      fontSize: 20,
+                      color: JebnahTokens.textMuted(
+                        context,
+                      ).withValues(alpha: 0.5),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: JebnahTokens.greenTint(context),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: JebnahTokens.green.withValues(alpha: 0.25),
             ),
-            const SizedBox(height: Dimensions.paddingSizeDefault),
-
-            Container(
-              padding: const EdgeInsets.symmetric(
-                vertical: Dimensions.paddingSizeLarge,
-              ).copyWith(bottom: Dimensions.paddingSizeLarge),
-              width: Dimensions.webScreenWidth,
-              decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
-                borderRadius: BorderRadius.circular(5),
-                boxShadow: [
-                  BoxShadow(
-                    color: Theme.of(
-                      context,
-                    ).textTheme.bodyLarge!.color!.withValues(alpha: 0.1),
-                    offset: const Offset(-1, 1),
-                    blurRadius: 10,
-                    spreadRadius: -3,
-                  ),
-                ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${getTranslated('note', context)}:',
+                style: poppinsBold.copyWith(
+                  fontSize: Dimensions.fontSizeDefault,
+                  color: JebnahTokens.textPrimary(context),
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Text(
-                    getTranslated('convert_point_to_wallet_money', context),
-                    style: poppinsBold.copyWith(
-                      fontSize: Dimensions.fontSizeDefault,
-                      color: Theme.of(context).primaryColor,
-                    ),
-                  ),
-
-                  Container(
-                    width: MediaQuery.of(context).size.width * 0.6,
-                    padding: const EdgeInsets.symmetric(
-                      vertical: Dimensions.paddingSizeLarge,
-                    ),
-                    child: TextField(
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      inputFormatters: <TextInputFormatter>[
-                        FilteringTextInputFormatter.allow(RegExp(r'[0-9]')),
-                        FilteringTextInputFormatter.digitsOnly,
-                      ],
-                      controller: _pointController,
-                      textAlignVertical: TextAlignVertical.center,
-                      textAlign: TextAlign.center,
-                      style: poppinsMedium.copyWith(
-                        fontSize: Dimensions.fontSizeMaxLarge,
-                      ),
-                      decoration: InputDecoration(
-                        isCollapsed: true,
-                        hintText: 'ex: 300',
-                        border: InputBorder.none,
-                        focusedBorder: const UnderlineInputBorder(),
-                        hintStyle: poppinsMedium.copyWith(
-                          fontSize: Dimensions.fontSizeExtraLarge,
-                          color: Theme.of(
-                            context,
-                          ).hintColor.withValues(alpha: 0.4),
+              const SizedBox(height: 8),
+              ...noteList.map(
+                (note) => Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.only(top: 6),
+                        child: Icon(
+                          Icons.circle,
+                          size: 6,
+                          color: JebnahTokens.green,
                         ),
                       ),
-                    ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          note!,
+                          style: poppinsRegular.copyWith(
+                            color: JebnahTokens.textMuted(context),
+                            fontSize: Dimensions.fontSizeSmall,
+                            height: 1.45,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
-            const SizedBox(height: Dimensions.paddingSizeDefault),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
 
-            Container(
-              padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-              decoration: BoxDecoration(
-                color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${getTranslated('note', context)}:',
-                    style: poppinsRegular.copyWith(
-                      fontSize: Dimensions.fontSizeDefault,
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(8.0),
-                    child: Column(
-                      children: noteList
-                          .map(
-                            (note) => Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 4),
-                                  child: Icon(
-                                    Icons.circle,
-                                    size: 6,
-                                    color: Theme.of(context)
-                                        .textTheme
-                                        .bodyLarge!
-                                        .color!
-                                        .withValues(alpha: 0.5),
-                                  ),
-                                ),
-                                const SizedBox(
-                                  width: Dimensions.paddingSizeSmall,
-                                ),
+        Consumer<WalletAndLoyaltyProvider>(
+          builder: (context, walletProvider, _) {
+            return walletProvider.isLoading
+                ? const Center(
+                    child: CustomLoaderWidget(color: JebnahTokens.green),
+                  )
+                : CustomButtonWidget(
+                    backgroundColor: JebnahTokens.green,
+                    borderRadius: 14,
+                    height: 52,
+                    buttonText: getTranslated('convert_point', context),
+                    onPressed: () {
+                      if (profileProvider.userInfoModel?.point == null ||
+                          (profileProvider.userInfoModel?.point != null &&
+                              profileProvider.userInfoModel!.point! < 1)) {
+                        showCustomSnackBarHelper(
+                          getTranslated('insufficient_point', context),
+                        );
+                      } else if (_pointController.text.isEmpty) {
+                        showCustomSnackBarHelper(
+                          getTranslated('please_enter_your_point', context),
+                        );
+                      } else {
+                        int point = int.parse(_pointController.text.trim());
 
-                                Flexible(
-                                  child: Text(
-                                    note!,
-                                    style: poppinsRegular.copyWith(
-                                      color: Theme.of(context)
-                                          .textTheme
-                                          .bodyLarge!
-                                          .color!
-                                          .withValues(alpha: 0.5),
-                                      fontSize: Dimensions.fontSizeDefault,
+                        if (point < configModel.loyaltyPointMinimumPoint!) {
+                          showCustomSnackBarHelper(
+                            '${getTranslated('please_exchange_more_then', context)} ${configModel.loyaltyPointMinimumPoint} ${getTranslated('points', context)}',
+                          );
+                        } else {
+                          walletProvider
+                              .pointToWallet(point, false)
+                              .then(
+                                (isSuccess) => openDialog(
+                                  Container(
+                                    padding: const EdgeInsets.all(22),
+                                    width: ResponsiveHelper.isDesktop(
+                                      Get.context!,
+                                    )
+                                        ? 440
+                                        : size.width * 0.88,
+                                    decoration: BoxDecoration(
+                                      color: JebnahTokens.card(Get.context!),
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(
+                                        color: JebnahTokens.border(
+                                          Get.context!,
+                                        ),
+                                      ),
                                     ),
-                                    maxLines: 3,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                          .toList(),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: Dimensions.paddingSizeDefault),
-
-            Consumer<WalletAndLoyaltyProvider>(
-              builder: (context, walletProvider, _) {
-                return walletProvider.isLoading
-                    ? Center(
-                        child: CustomLoaderWidget(
-                          color: Theme.of(context).primaryColor,
-                        ),
-                      )
-                    : CustomButtonWidget(
-                        borderRadius: 30,
-                        buttonText: getTranslated('convert_point', context),
-                        onPressed: () {
-                          if (profileProvider.userInfoModel?.point == null ||
-                              (profileProvider.userInfoModel?.point != null &&
-                                  profileProvider.userInfoModel!.point! < 1)) {
-                            showCustomSnackBarHelper(
-                              getTranslated('insufficient_point', context),
-                            );
-                          } else if (_pointController.text.isEmpty) {
-                            showCustomSnackBarHelper(
-                              getTranslated('please_enter_your_point', context),
-                            );
-                          } else {
-                            int point = int.parse(_pointController.text.trim());
-
-                            if (point <
-                                configModel!.loyaltyPointMinimumPoint!) {
-                              showCustomSnackBarHelper(
-                                '${getTranslated('please_exchange_more_then', context)} ${configModel.loyaltyPointMinimumPoint} ${getTranslated('points', context)}',
-                              );
-                            } else {
-                              walletProvider
-                                  .pointToWallet(point, false)
-                                  .then(
-                                    (isSuccess) => openDialog(
-                                      Stack(
-                                        children: [
-                                          Container(
-                                            padding: const EdgeInsets.all(
-                                              Dimensions.paddingSizeDefault,
+                                    child: Stack(
+                                      children: [
+                                        Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Container(
+                                              width: 60,
+                                              height: 60,
+                                              decoration: BoxDecoration(
+                                                color: (isSuccess
+                                                        ? JebnahTokens.green
+                                                        : JebnahTokens.rose)
+                                                    .withValues(alpha: 0.12),
+                                                shape: BoxShape.circle,
+                                              ),
+                                              padding: const EdgeInsets.all(14),
+                                              child: Image.asset(
+                                                Images.convertedImage,
+                                                color: isSuccess
+                                                    ? JebnahTokens.green
+                                                    : JebnahTokens.rose,
+                                              ),
                                             ),
-                                            width:
-                                                ResponsiveHelper.isDesktop(
-                                                  Get.context!,
-                                                )
-                                                ? 600
-                                                : size.width * 0.9,
-                                            decoration: BoxDecoration(
-                                              color: Theme.of(
+                                            const SizedBox(height: 14),
+                                            Text(
+                                              getTranslated(
+                                                'loyalty_point_converted_to',
                                                 Get.context!,
-                                              ).cardColor,
-                                              borderRadius:
-                                                  const BorderRadius.all(
-                                                    Radius.circular(
-                                                      Dimensions
-                                                          .radiusSizeDefault,
-                                                    ),
-                                                  ),
-                                            ),
-                                            child: Column(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Image.asset(
-                                                  Images.convertedImage,
-                                                  color: Theme.of(
-                                                    Get.context!,
-                                                  ).primaryColor,
-                                                ),
-                                                const SizedBox(
-                                                  height: Dimensions
-                                                      .paddingSizeDefault,
-                                                ),
-
-                                                Text(
-                                                  getTranslated(
-                                                    'loyalty_point_converted_to',
-                                                    Get.context!,
-                                                  ),
-                                                  style: poppinsMedium,
-                                                ),
-                                                Text(
-                                                  getTranslated(
-                                                    isSuccess
-                                                        ? 'successfully'
-                                                        : 'failed',
-                                                    Get.context!,
-                                                  ),
-                                                  style: poppinsMedium.copyWith(
-                                                    color: isSuccess
-                                                        ? Theme.of(
-                                                            Get.context!,
-                                                          ).primaryColor
-                                                        : Theme.of(
-                                                            Get.context!,
-                                                          ).colorScheme.error,
-                                                  ),
-                                                ),
-                                                const SizedBox(
-                                                  height: Dimensions
-                                                      .paddingSizeDefault,
-                                                ),
-
-                                                TextButton(
-                                                  onPressed: () {
-                                                    if (isSuccess) {
-                                                      walletProvider
-                                                          .setCurrentTabButton(
-                                                            2,
-                                                          );
-                                                    }
-                                                    Navigator.of(context).pop();
-                                                  },
-                                                  child: Text(
-                                                    getTranslated(
-                                                      isSuccess
-                                                          ? 'check_history'
-                                                          : 'go_back',
-                                                      Get.context!,
-                                                    ),
-                                                    style: poppinsRegular.copyWith(
-                                                      decoration: TextDecoration
-                                                          .underline,
-                                                      color: isSuccess
-                                                          ? Theme.of(
-                                                              Get.context!,
-                                                            ).primaryColor
-                                                          : Theme.of(
-                                                              Get.context!,
-                                                            ).colorScheme.error,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-
-                                          Positioned.fill(
-                                            child: Align(
-                                              alignment: Alignment.topRight,
-                                              child: InkWell(
-                                                onTap: () {
-                                                  _pointController.clear();
-                                                  Navigator.of(context).pop();
-                                                },
-                                                child: Icon(
-                                                  Icons.cancel_rounded,
-                                                  color: Theme.of(Get.context!)
-                                                      .primaryColor
-                                                      .withValues(alpha: 0.7),
+                                              ),
+                                              textAlign: TextAlign.center,
+                                              style: poppinsBold.copyWith(
+                                                color: JebnahTokens.textPrimary(
+                                                  Get.context!,
                                                 ),
                                               ),
                                             ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              getTranslated(
+                                                isSuccess
+                                                    ? 'successfully'
+                                                    : 'failed',
+                                                Get.context!,
+                                              ),
+                                              style: poppinsBold.copyWith(
+                                                color: isSuccess
+                                                    ? JebnahTokens.green
+                                                    : JebnahTokens.rose,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 16),
+                                            ElevatedButton(
+                                              onPressed: () {
+                                                if (isSuccess) {
+                                                  walletProvider
+                                                      .setCurrentTabButton(2);
+                                                }
+                                                _pointController.clear();
+                                                Navigator.of(context).pop();
+                                              },
+                                              style: ElevatedButton.styleFrom(
+                                                elevation: 0,
+                                                backgroundColor: isSuccess
+                                                    ? JebnahTokens.green
+                                                    : JebnahTokens.rose,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 24,
+                                                      vertical: 11,
+                                                    ),
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(14),
+                                                ),
+                                              ),
+                                              child: Text(
+                                                getTranslated(
+                                                  isSuccess
+                                                      ? 'check_history'
+                                                      : 'go_back',
+                                                  Get.context!,
+                                                ),
+                                                style: poppinsBold.copyWith(
+                                                  color: Colors.white,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        Positioned(
+                                          top: 0,
+                                          right: 0,
+                                          child: InkWell(
+                                            onTap: () {
+                                              _pointController.clear();
+                                              Navigator.of(context).pop();
+                                            },
+                                            child: Icon(
+                                              Icons.close_rounded,
+                                              color: JebnahTokens.textMuted(
+                                                Get.context!,
+                                              ),
+                                            ),
                                           ),
-                                        ],
-                                      ),
-                                      isDismissible: false,
-                                      willPop: false,
+                                        ),
+                                      ],
                                     ),
-                                  );
-                            }
-                          }
-                        },
-                      );
-              },
-            ),
-          ],
+                                  ),
+                                  isDismissible: false,
+                                  willPop: false,
+                                ),
+                              );
+                        }
+                      }
+                    },
+                  );
+          },
         ),
-      ),
+      ],
     );
   }
 }

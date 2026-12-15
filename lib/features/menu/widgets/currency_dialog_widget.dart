@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../../common/models/currency_model.dart';
 import '../../../common/providers/currency_provider.dart';
 import '../../../localization/language_constraints.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../utill/dimensions.dart';
 import '../../../utill/styles.dart';
 
@@ -38,11 +40,15 @@ class _CurrencyDialogWidgetState extends State<CurrencyDialogWidget> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: Theme.of(context).cardColor,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      backgroundColor: JebnahTokens.card(context),
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: JebnahTokens.border(context)),
+      ),
       child: Container(
         width: 380,
-        padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault),
+        padding: const EdgeInsets.symmetric(vertical: 20),
         child: Consumer<CurrencyProvider>(
           builder: (context, currencyProvider, child) {
             final currencyList = currencyProvider.currencyList;
@@ -52,126 +58,177 @@ class _CurrencyDialogWidgetState extends State<CurrencyDialogWidget> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            getTranslated('select_currency', context),
-                            style: poppinsBold.copyWith(
-                              fontSize: Dimensions.fontSizeLarge,
-                              color: Theme.of(context).textTheme.bodyLarge?.color,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              getTranslated('select_currency', context),
+                              style: poppinsBold.copyWith(
+                                fontSize: Dimensions.fontSizeLarge,
+                                color: JebnahTokens.textPrimary(context),
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            getTranslated('preferred_currency_hint', context),
-                            style: poppinsRegular.copyWith(
-                              fontSize: Dimensions.fontSizeExtraSmall,
-                              color: Theme.of(context).hintColor,
+                            const SizedBox(height: 2),
+                            Text(
+                              getTranslated('preferred_currency_hint', context),
+                              style: poppinsRegular.copyWith(
+                                fontSize: Dimensions.fontSizeExtraSmall,
+                                color: JebnahTokens.textMuted(context),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                       if (_tempSelected?.currencyCode != null)
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
-                            color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(8),
+                            color: JebnahTokens.greenTint(context),
+                            borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
                             _tempSelected!.currencyCode!,
                             style: poppinsBold.copyWith(
                               fontSize: Dimensions.fontSizeSmall,
-                              color: Theme.of(context).primaryColor,
+                              color: JebnahTokens.green,
                             ),
                           ),
                         ),
                     ],
                   ),
                 ),
-                const SizedBox(height: Dimensions.paddingSizeSmall),
-                const Divider(height: 1),
-                
+                const SizedBox(height: 14),
+                Divider(height: 1, color: JebnahTokens.border(context)),
+
                 Flexible(
                   child: currencyList.isEmpty
                       ? Padding(
-                          padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+                          padding: const EdgeInsets.all(24),
                           child: Center(
                             child: Text(
                               getTranslated('no_currency_found', context),
-                              style: poppinsRegular,
+                              style: poppinsRegular.copyWith(
+                                color: JebnahTokens.textMuted(context),
+                              ),
                             ),
                           ),
                         )
                       : ListView.separated(
                           shrinkWrap: true,
-                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          padding: const EdgeInsets.all(14),
                           itemCount: currencyList.length,
-                          separatorBuilder: (context, index) => const Divider(height: 1, indent: 16, endIndent: 16),
+                          separatorBuilder: (_, _) => const SizedBox(height: 8),
                           itemBuilder: (context, index) {
                             final currency = currencyList[index];
-                            final isSelected = _tempSelected?.currencyCode?.toUpperCase() == currency.currencyCode?.toUpperCase();
+                            final bool isSelected =
+                                _tempSelected?.currencyCode?.toUpperCase() ==
+                                currency.currencyCode?.toUpperCase();
 
                             return InkWell(
+                              borderRadius: BorderRadius.circular(14),
                               onTap: () {
                                 setState(() {
                                   _tempSelected = currency;
                                 });
                               },
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 12,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: isSelected
+                                      ? JebnahTokens.greenTint(context)
+                                      : JebnahTokens.surface(context),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? JebnahTokens.green
+                                        : JebnahTokens.border(context),
+                                    width: isSelected ? 1.5 : 1,
+                                  ),
+                                ),
                                 child: Row(
                                   children: [
                                     Container(
-                                      width: 44,
-                                      height: 44,
+                                      width: 42,
+                                      height: 42,
                                       alignment: Alignment.center,
                                       decoration: BoxDecoration(
                                         color: isSelected
-                                            ? Theme.of(context).primaryColor.withValues(alpha: 0.15)
-                                            : Theme.of(context).hintColor.withValues(alpha: 0.08),
+                                            ? JebnahTokens.green.withValues(
+                                                alpha: 0.18,
+                                              )
+                                            : JebnahTokens.card(context),
                                         shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: isSelected
+                                              ? JebnahTokens.green
+                                              : JebnahTokens.border(context),
+                                        ),
                                       ),
                                       child: Text(
                                         currency.currencySymbol ?? '',
                                         style: poppinsBold.copyWith(
                                           fontSize: Dimensions.fontSizeDefault,
-                                          color: isSelected ? Theme.of(context).primaryColor : Theme.of(context).textTheme.bodyLarge?.color,
+                                          color: isSelected
+                                              ? JebnahTokens.green
+                                              : JebnahTokens.textPrimary(
+                                                  context,
+                                                ),
                                         ),
                                       ),
                                     ),
-                                    const SizedBox(width: 14),
+                                    const SizedBox(width: 12),
                                     Expanded(
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
                                           Row(
                                             children: [
                                               Text(
                                                 currency.currencyCode ?? '',
                                                 style: poppinsBold.copyWith(
-                                                  fontSize: Dimensions.fontSizeDefault,
-                                                  color: isSelected ? Theme.of(context).primaryColor : Theme.of(context).textTheme.bodyLarge?.color,
+                                                  fontSize:
+                                                      Dimensions.fontSizeDefault,
+                                                  color:
+                                                      JebnahTokens.textPrimary(
+                                                        context,
+                                                      ),
                                                 ),
                                               ),
                                               if (currency.isBase == true) ...[
                                                 const SizedBox(width: 6),
                                                 Container(
-                                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 6,
+                                                        vertical: 2,
+                                                      ),
                                                   decoration: BoxDecoration(
-                                                    color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
-                                                    borderRadius: BorderRadius.circular(4),
+                                                    color: JebnahTokens.greenTint(
+                                                      context,
+                                                    ),
+                                                    borderRadius:
+                                                        BorderRadius.circular(6),
                                                   ),
                                                   child: Text(
-                                                    getTranslated('base_currency', context),
+                                                    getTranslated(
+                                                      'base_currency',
+                                                      context,
+                                                    ),
                                                     style: poppinsMedium.copyWith(
                                                       fontSize: 10,
-                                                      color: Theme.of(context).primaryColor,
+                                                      color: JebnahTokens.green,
                                                     ),
                                                   ),
                                                 ),
@@ -181,23 +238,24 @@ class _CurrencyDialogWidgetState extends State<CurrencyDialogWidget> {
                                           Text(
                                             _getCurrencyName(context, currency),
                                             style: poppinsRegular.copyWith(
-                                              fontSize: Dimensions.fontSizeSmall,
-                                              color: Theme.of(context).hintColor,
+                                              fontSize:
+                                                  Dimensions.fontSizeSmall,
+                                              color: JebnahTokens.textMuted(
+                                                context,
+                                              ),
                                             ),
                                           ),
                                         ],
                                       ),
                                     ),
-                                    Container(
-                                      width: 22,
-                                      height: 22,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: isSelected ? Theme.of(context).primaryColor : Theme.of(context).hintColor.withValues(alpha: 0.4),
-                                          width: isSelected ? 6.5 : 2,
-                                        ),
-                                      ),
+                                    Icon(
+                                      isSelected
+                                          ? Icons.check_circle_rounded
+                                          : Icons.radio_button_unchecked_rounded,
+                                      color: isSelected
+                                          ? JebnahTokens.green
+                                          : JebnahTokens.textMuted(context),
+                                      size: 22,
                                     ),
                                   ],
                                 ),
@@ -207,24 +265,29 @@ class _CurrencyDialogWidgetState extends State<CurrencyDialogWidget> {
                         ),
                 ),
 
-                const Divider(height: 1),
-                const SizedBox(height: 10),
+                Divider(height: 1, color: JebnahTokens.border(context)),
+                const SizedBox(height: 14),
 
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Row(
                     children: [
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () => Navigator.pop(context),
                           style: OutlinedButton.styleFrom(
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                            side: BorderSide(color: Theme.of(context).hintColor.withValues(alpha: 0.4)),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            side: BorderSide(
+                              color: JebnahTokens.border(context),
+                            ),
                           ),
                           child: Text(
                             getTranslated('cancel', context),
-                            style: poppinsRegular.copyWith(
-                              color: Theme.of(context).hintColor,
+                            style: poppinsSemiBold.copyWith(
+                              color: JebnahTokens.textPrimary(context),
                             ),
                           ),
                         ),
@@ -239,14 +302,16 @@ class _CurrencyDialogWidgetState extends State<CurrencyDialogWidget> {
                             Navigator.pop(context);
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Theme.of(context).primaryColor,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            elevation: 0,
+                            backgroundColor: JebnahTokens.green,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
                           ),
                           child: Text(
                             getTranslated('ok', context),
-                            style: poppinsBold.copyWith(
-                              color: Colors.white,
-                            ),
+                            style: poppinsBold.copyWith(color: Colors.white),
                           ),
                         ),
                       ),

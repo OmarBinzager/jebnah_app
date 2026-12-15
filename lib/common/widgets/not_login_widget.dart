@@ -2,69 +2,124 @@ import 'package:flutter/material.dart';
 import '../../../../common/enums/footer_type_enum.dart';
 import '../../../../helper/responsive_helper.dart';
 import '../../../../helper/route_helper.dart';
-import '../../../../localization/app_localization.dart';
-import '../../../../utill/images.dart';
+import '../../../../localization/language_constraints.dart';
+import '../../../../theme/jebnah_design_tokens.dart';
 import '../../../../utill/styles.dart';
-import '../../../../common/widgets/custom_button_widget.dart';
-
 import 'footer_web_widget.dart';
 
 class NotLoggedInWidget extends StatelessWidget {
-  const NotLoggedInWidget({super.key});
+  final String? title;
+  final String? subtitle;
+
+  const NotLoggedInWidget({
+    super.key,
+    this.title,
+    this.subtitle,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final bool isDesktop = ResponsiveHelper.isDesktop(context);
+    final bool isDark = JebnahTokens.isDark(context);
+
     return CustomScrollView(
+      physics: const BouncingScrollPhysics(),
       slivers: [
         SliverToBoxAdapter(
           child: Center(
             child: Container(
               padding: EdgeInsets.symmetric(
-                vertical: ResponsiveHelper.isDesktop(context) ? 50 : 0,
+                horizontal: 28,
+                vertical: isDesktop ? 60 : 24,
               ),
-              height: ResponsiveHelper.isDesktop(context)
-                  ? null
-                  : MediaQuery.of(context).size.height * 0.8,
+              constraints: BoxConstraints(
+                minHeight: isDesktop
+                    ? 460
+                    : MediaQuery.sizeOf(context).height * 0.72,
+              ),
               child: Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Image.asset(
-                      Images.orderPlaced,
-                      width: MediaQuery.of(context).size.height * 0.25,
-                      height: MediaQuery.of(context).size.height * 0.25,
-                      color: Theme.of(context).primaryColor,
+                      'assets/image/guest_mode.png',
+                      width: 120,
+                      height: 120,
+                      fit: BoxFit.contain,
                     ),
-                    SizedBox(height: MediaQuery.of(context).size.height * 0.03),
-
+                    const SizedBox(height: 22),
                     Text(
-                      'guest_mode'.tr,
-                      style: poppinsRegular.copyWith(
-                        fontSize: MediaQuery.of(context).size.height * 0.023,
-                      ),
+                      title ??
+                          getTranslated('currently_browsing_as_guest', context),
                       textAlign: TextAlign.center,
-                    ),
-                    SizedBox(height: MediaQuery.of(context).size.height * 0.02),
-
-                    Text(
-                      'now_you_are_in_guest_mode'.tr,
-                      style: poppinsRegular.copyWith(
-                        fontSize: MediaQuery.of(context).size.height * 0.0175,
+                      style: poppinsBold.copyWith(
+                        fontSize: 17,
+                        color: JebnahTokens.textPrimary(context),
                       ),
-                      textAlign: TextAlign.center,
                     ),
-                    SizedBox(height: MediaQuery.of(context).size.height * 0.03),
-
+                    const SizedBox(height: 10),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 300),
+                      child: Text(
+                        subtitle ??
+                            getTranslated('guest_mode_subtitle', context),
+                        textAlign: TextAlign.center,
+                        style: poppinsRegular.copyWith(
+                          fontSize: 13.5,
+                          color: JebnahTokens.textMuted(context),
+                          height: 1.55,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
                     SizedBox(
-                      width: 100,
-                      height: 45,
-                      child: CustomButtonWidget(
-                        buttonText: 'login'.tr,
+                      width: 215,
+                      height: 48,
+                      child: ElevatedButton(
                         onPressed: () {
                           RouteHelper.getLoginRoute(
                             action: RouteAction.pushNamedAndRemoveUntil,
                           );
                         },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: isDark
+                              ? JebnahTokens.green
+                              : JebnahTokens.navyDark,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                        ),
+                        child: Text(
+                          getTranslated('login', context),
+                          style: poppinsBold.copyWith(
+                            fontSize: 14.5,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () {
+                        RouteHelper.getCreateAccount();
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        child: Text(
+                          getTranslated('create_new_account', context),
+                          style: poppinsSemiBold.copyWith(
+                            fontSize: 13.5,
+                            color: JebnahTokens.green,
+                            decoration: TextDecoration.underline,
+                            decorationColor: JebnahTokens.green,
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -73,8 +128,8 @@ class NotLoggedInWidget extends StatelessWidget {
             ),
           ),
         ),
-
-        const FooterWebWidget(footerType: FooterType.sliver),
+        if (ResponsiveHelper.isWeb())
+          const FooterWebWidget(footerType: FooterType.sliver),
       ],
     );
   }

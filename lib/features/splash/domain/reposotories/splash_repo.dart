@@ -34,7 +34,7 @@ class SplashRepo extends DataSyncRepo {
       await sharedPreferences!.setStringList(AppConstants.cartList, []);
     }
     if (!sharedPreferences!.containsKey(AppConstants.onBoardingSkip)) {
-      await sharedPreferences!.setBool(AppConstants.onBoardingSkip, true);
+      await sharedPreferences!.setBool(AppConstants.onBoardingSkip, false);
     }
 
     return true;
@@ -69,7 +69,7 @@ class SplashRepo extends DataSyncRepo {
   }
 
   bool showIntro() {
-    return false;
+    return !(sharedPreferences!.getBool(AppConstants.onBoardingSkip) ?? false);
   }
 
   Future<ApiResponseModel> getOfflinePaymentMethod() async {

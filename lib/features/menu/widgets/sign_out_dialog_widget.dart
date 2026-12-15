@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../../common/widgets/custom_loader_widget.dart';
+import '../../../common/widgets/jebnah_icon.dart';
+import '../../../features/auth/providers/auth_provider.dart';
+import '../../../helper/custom_snackbar_helper.dart';
 import '../../../helper/responsive_helper.dart';
 import '../../../helper/route_helper.dart';
 import '../../../localization/language_constraints.dart';
-import '../../../features/auth/providers/auth_provider.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../utill/dimensions.dart';
 import '../../../utill/styles.dart';
-import '../../../common/widgets/custom_loader_widget.dart';
-import '../../../helper/custom_snackbar_helper.dart';
-import 'package:provider/provider.dart';
 
 class SignOutDialogWidget extends StatelessWidget {
   const SignOutDialogWidget({super.key});
@@ -16,112 +19,107 @@ class SignOutDialogWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<AuthProvider>(
       builder: (context, auth, child) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        child: SizedBox(
-          width: 300,
+        backgroundColor: JebnahTokens.card(context),
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: JebnahTokens.border(context)),
+        ),
+        child: Container(
+          width: 340,
+          padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const SizedBox(height: 20),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(30),
-                child: Icon(
-                  Icons.contact_support,
-                  size: 50,
-                  color: Theme.of(context).primaryColor,
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: JebnahTokens.rose.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: const Center(
+                  child: JebnahIcon(
+                    JebnahIcons.logoutLine,
+                    size: 30,
+                    color: JebnahTokens.rose,
+                  ),
                 ),
               ),
-
-              Padding(
-                padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-                child: Text(
-                  getTranslated('want_to_sign_out', context),
-                  style: poppinsBold,
-                  textAlign: TextAlign.center,
+              const SizedBox(height: 18),
+              Text(
+                getTranslated('want_to_sign_out', context),
+                style: poppinsBold.copyWith(
+                  fontSize: Dimensions.fontSizeLarge,
+                  color: JebnahTokens.textPrimary(context),
                 ),
+                textAlign: TextAlign.center,
               ),
-
-              Divider(
-                height: 0,
-                color: Theme.of(context).hintColor.withValues(alpha: 0.6),
-              ),
-              !auth.isLoading
-                  ? Row(
-                      children: [
-                        Expanded(
-                          child: InkWell(
-                            onTap: () async {
-                              auth.signOut().then((value) {
-                                if (context.mounted) {
-                                  showCustomSnackBarHelper(
-                                    getTranslated('logout_successful', context),
-                                    isError: false,
-                                  );
-
-                                  if (ResponsiveHelper.isWeb()) {
-                                    RouteHelper.getMainRoute(
-                                      action:
-                                          RouteAction.pushNamedAndRemoveUntil,
-                                    );
-                                  } else {
-                                    RouteHelper.getLoginRoute(
-                                      action:
-                                          RouteAction.pushNamedAndRemoveUntil,
-                                    );
-                                  }
-                                }
-                              });
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.all(
-                                Dimensions.paddingSizeSmall,
-                              ),
-                              alignment: Alignment.center,
-                              decoration: const BoxDecoration(
-                                borderRadius: BorderRadius.only(
-                                  bottomLeft: Radius.circular(10),
-                                ),
-                              ),
-                              child: Text(
-                                getTranslated('yes', context),
-                                style: poppinsBold.copyWith(
-                                  color: Theme.of(context).primaryColor,
-                                ),
-                              ),
-                            ),
+              const SizedBox(height: 24),
+              if (auth.isLoading)
+                const Center(
+                  child: CustomLoaderWidget(color: JebnahTokens.rose),
+                )
+              else
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(context),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          side: BorderSide(color: JebnahTokens.border(context)),
+                        ),
+                        child: Text(
+                          getTranslated('no', context),
+                          style: poppinsSemiBold.copyWith(
+                            color: JebnahTokens.textPrimary(context),
                           ),
                         ),
-
-                        Expanded(
-                          child: InkWell(
-                            onTap: () => Navigator.pop(context),
-                            child: Container(
-                              padding: const EdgeInsets.all(
-                                Dimensions.paddingSizeSmall,
-                              ),
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).primaryColor,
-                                borderRadius: const BorderRadius.only(
-                                  bottomRight: Radius.circular(10),
-                                ),
-                              ),
-                              child: Text(
-                                getTranslated('no', context),
-                                style: poppinsBold.copyWith(
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    )
-                  : Center(
-                      child: CustomLoaderWidget(
-                        color: Theme.of(context).primaryColor,
                       ),
                     ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () async {
+                          auth.signOut().then((value) {
+                            if (context.mounted) {
+                              showCustomSnackBarHelper(
+                                getTranslated('logout_successful', context),
+                                isError: false,
+                              );
+
+                              if (ResponsiveHelper.isWeb()) {
+                                RouteHelper.getMainRoute(
+                                  action: RouteAction.pushNamedAndRemoveUntil,
+                                );
+                              } else {
+                                RouteHelper.getLoginRoute(
+                                  action: RouteAction.pushNamedAndRemoveUntil,
+                                );
+                              }
+                            }
+                          });
+                        },
+                        style: ElevatedButton.styleFrom(
+                          elevation: 0,
+                          backgroundColor: JebnahTokens.rose,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: Text(
+                          getTranslated('yes', context),
+                          style: poppinsBold.copyWith(color: Colors.white),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
             ],
           ),
         ),

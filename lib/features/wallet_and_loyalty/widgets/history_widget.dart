@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../../common/widgets/custom_directionality_widget.dart';
+import '../../../features/splash/providers/splash_provider.dart';
 import '../../../features/wallet_and_loyalty/domain/models/wallet_model.dart';
 import '../../../helper/date_converter_helper.dart';
 import '../../../helper/price_converter_helper.dart';
-import '../../../helper/responsive_helper.dart';
 import '../../../localization/language_constraints.dart';
-import '../../../features/splash/providers/splash_provider.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../utill/dimensions.dart';
 import '../../../utill/images.dart';
 import '../../../utill/styles.dart';
-import '../../../common/widgets/custom_directionality_widget.dart';
-import 'package:provider/provider.dart';
 
 class HistoryWidget extends StatelessWidget {
   final int index;
@@ -24,80 +25,83 @@ class HistoryWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final item = data![index];
+
     return Container(
-      margin: const EdgeInsets.only(bottom: Dimensions.paddingSizeExtraSmall),
+      margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(
-          color: Theme.of(
-            context,
-          ).textTheme.bodyLarge!.color!.withValues(alpha: 0.08),
-        ),
+        color: JebnahTokens.card(context),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: JebnahTokens.border(context)),
       ),
-      padding: const EdgeInsets.symmetric(
-        vertical: Dimensions.paddingSizeExtraSmall,
-        horizontal: Dimensions.paddingSizeDefault,
-      ),
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Image.asset(
-                formEarning ? Images.earningImage : Images.convertedImage,
-                width: 20,
-                height: 20,
-                color: Theme.of(context).primaryColor,
-              ),
-              const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-              Text(
-                getTranslated(data![index].transactionType, context),
-                style: poppinsRegular.copyWith(
-                  fontSize: Dimensions.fontSizeDefault,
-                  color: Theme.of(context).disabledColor,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-              if (data![index].createdAt != null)
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: formEarning
+                  ? JebnahTokens.greenTint(context)
+                  : JebnahTokens.surfaceMuted(context),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            padding: const EdgeInsets.all(9),
+            child: Image.asset(
+              formEarning ? Images.earningImage : Images.convertedImage,
+              color: formEarning
+                  ? JebnahTokens.green
+                  : JebnahTokens.textPrimary(context),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
-                  DateConverterHelper.formatDate(data![index].createdAt!),
-                  style: poppinsRegular.copyWith(
-                    fontSize: Dimensions.fontSizeSmall,
-                    color: Theme.of(context).disabledColor,
+                  getTranslated(item.transactionType ?? '', context),
+                  style: poppinsSemiBold.copyWith(
+                    fontSize: Dimensions.fontSizeDefault,
+                    color: JebnahTokens.textPrimary(context),
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-              const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-            ],
+                if (item.createdAt != null) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    DateConverterHelper.formatDate(item.createdAt!),
+                    style: poppinsRegular.copyWith(
+                      fontSize: Dimensions.fontSizeExtraSmall,
+                      color: JebnahTokens.textMuted(context),
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ],
+            ),
           ),
-
+          const SizedBox(width: 10),
           Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                '${formEarning ? data![index].credit : data![index].debit}',
-                style: poppinsMedium.copyWith(
-                  fontSize: Dimensions.fontSizeExtraLarge,
+                '${formEarning ? '+' : '-'}${formEarning ? item.credit : item.debit}',
+                style: poppinsBold.copyWith(
+                  fontSize: 16,
+                  color: formEarning
+                      ? JebnahTokens.green
+                      : JebnahTokens.textPrimary(context),
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
               Text(
                 getTranslated('points', context),
                 style: poppinsRegular.copyWith(
-                  fontSize: Dimensions.fontSizeDefault,
-                  color: Theme.of(context).disabledColor,
+                  fontSize: 11,
+                  color: JebnahTokens.textMuted(context),
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
@@ -113,71 +117,90 @@ class WalletHistory extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    bool isDebit = transaction!.debit! > 0;
+    final bool isDebit = (transaction?.debit ?? 0) > 0;
+    final Color accent = isDebit ? JebnahTokens.rose : JebnahTokens.green;
+    final Color accentBg = isDebit
+        ? JebnahTokens.rose.withValues(alpha: 0.12)
+        : JebnahTokens.greenTint(context);
+    final String currencySymbol =
+        Provider.of<SplashProvider>(
+          context,
+          listen: false,
+        ).configModel?.currencySymbol ??
+        '';
 
     return Container(
-      padding: EdgeInsets.symmetric(
-        vertical: ResponsiveHelper.isDesktop(context)
-            ? Dimensions.paddingSizeDefault
-            : 0,
-      ),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(Dimensions.radiusSizeDefault),
-        color: Theme.of(context).cardColor,
-        boxShadow: [
-          BoxShadow(
-            color: Theme.of(context).primaryColor.withValues(alpha: 0.08),
-            blurRadius: 30,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(16),
+        color: JebnahTokens.card(context),
+        border: Border.all(color: JebnahTokens.border(context)),
       ),
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: isDebit
-              ? Theme.of(context).colorScheme.error.withGreen(100)
-              : Theme.of(context).primaryColor,
-          child: Text(
-            '${isDebit ? '-' : '+'}${Provider.of<SplashProvider>(context, listen: false).configModel?.currencySymbol}',
-            style: poppinsRegular.copyWith(
-              fontSize: Dimensions.fontSizeLarge,
-              color: Colors.white,
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: accentBg,
+              shape: BoxShape.circle,
+            ),
+            child: Center(
+              child: Text(
+                '${isDebit ? '-' : '+'}$currencySymbol',
+                style: poppinsBold.copyWith(
+                  fontSize: Dimensions.fontSizeDefault,
+                  color: accent,
+                ),
+              ),
             ),
           ),
-        ),
-        title: CustomDirectionalityWidget(
-          child: Text(
-            PriceConverterHelper.convertPrice(
-              context,
-              isDebit ? transaction!.debit : transaction!.credit,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CustomDirectionalityWidget(
+                  child: Text(
+                    PriceConverterHelper.convertPrice(
+                      context,
+                      isDebit ? transaction!.debit : transaction!.credit,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
+                    style: poppinsBold.copyWith(
+                      fontSize: 16,
+                      color: accent,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  getTranslated(transaction!.transactionType ?? '', context),
+                  style: poppinsRegular.copyWith(
+                    fontSize: Dimensions.fontSizeSmall,
+                    color: JebnahTokens.textMuted(context),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ),
-            overflow: TextOverflow.ellipsis,
-            maxLines: 1,
-            style: poppinsBold.copyWith(fontSize: Dimensions.fontSizeLarge),
           ),
-        ),
-        subtitle: Text(
-          getTranslated(transaction!.transactionType, context),
-          style: poppinsRegular.copyWith(
-            fontSize: Dimensions.fontSizeDefault,
-            color: Theme.of(context).disabledColor,
-          ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        trailing: transaction!.createdAt != null
-            ? Text(
-                DateConverterHelper.formatDate(
-                  transaction!.createdAt!.toLocal(),
-                ),
-                style: poppinsRegular.copyWith(
-                  fontSize: Dimensions.fontSizeSmall,
-                  color: Theme.of(context).disabledColor,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              )
-            : const SizedBox(),
+          if (transaction!.createdAt != null) ...[
+            const SizedBox(width: 8),
+            Text(
+              DateConverterHelper.formatDate(
+                transaction!.createdAt!.toLocal(),
+              ),
+              style: poppinsRegular.copyWith(
+                fontSize: Dimensions.fontSizeExtraSmall,
+                color: JebnahTokens.textMuted(context),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

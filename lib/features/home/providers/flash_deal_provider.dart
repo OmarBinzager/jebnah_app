@@ -20,6 +20,60 @@ class FlashDealProvider extends ChangeNotifier {
   int? get currentIndex => _currentIndex;
   ProductModel? get flashDealModel => _flashDealModel;
 
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  DateTime? _parseEndDate(String? rawEndDate) {
+    if (rawEndDate == null || rawEndDate.trim().isEmpty) return null;
+    final String trimmed = rawEndDate.trim();
+    try {
+      // Date-only string from Laravel (e.g. "2026-12-31") -> end of that local day
+      if (RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(trimmed)) {
+        final DateTime? parsed = DateTime.tryParse(trimmed);
+        if (parsed != null) {
+          return DateTime(parsed.year, parsed.month, parsed.day, 23, 59, 59);
+        }
+      }
+      final DateTime? isoParsed = DateTime.tryParse(trimmed);
+      if (isoParsed != null) {
+        return isoParsed.isUtc ? isoParsed.toLocal() : isoParsed;
+      }
+      return DateConverterHelper.isoStringToLocalDate(trimmed)
+          .add(const Duration(days: 1));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _startCountdownFromModel() {
+    final DateTime? endTime = _parseEndDate(_flashDealModel?.flashDeal?.endDate);
+    _timer?.cancel();
+    _timer = null;
+
+    if (endTime == null) {
+      _duration = null;
+      return;
+    }
+
+    final Duration diff = endTime.difference(DateTime.now());
+    _duration = diff.isNegative ? Duration.zero : diff;
+
+    if (_duration! > Duration.zero) {
+      _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+        if (_duration == null || _duration!.inSeconds <= 0) {
+          _duration = Duration.zero;
+          timer.cancel();
+        } else {
+          _duration = _duration! - const Duration(seconds: 1);
+        }
+        notifyListeners();
+      });
+    }
+  }
+
   Future<void> getFlashDealProducts(int offset, {bool isUpdate = true}) async {
     if (offset == 1) {
       _flashDealModel = null;
@@ -41,20 +95,7 @@ class FlashDealProvider extends ChangeNotifier {
         ),
         onResponse: (data, _) {
           _flashDealModel = ProductModel.fromJson(data);
-
-          if (_flashDealModel?.flashDeal?.endDate != null) {
-            DateTime endTime = DateConverterHelper.isoStringToLocalDate(
-              _flashDealModel!.flashDeal!.endDate!,
-            ).add(const Duration(days: 1));
-            _duration = endTime.difference(DateTime.now());
-
-            _timer?.cancel();
-            _timer = null;
-            _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-              _duration = _duration! - const Duration(seconds: 1);
-              notifyListeners();
-            });
-          }
+          _startCountdownFromModel();
           notifyListeners();
         },
       );
@@ -64,36 +105,12 @@ class FlashDealProvider extends ChangeNotifier {
         source: DataSourceEnum.client,
       );
       if (response.response?.statusCode == 200) {
-        if (offset == 1) {
-          _flashDealModel = ProductModel.fromJson(response.response?.data);
-        } else {
-          _flashDealModel?.offset = ProductModel.fromJson(
-            response.response?.data,
-          ).offset;
-          _flashDealModel?.totalSize = ProductModel.fromJson(
-            response.response?.data,
-          ).totalSize;
-          _flashDealModel?.flashDeal = ProductModel.fromJson(
-            response.response?.data,
-          ).flashDeal;
-          _flashDealModel?.products?.addAll(
-            ProductModel.fromJson(response.response?.data).products ?? [],
-          );
-        }
-
-        if (_flashDealModel?.flashDeal?.endDate != null) {
-          DateTime endTime = DateConverterHelper.isoStringToLocalDate(
-            _flashDealModel!.flashDeal!.endDate!,
-          ).add(const Duration(days: 1));
-          _duration = endTime.difference(DateTime.now());
-
-          _timer?.cancel();
-          _timer = null;
-          _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-            _duration = _duration! - const Duration(seconds: 1);
-            notifyListeners();
-          });
-        }
+        final parsed = ProductModel.fromJson(response.response?.data);
+        _flashDealModel?.offset = parsed.offset;
+        _flashDealModel?.totalSize = parsed.totalSize;
+        _flashDealModel?.flashDeal = parsed.flashDeal;
+        _flashDealModel?.products?.addAll(parsed.products ?? []);
+        _startCountdownFromModel();
       } else {
         ApiCheckerHelper.checkApi(response);
       }

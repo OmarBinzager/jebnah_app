@@ -1,26 +1,19 @@
 import 'package:flutter/material.dart';
-
+import 'package:provider/provider.dart';
+import '../../../common/widgets/custom_image_widget.dart';
+import '../../../common/widgets/jebnah_icon.dart';
+import '../../../features/category/providers/category_provider.dart';
 import '../../../features/home/widgets/category_shimmer_widget.dart';
+import '../../../features/splash/providers/splash_provider.dart';
 import '../../../helper/responsive_helper.dart';
 import '../../../helper/route_helper.dart';
 import '../../../localization/language_constraints.dart';
-import '../../../features/category/providers/category_provider.dart';
-import '../../../features/splash/providers/splash_provider.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../utill/dimensions.dart';
 import '../../../utill/styles.dart';
-import '../../../common/widgets/custom_image_widget.dart';
 
-import 'package:provider/provider.dart';
-
-class CategoryWidget extends StatefulWidget {
+class CategoryWidget extends StatelessWidget {
   const CategoryWidget({super.key});
-
-  @override
-  State<CategoryWidget> createState() => _CategoryWidgetState();
-}
-
-class _CategoryWidgetState extends State<CategoryWidget> {
-  final ScrollController _scrollController = ScrollController();
 
   @override
   Widget build(BuildContext context) {
@@ -28,195 +21,210 @@ class _CategoryWidgetState extends State<CategoryWidget> {
       context,
       listen: false,
     );
+    final bool isDesktop = ResponsiveHelper.isDesktop(context);
+    final bool isDark = JebnahTokens.isDark(context);
 
     return Consumer<CategoryProvider>(
       builder: (context, categoryProvider, child) {
-        final categoryList = categoryProvider.categoryList ?? [];
+        if (categoryProvider.categoryList == null) {
+          return const CategoriesShimmerWidget();
+        }
+        final categoryList = categoryProvider.categoryList!;
+        if (categoryList.isEmpty) {
+          return const SizedBox.shrink();
+        }
 
-        final bool isDesktop = ResponsiveHelper.isDesktop(context);
-        final double itemWidth = isDesktop ? 120 : 68;
-        final double circleSize = isDesktop ? 100 : 54;
-        final double iconSize = isDesktop ? 50 : 28;
-        final double spacingBetween =
-            isDesktop ? Dimensions.paddingSizeSmall : 4.0;
-        final double marginRight =
-            isDesktop ? Dimensions.paddingSizeDefault : Dimensions.paddingSizeSmall;
+        // Desktop: clean horizontal scrollable row
+        if (isDesktop) {
+          return SizedBox(
+            height: 138,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(
+                horizontal: Dimensions.paddingSizeDefault,
+                vertical: 10,
+              ),
+              itemCount: categoryList.length + 1,
+              separatorBuilder: (_, _) => const SizedBox(width: 14),
+              itemBuilder: (context, index) {
+                if (index == categoryList.length) {
+                  return _buildMoreTile(context, size: 76, isDark: isDark);
+                }
+                final category = categoryList[index];
+                return _buildCategoryTile(
+                  context,
+                  name: category.name ?? '',
+                  imageUrl:
+                      '${splashProvider.baseUrls?.categoryImageUrl}/${category.image}',
+                  size: 76,
+                  onTap: () {
+                    categoryProvider.onChangeSelectIndex(-1, notify: false);
+                    RouteHelper.getCategoryProductsRoute(
+                      categoryId: '${category.id}',
+                      categoryName: '${category.name}',
+                    );
+                  },
+                );
+              },
+            ),
+          );
+        }
 
-        return categoryProvider.categoryList == null
-            ? const CategoriesShimmerWidget()
-            : (categoryList.isNotEmpty)
-            ? Column(
-                children: [
-                  SizedBox(height: isDesktop ? 30 : 8),
+        // Mobile: Exact 2-row × 5-column circular grid (9 categories + "المزيد")
+        final int maxCategories =
+            categoryList.length > 9 ? 9 : categoryList.length;
+        final int totalItems = maxCategories + 1;
 
-                  // قائمة الفئات الأفقية مع إمكانية التمرير
-                  SizedBox(
-                    height: isDesktop ? 150 : 96,
-                    child: ListView.builder(
-                      controller: _scrollController,
-                      scrollDirection: Axis.horizontal,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isDesktop
-                            ? Dimensions.paddingSizeDefault
-                            : Dimensions.paddingSizeSmall,
-                        vertical: isDesktop
-                            ? Dimensions.paddingSizeSmall
-                            : 2.0,
-                      ),
-                      physics: const BouncingScrollPhysics(),
-                      // إضافة عنصر إضافي لعرض الكل
-                      itemCount: categoryList.length + 1,
-                      itemBuilder: (context, index) {
-                        // إذا كان هذا هو العنصر الأخير (عرض الكل)
-                        if (index == categoryList.length) {
-                          return Container(
-                            width: itemWidth,
-                            margin: EdgeInsets.only(
-                              right: marginRight,
-                            ),
-                            child: InkWell(
-                              onTap: () {
-                                RouteHelper.getAllCategoryScreen();
-                              },
-                              child: Column(
-                                children: [
-                                  // أيقونة عرض الكل
-                                  Container(
-                                    height: circleSize,
-                                    width: circleSize,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: Theme.of(context).primaryColor,
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(
-                                            alpha: 0.1,
-                                          ),
-                                          blurRadius: 5,
-                                          offset: const Offset(0, 2),
-                                        ),
-                                      ],
-                                    ),
-                                    child: Icon(
-                                      Icons.view_list_rounded,
-                                      color: Colors.white,
-                                      size: iconSize,
-                                    ),
-                                  ),
-
-                                  SizedBox(
-                                    height: spacingBetween,
-                                  ),
-
-                                  // نص عرض الكل
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal:
-                                          Dimensions.paddingSizeExtraSmall,
-                                    ),
-                                    child: Text(
-                                      getTranslated('view_all', context),
-                                      style: poppinsMedium.copyWith(
-                                        fontSize: isDesktop
-                                            ? Dimensions.fontSizeDefault
-                                            : Dimensions.fontSizeExtraSmall,
-                                        color: Theme.of(context).primaryColor,
-                                      ),
-                                      textAlign: TextAlign.center,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        }
-
-                        // عرض الفئات العادية
-                        final category = categoryList[index];
-                        return Container(
-                          width: itemWidth,
-                          margin: EdgeInsets.only(
-                            right: marginRight,
-                          ),
-                          child: InkWell(
-                            onTap: () {
-                              categoryProvider.onChangeSelectIndex(
-                                -1,
-                                notify: false,
-                              );
-                              RouteHelper.getCategoryProductsRoute(
-                                categoryId: '${category.id}',
-                                categoryName: '${category.name}',
-                              );
-                            },
-                            child: Column(
-                              children: [
-                                // صورة الفئة
-                                Container(
-                                  height: circleSize,
-                                  width: circleSize,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: Theme.of(context).cardColor,
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.black.withValues(
-                                          alpha: 0.05,
-                                        ),
-                                        blurRadius: 5,
-                                        offset: const Offset(0, 2),
-                                      ),
-                                    ],
-                                  ),
-                                  child: ClipOval(
-                                    child: CustomImageWidget(
-                                      image:
-                                          '${splashProvider.baseUrls?.categoryImageUrl}/${category.image}',
-                                      fit: BoxFit.cover,
-                                      height: circleSize,
-                                      width: circleSize,
-                                    ),
-                                  ),
-                                ),
-
-                                SizedBox(
-                                  height: spacingBetween,
-                                ),
-
-                                // اسم الفئة
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal:
-                                        Dimensions.paddingSizeExtraSmall,
-                                  ),
-                                  child: Text(
-                                    category.name ?? '',
-                                    style: poppinsRegular.copyWith(
-                                      fontSize: isDesktop
-                                          ? Dimensions.fontSizeSmall
-                                          : Dimensions.fontSizeExtraSmall,
-                                      color: Theme.of(
-                                        context,
-                                      ).textTheme.bodyLarge?.color,
-                                    ),
-                                    textAlign: TextAlign.center,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              )
-            : const SizedBox();
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
+          child: GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: EdgeInsets.zero,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 5,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 12,
+              childAspectRatio: 0.78,
+            ),
+            itemCount: totalItems,
+            itemBuilder: (context, index) {
+              if (index == maxCategories) {
+                return _buildMoreTile(context, size: 54, isDark: isDark);
+              }
+              final category = categoryList[index];
+              return _buildCategoryTile(
+                context,
+                name: category.name ?? '',
+                imageUrl:
+                    '${splashProvider.baseUrls?.categoryImageUrl}/${category.image}',
+                size: 54,
+                onTap: () {
+                  categoryProvider.onChangeSelectIndex(-1, notify: false);
+                  RouteHelper.getCategoryProductsRoute(
+                    categoryId: '${category.id}',
+                    categoryName: '${category.name}',
+                  );
+                },
+              );
+            },
+          ),
+        );
       },
+    );
+  }
+
+  Widget _buildCategoryTile(
+    BuildContext context, {
+    required String name,
+    required String imageUrl,
+    required double size,
+    required VoidCallback onTap,
+  }) {
+    final bool isDark = JebnahTokens.isDark(context);
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: isDark
+                  ? JebnahTokens.navyCardDark
+                  : JebnahTokens.navyMid,
+              border: Border.all(
+                color: isDark
+                    ? JebnahTokens.borderDark
+                    : JebnahTokens.borderLight,
+                width: 1,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: JebnahTokens.navyDark.withValues(
+                    alpha: isDark ? 0.30 : 0.08,
+                  ),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: ClipOval(
+              child: CustomImageWidget(
+                image: imageUrl,
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: poppinsMedium.copyWith(
+              fontSize: 11,
+              color: JebnahTokens.textPrimary(context),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMoreTile(
+    BuildContext context, {
+    required double size,
+    required bool isDark,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () => RouteHelper.getAllCategoryScreen(),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: isDark ? JebnahTokens.green : JebnahTokens.navyMid,
+              boxShadow: [
+                BoxShadow(
+                  color: (isDark ? JebnahTokens.green : JebnahTokens.navyMid)
+                      .withValues(alpha: 0.28),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: const Center(
+              child: JebnahIcon(
+                JebnahIcons.categoriesFill,
+                size: 24,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            getTranslated('more', context),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: poppinsSemiBold.copyWith(
+              fontSize: 11,
+              color: isDark ? JebnahTokens.green : JebnahTokens.navyMid,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

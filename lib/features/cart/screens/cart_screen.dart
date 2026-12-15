@@ -44,7 +44,7 @@ import 'package:provider/provider.dart';
 
 
 import '../widgets/cart_details_widget.dart';
-
+import '../widgets/mobile_cart_view.dart';
 import '../../../features/home/widgets/dynamic_banner_widget.dart';
 
 
@@ -235,6 +235,19 @@ class _CartScreenState extends State<CartScreen> {
                       : CartHelper.weightCalculation(cartProvider.cartList);
 
 
+
+                  if (!ResponsiveHelper.isDesktop(context)) {
+                    return MobileCartView(
+                      subTotal: subTotal,
+                      configModel: configModel,
+                      itemPrice: itemPrice,
+                      total: total,
+                      isFreeDelivery: isFreeDelivery,
+                      discount: discount,
+                      tax: tax,
+                      weight: weight,
+                    );
+                  }
 
                   return cart.cartList.isNotEmpty
 

@@ -3,7 +3,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:lottie/lottie.dart';
+import 'package:video_player/video_player.dart';
 import '../../../common/enums/data_source_enum.dart';
 import '../../../common/enums/notification_type.dart';
 import '../../../common/models/config_model.dart';
@@ -20,7 +20,6 @@ import '../../../features/splash/providers/splash_provider.dart';
 import '../../../helper/route_helper.dart';
 import '../../../localization/language_constraints.dart';
 import '../../../main.dart';
-import '../../../utill/images.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 
@@ -31,23 +30,21 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
-    with TickerProviderStateMixin {
+class _SplashScreenState extends State<SplashScreen> {
   StreamSubscription<List<ConnectivityResult>>? subscription;
   NotificationBody? notificationBody;
   bool isNotLoaded = true;
 
-  late AnimationController _animationController;
-  late AnimationController _lottieController;
-  late Animation<double> _fadeAnimation;
-
-  final DateTime _startTime = DateTime.now();
+  VideoPlayerController? _videoController;
+  bool _isVideoInitialized = false;
+  final Completer<void> _videoCompleted = Completer<void>();
+  final DateTime _splashStartTime = DateTime.now();
 
   @override
   void dispose() {
     subscription?.cancel();
-    _animationController.dispose();
-    _lottieController.dispose();
+    _videoController?.removeListener(_onVideoTick);
+    _videoController?.dispose();
     super.dispose();
   }
 
@@ -55,28 +52,63 @@ class _SplashScreenState extends State<SplashScreen>
   void initState() {
     super.initState();
 
-    _animationController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    );
-
-    _lottieController = AnimationController(vsync: this);
-
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _animationController, curve: Curves.easeIn),
-    );
-
-    _animationController.forward();
-
     WidgetsBinding.instance.addPostFrameCallback((_) {
       FlutterNativeSplash.remove();
     });
 
+    _initSplashVideo();
     triggerFirebaseNotification();
     _checkConnectivity();
     Provider.of<SplashProvider>(context, listen: false).initSharedData();
     Provider.of<CartProvider>(context, listen: false).getCartData();
     _route();
+  }
+
+  Future<void> _initSplashVideo() async {
+    try {
+      final controller = VideoPlayerController.asset(
+        'assets/video/splash_intro.mp4',
+      );
+      _videoController = controller;
+      await controller.initialize();
+      if (!mounted) {
+        await controller.dispose();
+        return;
+      }
+      await controller.setVolume(0.0);
+      await controller.setLooping(false);
+      controller.addListener(_onVideoTick);
+      setState(() {
+        _isVideoInitialized = true;
+      });
+      await controller.play();
+    } catch (e) {
+      if (kDebugMode) {
+        print('Splash video init error: $e');
+      }
+      try {
+        await _videoController?.dispose();
+      } catch (_) {}
+      _videoController = null;
+      if (!_videoCompleted.isCompleted) {
+        _videoCompleted.complete();
+      }
+    }
+  }
+
+  void _onVideoTick() {
+    final controller = _videoController;
+    if (controller == null || !controller.value.isInitialized) return;
+    final duration = controller.value.duration;
+    final position = controller.value.position;
+    final Duration maxPlay = const Duration(seconds: 5);
+    final Duration targetEnd =
+        (duration > Duration.zero && duration < maxPlay) ? duration : maxPlay;
+    if (position >= targetEnd - const Duration(milliseconds: 120)) {
+      if (!_videoCompleted.isCompleted) {
+        _videoCompleted.complete();
+      }
+    }
   }
 
   Future<void> triggerFirebaseNotification() async {
@@ -138,24 +170,32 @@ class _SplashScreenState extends State<SplashScreen>
     }
   }
 
-  void _onConfigAction(
+  Future<void> _onConfigAction(
     ConfigModel? configModel,
     SplashProvider splashProvider,
     BuildContext context, {
     required String installedVersion,
-  }) {
+  }) async {
     if (configModel != null) {
       splashProvider.getDeliveryInfo();
       splashProvider.initializeScreenList();
     }
 
-    final int elapsedTime = DateTime.now()
-        .difference(_startTime)
-        .inMilliseconds;
-    final int remainingTime = (1500 - elapsedTime).clamp(0, 1500);
+    // Play the splash video for 5 seconds max from splash start
+    final int elapsedMs =
+        DateTime.now().difference(_splashStartTime).inMilliseconds;
+    final int remainingMs = (5000 - elapsedMs).clamp(0, 5000);
+    if (remainingMs > 0) {
+      await Future.any([
+        _videoCompleted.future,
+        Future.delayed(Duration(milliseconds: remainingMs)),
+      ]);
+    }
+    try {
+      await _videoController?.pause();
+    } catch (_) {}
 
-    Future.delayed(Duration(milliseconds: remainingTime)).then((_) {
-      if (!mounted) return;
+    if (!mounted) return;
 
       if (AppVersionHelper.isForceUpdateRequired(
             configModel: configModel,
@@ -199,7 +239,6 @@ class _SplashScreenState extends State<SplashScreen>
           );
         }
       }
-    });
   }
 
   void _checkConnectivity() {
@@ -299,38 +338,22 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    final Size size = MediaQuery.of(context).size;
-
     return CustomPopScopeHandelDeepLinkWidget(
       child: Scaffold(
-        backgroundColor: Colors.white,
-        body: Center(
-          child: FadeTransition(
-            opacity: _fadeAnimation,
-            child: Directionality(
-              textDirection: TextDirection.ltr,
-              child: Transform.scale(
-                scale: 1.8,
-                alignment: Alignment.center,
-                child: Lottie.asset(
-                  'assets/lottie/jebnah_full_logo_animation.json',
-                  width: size.width * 0.95,
+        backgroundColor: const Color(0xFFF0F1F4),
+        body: SizedBox.expand(
+          child: _isVideoInitialized &&
+                  _videoController != null &&
+                  _videoController!.value.isInitialized
+              ? FittedBox(
                   fit: BoxFit.contain,
-                  alignment: Alignment.center,
-                  animate: true,
-                  repeat: true,
-                  errorBuilder: (context, error, stackTrace) {
-                    return Image.asset(
-                      Images.splashlogo,
-                      width: 260,
-                      height: 260,
-                      fit: BoxFit.contain,
-                    );
-                  },
-                ),
-              ),
-            ),
-          ),
+                  child: SizedBox(
+                    width: _videoController!.value.size.width,
+                    height: _videoController!.value.size.height,
+                    child: VideoPlayer(_videoController!),
+                  ),
+                )
+              : const SizedBox.shrink(),
         ),
       ),
     );

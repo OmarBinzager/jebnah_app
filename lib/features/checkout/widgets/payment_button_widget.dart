@@ -3,6 +3,7 @@ import '../../../common/widgets/custom_asset_image_widget.dart';
 import '../../../features/order/providers/order_provider.dart';
 import '../../../helper/price_converter_helper.dart';
 import '../../../localization/language_constraints.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../utill/dimensions.dart';
 import '../../../utill/styles.dart';
 import 'package:provider/provider.dart';
@@ -92,54 +93,54 @@ class _CashAfterServiceView extends StatelessWidget {
         opacity: hidePaymentMethod ? 0.4 : 1,
         child: Container(
           padding: const EdgeInsets.symmetric(
-            vertical: Dimensions.paddingSizeDefault,
-            horizontal: Dimensions.paddingSizeSmall,
+            vertical: 14,
+            horizontal: 14,
           ),
           decoration: BoxDecoration(
-            borderRadius: const BorderRadius.all(
-              Radius.circular(Dimensions.radiusSizeDefault),
-            ),
+            color: isSelected
+                ? (JebnahTokens.isDark(context)
+                    ? JebnahTokens.greenDarkTint
+                    : JebnahTokens.greenLight)
+                : JebnahTokens.surface(context),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: Theme.of(context).hintColor.withValues(alpha: 0.3),
-              width: 0.3,
+              color: isSelected
+                  ? JebnahTokens.green
+                  : JebnahTokens.border(context).withValues(alpha: 0.7),
+              width: isSelected ? 1.5 : 1.0,
             ),
           ),
           child: Row(
             children: [
-              const SizedBox(width: Dimensions.paddingSizeSmall),
-              CustomAssetImageWidget(icon, height: 20, width: 20),
-              const SizedBox(width: Dimensions.paddingSizeSmall),
+              CustomAssetImageWidget(icon, height: 22, width: 22),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   title,
-                  style: poppinsRegular.copyWith(
+                  style: poppinsSemiBold.copyWith(
                     overflow: TextOverflow.ellipsis,
-                    fontSize: Dimensions.fontSizeDefault,
+                    fontSize: 13.5,
+                    color: JebnahTokens.textPrimary(context),
                   ),
                 ),
               ),
-
               Container(
+                width: 22,
+                height: 22,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.transparent,
+                  color: isSelected ? JebnahTokens.green : Colors.transparent,
                   border: Border.all(
                     color: isSelected
-                        ? Theme.of(context).primaryColor
-                        : Theme.of(context).disabledColor,
-                    width: 2,
+                        ? JebnahTokens.green
+                        : JebnahTokens.textMuted(context).withValues(alpha: 0.5),
+                    width: 1.6,
                   ),
                 ),
-                padding: const EdgeInsets.all(2),
-                child: Icon(
-                  Icons.circle,
-                  color: isSelected
-                      ? Theme.of(context).primaryColor
-                      : Colors.transparent,
-                  size: 10,
-                ),
+                child: isSelected
+                    ? const Icon(Icons.check_rounded, size: 14, color: Colors.white)
+                    : null,
               ),
-              const SizedBox(width: Dimensions.paddingSizeSmall),
             ],
           ),
         ),

@@ -19,7 +19,10 @@ class CheckOutModel{
     required this.orderNote,
   });
 
-  CheckOutModel copyWith({String? orderNote, double? discount, double? deliveryCharge}) {
+  CheckOutModel copyWith({String? orderType, String? orderNote, double? discount, double? deliveryCharge}) {
+    if(orderType != null) {
+      this.orderType = orderType;
+    }
     if(orderNote != null) {
       this.orderNote = orderNote;
     }

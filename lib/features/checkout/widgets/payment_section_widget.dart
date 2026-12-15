@@ -1,4 +1,14 @@
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
+import '../../../common/models/config_model.dart';
+import '../../../common/widgets/custom_image_widget.dart';
+import '../../../common/widgets/jebnah_icon.dart';
+import '../../../features/order/domain/models/offline_payment_model.dart';
+import '../../../features/splash/providers/splash_provider.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../helper/checkout_helper.dart';
 import '../../../helper/price_converter_helper.dart';
 import '../../../helper/responsive_helper.dart';
@@ -44,6 +54,9 @@ class PaymentSectionWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<OrderProvider>(
       builder: (context, orderProvider, _) {
+        if (!ResponsiveHelper.isDesktop(context)) {
+          return _buildMobilePaymentSection(context);
+        }
         bool showPayment = orderProvider.selectedPaymentMethod != null;
 
         return CustomShadowWidget(
@@ -149,6 +162,821 @@ class PaymentSectionWidget extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildMobilePaymentSection(BuildContext context) {
+    final bool isDark = JebnahTokens.isDark(context);
+    final SplashProvider splashProvider =
+        Provider.of<SplashProvider>(context, listen: false);
+    final ConfigModel configModel = splashProvider.configModel ?? ConfigModel();
+
+    return Consumer<OrderProvider>(
+      builder: (context, orderProvider, _) {
+        final selected = orderProvider.selectedPaymentMethod;
+        final String? selectedWay = selected?.getWay;
+        final bool isCodSelected = selectedWay == 'cash_on_delivery';
+        final bool isOfflineSelected = selectedWay == 'offline_payment' ||
+            orderProvider.selectedOfflineMethod != null;
+        final bool isOtherSelected =
+            selectedWay != null && !isCodSelected && !isOfflineSelected;
+
+        final List<OfflinePaymentModel> offlineMethods =
+            (splashProvider.offlinePaymentModelList ?? [])
+                .whereType<OfflinePaymentModel>()
+                .toList();
+
+        OfflinePaymentModel? activeOffline = orderProvider.selectedOfflineMethod;
+        if (isOfflineSelected &&
+            activeOffline == null &&
+            offlineMethods.isNotEmpty) {
+          activeOffline = offlineMethods.first;
+        }
+
+        // Ensure controllers exist for the active offline method's fields
+        if (activeOffline != null &&
+            activeOffline.methodInformations != null) {
+          for (final info in activeOffline.methodInformations!) {
+            final String key = info.informationName ?? '';
+            if (key.isNotEmpty && !orderProvider.field.containsKey(key)) {
+              orderProvider.field[key] = TextEditingController();
+            }
+          }
+        }
+
+        final String offlineNamesSummary =
+            offlineMethods.map((m) => m.methodName ?? '').where((s) => s.isNotEmpty).join('، ');
+
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header: "طريقة الدفع" + "عرض الكل <"
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    getTranslated('payment_method', context),
+                    style: poppinsBold.copyWith(
+                      fontSize: 16,
+                      color: JebnahTokens.textPrimary(context),
+                    ),
+                  ),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () => openDialog(context),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? JebnahTokens.navyCardDark
+                            : JebnahTokens.surface(context),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: JebnahTokens.border(context)
+                              .withValues(alpha: 0.6),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            getTranslated('view_all', context),
+                            style: poppinsMedium.copyWith(
+                              fontSize: 12,
+                              color: JebnahTokens.textPrimary(context),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            size: 11,
+                            color: JebnahTokens.textPrimary(context),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              // 1. Cash on Delivery Card
+              if (configModel.cashOnDelivery ?? false) ...[
+                _PaymentOptionTile(
+                  title: getTranslated('cash_on_delivery', context),
+                  subtitle: getTranslated('pay_cash_on_delivery', context),
+                  icon: JebnahIcons.walletLine,
+                  isSelected: isCodSelected,
+                  onTap: () {
+                    orderProvider.changePaymentMethod(isClear: true);
+                    orderProvider.savePaymentMethod(
+                      index: null,
+                      method: PaymentMethod(
+                        getWay: 'cash_on_delivery',
+                        getWayTitle: 'cash_on_delivery',
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 10),
+              ],
+
+              // 2. Local Wallets & Banks (Offline Payment) Card
+              if ((configModel.offlinePayment ?? false) &&
+                  offlineMethods.isNotEmpty)
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  decoration: BoxDecoration(
+                    color: isOfflineSelected
+                        ? (isDark
+                            ? JebnahTokens.greenDarkTint
+                            : JebnahTokens.greenLight)
+                        : (isDark
+                            ? JebnahTokens.navyCardDark
+                            : JebnahTokens.surface(context)),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: isOfflineSelected
+                          ? JebnahTokens.green
+                          : JebnahTokens.border(context)
+                              .withValues(alpha: 0.65),
+                      width: isOfflineSelected ? 1.5 : 1.0,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      InkWell(
+                        borderRadius: BorderRadius.circular(18),
+                        onTap: () {
+                          final OfflinePaymentModel chosen =
+                              activeOffline ?? offlineMethods.first;
+                          orderProvider.changePaymentMethod(
+                            offlinePaymentModel: chosen,
+                          );
+                          orderProvider.savePaymentMethod(
+                            index: null,
+                            method: PaymentMethod(
+                              getWay: 'offline_payment',
+                              getWayTitle: chosen.methodName ?? 'offline_payment',
+                            ),
+                            selectedOfflineMethod: chosen,
+                          );
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: JebnahTokens.card(context),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: JebnahTokens.border(context)
+                                        .withValues(alpha: 0.6),
+                                  ),
+                                ),
+                                child: Center(
+                                  child: JebnahIcon(
+                                    JebnahIcons.walletLine,
+                                    size: 20,
+                                    color: JebnahTokens.textPrimary(context),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      getTranslated(
+                                        'local_wallets_and_banks',
+                                        context,
+                                      ),
+                                      style: poppinsBold.copyWith(
+                                        fontSize: 13.5,
+                                        color:
+                                            JebnahTokens.textPrimary(context),
+                                      ),
+                                    ),
+                                    if (offlineNamesSummary.isNotEmpty) ...[
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        offlineNamesSummary,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: poppinsRegular.copyWith(
+                                          fontSize: 11.5,
+                                          color:
+                                              JebnahTokens.textMuted(context),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              _SelectionCircle(isSelected: isOfflineSelected),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                      // Expanded 2-column Grid of Banks & Wallets + Instructions + Fields
+                      if (isOfflineSelected) ...[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                          child: GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: offlineMethods.length,
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              mainAxisSpacing: 8,
+                              crossAxisSpacing: 8,
+                              childAspectRatio: 3.1,
+                            ),
+                            itemBuilder: (context, idx) {
+                              final item = offlineMethods[idx];
+                              final bool isThisSelected =
+                                  activeOffline?.id == item.id;
+                              final String? imgUrl =
+                                  (item.imageFullPath != null &&
+                                          item.imageFullPath!.isNotEmpty)
+                                      ? item.imageFullPath
+                                      : ((item.image != null &&
+                                              item.image!.startsWith('http'))
+                                          ? item.image
+                                          : null);
+
+                              return InkWell(
+                                borderRadius: BorderRadius.circular(14),
+                                onTap: () {
+                                  orderProvider.changePaymentMethod(
+                                    offlinePaymentModel: item,
+                                  );
+                                  orderProvider.savePaymentMethod(
+                                    index: null,
+                                    method: PaymentMethod(
+                                      getWay: 'offline_payment',
+                                      getWayTitle:
+                                          item.methodName ?? 'offline_payment',
+                                    ),
+                                    selectedOfflineMethod: item,
+                                  );
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: JebnahTokens.card(context),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: isThisSelected
+                                          ? JebnahTokens.green
+                                          : JebnahTokens.border(context)
+                                              .withValues(alpha: 0.6),
+                                      width: isThisSelected ? 1.5 : 1.0,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 30,
+                                        height: 30,
+                                        decoration: BoxDecoration(
+                                          color: isThisSelected
+                                              ? JebnahTokens.navyMid
+                                              : JebnahTokens.surface(context),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: ClipOval(
+                                          child: imgUrl != null
+                                              ? CustomImageWidget(
+                                                  image: imgUrl,
+                                                  width: 30,
+                                                  height: 30,
+                                                  fit: BoxFit.cover,
+                                                )
+                                              : Center(
+                                                  child: JebnahIcon(
+                                                    JebnahIcons.cardLine,
+                                                    size: 16,
+                                                    color: isThisSelected
+                                                        ? JebnahTokens.green
+                                                        : JebnahTokens
+                                                            .textPrimary(
+                                                            context,
+                                                          ),
+                                                  ),
+                                                ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          item.methodName ?? '',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: poppinsSemiBold.copyWith(
+                                            fontSize: 12,
+                                            color: JebnahTokens.textPrimary(
+                                              context,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+
+                        // Bank / Wallet Payment Instructions & Account Info
+                        if (activeOffline != null &&
+                            ((activeOffline.methodFields?.isNotEmpty ??
+                                    false) ||
+                                (activeOffline.instructions?.isNotEmpty ??
+                                    false) ||
+                                (activeOffline.paymentNote?.isNotEmpty ??
+                                    false)))
+                          Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: JebnahTokens.card(context),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: JebnahTokens.border(context)
+                                    .withValues(alpha: 0.6),
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (activeOffline.methodFields != null)
+                                  ...activeOffline.methodFields!.map((f) {
+                                    return Padding(
+                                      padding: const EdgeInsets.only(bottom: 6),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              '${f.fieldName ?? ''}: ${f.fieldData ?? ''}',
+                                              style: poppinsMedium.copyWith(
+                                                fontSize: 12,
+                                                color: JebnahTokens.textPrimary(
+                                                  context,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          if ((f.fieldData ?? '').isNotEmpty)
+                                            InkWell(
+                                              onTap: () {
+                                                Clipboard.setData(
+                                                  ClipboardData(
+                                                    text: f.fieldData!,
+                                                  ),
+                                                );
+                                                showCustomSnackBarHelper(
+                                                  getTranslated(
+                                                    'copied_to_clipboard',
+                                                    context,
+                                                  ),
+                                                  isError: false,
+                                                );
+                                              },
+                                              child: JebnahIcon(
+                                                JebnahIcons.copyLine,
+                                                size: 15,
+                                                color: JebnahTokens.green,
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    );
+                                  }),
+                                if ((activeOffline.instructions ??
+                                        activeOffline.paymentNote ??
+                                        '')
+                                    .trim()
+                                    .isNotEmpty)
+                                  Text(
+                                    (activeOffline.instructions ??
+                                            activeOffline.paymentNote)!
+                                        .trim(),
+                                    style: poppinsRegular.copyWith(
+                                      fontSize: 11.5,
+                                      color: JebnahTokens.textMuted(context),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+
+                        // Dynamic Customer Input Fields (transfer ref / wallet phone)
+                        if (activeOffline != null &&
+                            (activeOffline.methodInformations?.isNotEmpty ??
+                                false))
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+                            child: Form(
+                              key: orderProvider.formKey,
+                              child: Column(
+                                children: activeOffline.methodInformations!
+                                    .map((info) {
+                                  final String key = info.informationName ?? '';
+                                  final TextEditingController? ctrl =
+                                      orderProvider.field[key];
+                                  return Padding(
+                                    padding: const EdgeInsets.only(top: 8),
+                                    child: TextFormField(
+                                      controller: ctrl,
+                                      style: poppinsMedium.copyWith(
+                                        fontSize: 13,
+                                        color: JebnahTokens.textPrimary(context),
+                                      ),
+                                      validator: (val) {
+                                        if ((info.informationRequired ?? false) &&
+                                            (val == null ||
+                                                val.trim().isEmpty)) {
+                                          return getTranslated(
+                                            'this_field_is_required',
+                                            context,
+                                          );
+                                        }
+                                        return null;
+                                      },
+                                      decoration: InputDecoration(
+                                        hintText: info
+                                                .informationPlaceholder ??
+                                            info.informationName ??
+                                            '',
+                                        hintStyle: poppinsRegular.copyWith(
+                                          fontSize: 12.5,
+                                          color:
+                                              JebnahTokens.textMuted(context),
+                                        ),
+                                        filled: true,
+                                        fillColor: JebnahTokens.card(context),
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                          horizontal: 14,
+                                          vertical: 12,
+                                        ),
+                                        border: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                          borderSide: BorderSide(
+                                            color: JebnahTokens.border(context),
+                                          ),
+                                        ),
+                                        enabledBorder: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                          borderSide: BorderSide(
+                                            color: JebnahTokens.border(context)
+                                                .withValues(alpha: 0.7),
+                                          ),
+                                        ),
+                                        focusedBorder: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                          borderSide: const BorderSide(
+                                            color: JebnahTokens.green,
+                                            width: 1.4,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                            ),
+                          ),
+
+                        // Payment Note + Transfer Receipt Upload (inline)
+                        if (activeOffline != null) ...[
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                            child: TextFormField(
+                              initialValue: activeOffline.paymentNote ?? '',
+                              maxLines: 2,
+                              minLines: 1,
+                              style: poppinsRegular.copyWith(
+                                fontSize: 12.5,
+                                color: JebnahTokens.textPrimary(context),
+                              ),
+                              onChanged: (val) {
+                                activeOffline?.copyWith(note: val);
+                              },
+                              decoration: InputDecoration(
+                                hintText: getTranslated(
+                                  'enter_your_payment_note',
+                                  context,
+                                ),
+                                hintStyle: poppinsRegular.copyWith(
+                                  fontSize: 12.5,
+                                  color: JebnahTokens.textMuted(context),
+                                ),
+                                filled: true,
+                                fillColor: JebnahTokens.card(context),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 11,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                  borderSide: BorderSide(
+                                    color: JebnahTokens.border(context),
+                                  ),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                  borderSide: BorderSide(
+                                    color: JebnahTokens.border(context)
+                                        .withValues(alpha: 0.7),
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                  borderSide: const BorderSide(
+                                    color: JebnahTokens.green,
+                                    width: 1.4,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+                            child: orderProvider.receiptFile != null
+                                ? Stack(
+                                    children: [
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(14),
+                                        child: Container(
+                                          height: 110,
+                                          width: double.infinity,
+                                          decoration: BoxDecoration(
+                                            border: Border.all(
+                                              color: JebnahTokens.green
+                                                  .withValues(alpha: 0.6),
+                                            ),
+                                            borderRadius:
+                                                BorderRadius.circular(14),
+                                          ),
+                                          child: kIsWeb
+                                              ? Image.network(
+                                                  orderProvider
+                                                      .receiptFile!.path,
+                                                  fit: BoxFit.cover,
+                                                )
+                                              : Image.file(
+                                                  File(orderProvider
+                                                      .receiptFile!.path),
+                                                  fit: BoxFit.cover,
+                                                ),
+                                        ),
+                                      ),
+                                      PositionedDirectional(
+                                        top: 6,
+                                        end: 6,
+                                        child: InkWell(
+                                          onTap: () => orderProvider
+                                              .setReceiptFile(null),
+                                          child: Container(
+                                            width: 26,
+                                            height: 26,
+                                            decoration: const BoxDecoration(
+                                              color: JebnahTokens.rose,
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: const Icon(
+                                              Icons.close_rounded,
+                                              size: 15,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                : InkWell(
+                                    borderRadius: BorderRadius.circular(14),
+                                    onTap: () async {
+                                      final ImagePicker picker = ImagePicker();
+                                      final XFile? picked =
+                                          await picker.pickImage(
+                                        source: ImageSource.gallery,
+                                        maxWidth: 1200,
+                                        maxHeight: 1200,
+                                        imageQuality: 80,
+                                      );
+                                      if (picked != null) {
+                                        orderProvider.setReceiptFile(picked);
+                                      }
+                                    },
+                                    child: Container(
+                                      width: double.infinity,
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 12,
+                                        horizontal: 14,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: JebnahTokens.card(context),
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: JebnahTokens.border(context)
+                                              .withValues(alpha: 0.8),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          const JebnahIcon(
+                                            JebnahIcons.camera,
+                                            size: 18,
+                                            color: JebnahTokens.green,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            getTranslated(
+                                              'attach_transfer_receipt',
+                                              context,
+                                            ),
+                                            style: poppinsMedium.copyWith(
+                                              fontSize: 12.5,
+                                              color: JebnahTokens.textPrimary(
+                                                context,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                          ),
+                        ],
+                      ],
+                    ],
+                  ),
+                ),
+
+              // 3. Other Digital/Wallet Method Selected via "عرض الكل"
+              if (isOtherSelected) ...[
+                const SizedBox(height: 10),
+                _PaymentOptionTile(
+                  title: selected?.getWayTitle?.trim().isNotEmpty == true
+                      ? selected!.getWayTitle!
+                      : getTranslated(selectedWay, context),
+                  subtitle: getTranslated('change', context),
+                  icon: selectedWay == 'wallet_payment'
+                      ? JebnahIcons.walletLine
+                      : JebnahIcons.cardLine,
+                  isSelected: true,
+                  onTap: () => openDialog(context),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _PaymentOptionTile extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final String icon;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _PaymentOptionTile({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isDark = JebnahTokens.isDark(context);
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? (isDark ? JebnahTokens.greenDarkTint : JebnahTokens.greenLight)
+              : (isDark
+                  ? JebnahTokens.navyCardDark
+                  : JebnahTokens.surface(context)),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: isSelected
+                ? JebnahTokens.green
+                : JebnahTokens.border(context).withValues(alpha: 0.65),
+            width: isSelected ? 1.5 : 1.0,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: JebnahTokens.card(context),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: JebnahTokens.border(context).withValues(alpha: 0.6),
+                ),
+              ),
+              child: Center(
+                child: JebnahIcon(
+                  icon,
+                  size: 20,
+                  color: JebnahTokens.textPrimary(context),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: poppinsBold.copyWith(
+                      fontSize: 13.5,
+                      color: JebnahTokens.textPrimary(context),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: poppinsRegular.copyWith(
+                      fontSize: 11.5,
+                      color: JebnahTokens.textMuted(context),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            _SelectionCircle(isSelected: isSelected),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SelectionCircle extends StatelessWidget {
+  final bool isSelected;
+  const _SelectionCircle({required this.isSelected});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 22,
+      height: 22,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: isSelected ? JebnahTokens.green : Colors.transparent,
+        border: Border.all(
+          color: isSelected
+              ? JebnahTokens.green
+              : JebnahTokens.textMuted(context).withValues(alpha: 0.5),
+          width: 1.6,
+        ),
+      ),
+      child: isSelected
+          ? const Icon(Icons.check_rounded, size: 14, color: Colors.white)
+          : null,
     );
   }
 }
