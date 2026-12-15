@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import '../../../common/widgets/custom_image_widget.dart';
-import '../../../common/widgets/custom_single_child_list_widget.dart';
-import '../../../common/widgets/key_value_item_widget.dart';
 import '../../../features/auth/providers/auth_provider.dart';
 import '../../../features/order/domain/models/order_model.dart';
 import '../../../features/order/providers/order_provider.dart';
 import '../../../features/profile/providers/profile_provider.dart';
 import '../../../localization/language_constraints.dart';
+import '../../../theme/jebnah_design_tokens.dart';
 import '../../../utill/dimensions.dart';
 import '../../../utill/styles.dart';
-import 'package:provider/provider.dart';
 
 class PaymentInfoWidget extends StatelessWidget {
   final DeliveryAddress? deliveryAddress;
@@ -29,120 +29,197 @@ class PaymentInfoWidget extends StatelessWidget {
       context,
       listen: false,
     ).isLoggedIn();
+    final OfflinePaymentInformation? offlineInfo =
+        orderProvider.trackModel?.offlinePaymentInformation;
 
-    return Padding(
-      padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+    final String customerName = isLoggedIn
+        ? '${profileProvider.userInfoModel?.fName ?? ''} ${profileProvider.userInfoModel?.lName ?? ''}'
+              .trim()
+        : deliveryAddress?.contactPersonName ?? '';
+    final String customerPhone = isLoggedIn
+        ? profileProvider.userInfoModel?.phone ?? ''
+        : deliveryAddress?.contactPersonNumber ?? '';
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            getTranslated('payment_verification', context),
-            style: poppinsMedium,
-          ),
-          const SizedBox(height: Dimensions.paddingSizeLarge),
-
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                getTranslated('customer_info', context),
-                style: poppinsMedium,
-              ),
-              const SizedBox(height: Dimensions.paddingSizeDefault),
-
-              KeyValueItemWidget(
-                item: getTranslated('name', context),
-                value: isLoggedIn
-                    ? '${profileProvider.userInfoModel?.fName ?? ''} ${profileProvider.userInfoModel?.lName ?? ''}'
-                    : deliveryAddress?.contactPersonName ?? '',
-              ),
-
-              KeyValueItemWidget(
-                item: getTranslated('phone_number', context),
-                value: isLoggedIn
-                    ? profileProvider.userInfoModel?.phone ?? ''
-                    : deliveryAddress?.contactPersonNumber ?? '',
-              ),
-            ],
-          ),
-          Divider(color: Theme.of(context).dividerColor),
-
           Row(
-            mainAxisAlignment: MainAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: JebnahTokens.greenTint(context),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.receipt_long_rounded,
+                  size: 18,
+                  color: JebnahTokens.green,
+                ),
+              ),
+              const SizedBox(width: 10),
               Text(
-                getTranslated('payment_info', context),
-                style: poppinsMedium,
+                getTranslated('payment_verification', context),
+                style: poppinsBold.copyWith(
+                  fontSize: 17,
+                  color: JebnahTokens.textPrimary(context),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: Dimensions.paddingSizeSmall),
+          const SizedBox(height: 16),
 
-          KeyValueItemWidget(
-            item: getTranslated('method_name', context),
-            value:
-                orderProvider
-                    .trackModel
-                    ?.offlinePaymentInformation
-                    ?.paymentName ??
-                '',
+          _SectionBox(
+            title: getTranslated('customer_info', context),
+            children: [
+              _PaymentDetailRow(
+                label: getTranslated('name', context),
+                value: customerName.isEmpty ? '-' : customerName,
+              ),
+              const SizedBox(height: 8),
+              _PaymentDetailRow(
+                label: getTranslated('phone_number', context),
+                value: customerPhone.isEmpty ? '-' : customerPhone,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          _SectionBox(
+            title: getTranslated('payment_info', context),
+            children: [
+              _PaymentDetailRow(
+                label: getTranslated('method_name', context),
+                value: offlineInfo?.paymentName ?? '-',
+              ),
+              if (offlineInfo?.methodInformation != null)
+                ...offlineInfo!.methodInformation!.map(
+                  (info) => Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: _PaymentDetailRow(
+                      label: info.key ?? '',
+                      value: info.value ?? '',
+                    ),
+                  ),
+                ),
+              if (offlineInfo?.paymentNote != null &&
+                  offlineInfo!.paymentNote!.trim().isNotEmpty) ...[
+                const SizedBox(height: 8),
+                _PaymentDetailRow(
+                  label: getTranslated('payment_note', context),
+                  value: offlineInfo.paymentNote!,
+                ),
+              ],
+            ],
           ),
 
-          CustomSingleChildListWidget(
-            itemCount:
-                orderProvider
-                    .trackModel
-                    ?.offlinePaymentInformation
-                    ?.methodInformation
-                    ?.length ??
-                0,
-            itemBuilder: (int index) => KeyValueItemWidget(
-              item:
-                  orderProvider
-                      .trackModel
-                      ?.offlinePaymentInformation
-                      ?.methodInformation?[index]
-                      .key ??
-                  '',
-              value:
-                  orderProvider
-                      .trackModel
-                      ?.offlinePaymentInformation
-                      ?.methodInformation?[index]
-                      .value ??
-                  '',
-            ),
-          ),
-          KeyValueItemWidget(
-            item: getTranslated('payment_note', context),
-            value:
-                orderProvider
-                    .trackModel
-                    ?.offlinePaymentInformation
-                    ?.paymentNote ??
-                '',
-          ),
-
-          if (orderProvider.trackModel?.offlinePaymentInformation?.receiptFullPath != null &&
-              orderProvider.trackModel!.offlinePaymentInformation!.receiptFullPath!.isNotEmpty) ...[
-            const SizedBox(height: Dimensions.paddingSizeSmall),
+          if (offlineInfo?.receiptFullPath != null &&
+              offlineInfo!.receiptFullPath!.isNotEmpty) ...[
+            const SizedBox(height: 12),
             Text(
               getTranslated('transfer_receipt', context),
-              style: poppinsMedium.copyWith(fontSize: Dimensions.fontSizeSmall),
+              style: poppinsSemiBold.copyWith(
+                fontSize: Dimensions.fontSizeSmall,
+                color: JebnahTokens.textPrimary(context),
+              ),
             ),
-            const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+            const SizedBox(height: 8),
             ClipRRect(
-              borderRadius: BorderRadius.circular(Dimensions.radiusSizeSmall),
-              child: CustomImageWidget(
-                image: orderProvider.trackModel?.offlinePaymentInformation?.receiptFullPath ?? '',
-                height: 160,
-                width: double.infinity,
-                fit: BoxFit.cover,
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                decoration: BoxDecoration(
+                  border: Border.all(color: JebnahTokens.border(context)),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: CustomImageWidget(
+                  image: offlineInfo.receiptFullPath!,
+                  height: 170,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                ),
               ),
             ),
           ],
         ],
       ),
+    );
+  }
+}
+
+class _SectionBox extends StatelessWidget {
+  final String title;
+  final List<Widget> children;
+
+  const _SectionBox({required this.title, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: JebnahTokens.surfaceMuted(context),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: JebnahTokens.border(context)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: poppinsBold.copyWith(
+              fontSize: Dimensions.fontSizeDefault,
+              color: JebnahTokens.textPrimary(context),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Divider(height: 1, color: JebnahTokens.border(context)),
+          const SizedBox(height: 10),
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
+class _PaymentDetailRow extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _PaymentDetailRow({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          flex: 4,
+          child: Text(
+            label,
+            style: poppinsRegular.copyWith(
+              fontSize: Dimensions.fontSizeSmall,
+              color: JebnahTokens.textMuted(context),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          flex: 6,
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: poppinsSemiBold.copyWith(
+              fontSize: Dimensions.fontSizeSmall,
+              color: JebnahTokens.textPrimary(context),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

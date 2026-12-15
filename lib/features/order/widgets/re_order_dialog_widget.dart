@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import '../../../common/models/cart_model.dart';
-import '../../../features/order/domain/models/order_details_model.dart';
-import '../../../helper/order_helper.dart';
-import '../../../helper/price_converter_helper.dart';
-import '../../../localization/language_constraints.dart';
 import '../../../common/providers/cart_provider.dart';
-import '../../../features/order/providers/order_provider.dart';
-import '../../../features/splash/providers/splash_provider.dart';
-import '../../../utill/dimensions.dart';
-import '../../../utill/images.dart';
-import '../../../utill/styles.dart';
-import '../../../common/widgets/custom_button_widget.dart';
+import '../../../common/widgets/custom_alert_dialog_widget.dart';
 import '../../../common/widgets/custom_directionality_widget.dart';
 import '../../../common/widgets/custom_image_widget.dart';
 import '../../../common/widgets/custom_single_child_list_widget.dart';
-import 'package:provider/provider.dart';
+import '../../../features/order/domain/models/order_details_model.dart';
+import '../../../features/order/providers/order_provider.dart';
+import '../../../features/splash/providers/splash_provider.dart';
+import '../../../helper/order_helper.dart';
+import '../../../helper/price_converter_helper.dart';
+import '../../../localization/language_constraints.dart';
+import '../../../theme/jebnah_design_tokens.dart';
+import '../../../utill/dimensions.dart';
+import '../../../utill/images.dart';
+import '../../../utill/styles.dart';
 
 class ReOrderDialogWidget extends StatelessWidget {
   const ReOrderDialogWidget({super.key});
@@ -23,60 +25,82 @@ class ReOrderDialogWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<OrderProvider>(
       builder: (context, orderProvider, _) {
-        return Dialog(
-          child: Container(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-            decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              borderRadius: const BorderRadius.all(
-                Radius.circular(Dimensions.radiusSizeLarge),
-              ),
-            ),
-            width: 600,
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(context).size.height * 0.8,
-            ),
+        return CustomAlertDialogWidget(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                Text(
+                  getTranslated('re_order', context),
+                  style: poppinsBold.copyWith(
+                    fontSize: 17,
+                    color: JebnahTokens.textPrimary(context),
+                  ),
+                ),
+                const SizedBox(height: 14),
                 Flexible(
-                  child: CustomSingleChildListWidget(
-                    itemCount: orderProvider.reOrderCartList.length,
-                    itemBuilder: (index) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          ReOrderProductItem(
+                  child: SingleChildScrollView(
+                    child: CustomSingleChildListWidget(
+                      itemCount: orderProvider.reOrderCartList.length,
+                      itemBuilder: (index) {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: ReOrderProductItem(
                             cart: orderProvider.reOrderCartList[index],
                             index: index,
                             orderDetailsModel:
                                 orderProvider.orderDetails![index],
                           ),
-                          const Divider(height: Dimensions.paddingSizeDefault),
-                        ],
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
                 ),
-
-                const SizedBox(height: Dimensions.paddingSizeExtraLarge),
-
+                const SizedBox(height: 16),
                 Row(
                   children: [
                     Expanded(
-                      child: CustomButtonWidget(
-                        backgroundColor: Theme.of(context).disabledColor,
-                        buttonText: getTranslated('cancel', context),
+                      child: OutlinedButton(
                         onPressed: () => Navigator.pop(context),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          side: BorderSide(
+                            color: JebnahTokens.border(context),
+                          ),
+                        ),
+                        child: Text(
+                          getTranslated('cancel', context),
+                          style: poppinsSemiBold.copyWith(
+                            color: JebnahTokens.textPrimary(context),
+                            fontSize: Dimensions.fontSizeDefault,
+                          ),
+                        ),
                       ),
                     ),
-                    const SizedBox(width: Dimensions.paddingSizeDefault),
-
+                    const SizedBox(width: 12),
                     Expanded(
-                      child: CustomButtonWidget(
-                        buttonText: getTranslated('confirm', context),
+                      child: ElevatedButton(
                         onPressed: () => OrderHelper.addToCartReorderProduct(
                           cartList: orderProvider.reOrderCartList,
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          elevation: 0,
+                          backgroundColor: JebnahTokens.green,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: Text(
+                          getTranslated('confirm', context),
+                          style: poppinsBold.copyWith(
+                            color: Colors.white,
+                            fontSize: Dimensions.fontSizeDefault,
+                          ),
                         ),
                       ),
                     ),
@@ -128,24 +152,17 @@ class ReOrderProductItem extends StatelessWidget {
         return Stack(
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(
-                vertical: Dimensions.paddingSizeSmall,
-                horizontal: Dimensions.paddingSizeSmall,
-              ),
+              padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color:
-                    ((cartProvider.isExistInCart(cart) != null) ||
-                        (cart.stock != null && cart.stock! < 1))
-                    ? Theme.of(context).colorScheme.error.withValues(alpha: 0.3)
-                    : Theme.of(context).cardColor,
-                borderRadius: BorderRadius.circular(10),
-                boxShadow: [
-                  BoxShadow(
-                    color: Theme.of(context).shadowColor,
-                    blurRadius: 5,
-                    spreadRadius: 1,
-                  ),
-                ],
+                color: isProductNotAvailable
+                    ? JebnahTokens.rose.withValues(alpha: 0.08)
+                    : JebnahTokens.surfaceMuted(context),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: isProductNotAvailable
+                      ? JebnahTokens.rose.withValues(alpha: 0.35)
+                      : JebnahTokens.border(context),
+                ),
               ),
               child: Row(
                 children: [
@@ -155,43 +172,28 @@ class ReOrderProductItem extends StatelessWidget {
                       placeholder: Images.placeHolder,
                       image:
                           '${Provider.of<SplashProvider>(context, listen: false).baseUrls!.productImageUrl}/${cart.image}',
-                      height: 70,
-                      width: 85,
+                      height: 66,
+                      width: 72,
                     ),
                   ),
-                  const SizedBox(width: Dimensions.paddingSizeSmall),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                cart.name!,
-                                style: poppinsRegular.copyWith(
-                                  fontSize: Dimensions.fontSizeSmall,
-                                ),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 26),
+                          child: Text(
+                            cart.name!,
+                            style: poppinsSemiBold.copyWith(
+                              fontSize: Dimensions.fontSizeSmall,
+                              color: JebnahTokens.textPrimary(context),
                             ),
-
-                            // Text('${getTranslated('quantity', context)}:', style: poppinsRegular),
-                            // const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                            //
-                            // Text('${cart.quantity}', style: poppinsSemiBold.copyWith(
-                            //   fontSize: Dimensions.fontSizeExtraLarge,
-                            //   color: Theme.of(context).primaryColor,
-                            // )),
-                          ],
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                        const SizedBox(
-                          height: Dimensions.paddingSizeExtraSmall,
-                        ),
-
+                        const SizedBox(height: 4),
                         Row(
                           children: [
                             Expanded(
@@ -201,36 +203,34 @@ class ReOrderProductItem extends StatelessWidget {
                                     context,
                                     cart.price,
                                   ),
-                                  style: poppinsSemiBold.copyWith(
+                                  style: poppinsBold.copyWith(
                                     fontSize: Dimensions.fontSizeSmall,
+                                    color: JebnahTokens.green,
                                   ),
                                 ),
                               ),
                             ),
-
                             Text(
                               '${cart.capacity} ${cart.unit}',
                               style: poppinsRegular.copyWith(
-                                fontSize: Dimensions.fontSizeSmall,
+                                fontSize: Dimensions.fontSizeExtraSmall,
+                                color: JebnahTokens.textMuted(context),
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(
-                          height: Dimensions.paddingSizeExtraSmall,
-                        ),
-
-                        cart.product!.variations!.isNotEmpty
-                            ? Text(
-                                variationText!,
-                                maxLines: 1,
-                                style: poppinsRegular.copyWith(
-                                  fontSize: Dimensions.fontSizeSmall,
-                                  color: Theme.of(context).disabledColor,
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              )
-                            : const SizedBox(),
+                        if (cart.product!.variations!.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            variationText!,
+                            maxLines: 1,
+                            style: poppinsRegular.copyWith(
+                              fontSize: Dimensions.fontSizeExtraSmall,
+                              color: JebnahTokens.textMuted(context),
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -239,58 +239,50 @@ class ReOrderProductItem extends StatelessWidget {
             ),
 
             if (orderDetailsModel.price != cart.price)
-              Positioned.fill(
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  child: ReOrderTagView(
-                    message: getTranslated('price_updated', context),
-                    color: Theme.of(
-                      context,
-                    ).primaryColor.withValues(alpha: 0.5),
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(Dimensions.radiusSizeDefault),
-                      bottomRight: Radius.circular(Dimensions.radiusSizeLarge),
-                    ),
+              Positioned(
+                top: 0,
+                left: 0,
+                child: ReOrderTagView(
+                  message: getTranslated('price_updated', context),
+                  color: JebnahTokens.green,
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(14),
+                    bottomRight: Radius.circular(10),
                   ),
                 ),
               ),
 
-            Positioned.fill(
-              child: Align(
-                alignment: Alignment.topRight,
-                child: Container(
-                  margin: const EdgeInsets.all(
-                    Dimensions.paddingSizeExtraSmall,
-                  ),
-                  padding: const EdgeInsets.all(2),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: isProductNotAvailable
-                        ? Theme.of(context).colorScheme.error
-                        : Theme.of(context).primaryColor,
-                  ),
-                  child: Icon(
-                    isProductNotAvailable
-                        ? Icons.not_interested_outlined
-                        : Icons.done_outlined,
-                    color: Colors.white,
-                    size: Dimensions.paddingSizeLarge,
-                  ),
+            Positioned(
+              top: 8,
+              right: 8,
+              child: Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isProductNotAvailable
+                      ? JebnahTokens.rose
+                      : JebnahTokens.green,
+                ),
+                child: Icon(
+                  isProductNotAvailable
+                      ? Icons.close_rounded
+                      : Icons.check_rounded,
+                  color: Colors.white,
+                  size: 14,
                 ),
               ),
             ),
 
             if (isProductNotAvailable)
-              Positioned.fill(
-                child: Align(
-                  alignment: Alignment.bottomRight,
-                  child: ReOrderTagView(
-                    message: getTranslated(
-                      (cart.stock != null && cart.stock! < 1)
-                          ? 'out_of_stock'
-                          : 'already_added',
-                      context,
-                    ),
+              Positioned(
+                bottom: 0,
+                right: 0,
+                child: ReOrderTagView(
+                  message: getTranslated(
+                    (cart.stock != null && cart.stock! < 1)
+                        ? 'out_of_stock'
+                        : 'already_added',
+                    context,
                   ),
                 ),
               ),
@@ -319,19 +311,15 @@ class ReOrderTagView extends StatelessWidget {
         borderRadius:
             borderRadius ??
             const BorderRadius.only(
-              topLeft: Radius.circular(Dimensions.radiusSizeLarge),
-              bottomRight: Radius.circular(Dimensions.radiusSizeDefault),
+              topLeft: Radius.circular(10),
+              bottomRight: Radius.circular(14),
             ),
-        color:
-            color ?? Theme.of(context).colorScheme.error.withValues(alpha: 0.5),
+        color: color ?? JebnahTokens.rose,
       ),
-      padding: const EdgeInsets.symmetric(
-        vertical: 3,
-        horizontal: Dimensions.paddingSizeSmall,
-      ),
+      padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 8),
       child: Text(
         message,
-        style: poppinsLight.copyWith(
+        style: poppinsMedium.copyWith(
           fontSize: Dimensions.fontSizeExtraSmall,
           color: Colors.white,
         ),

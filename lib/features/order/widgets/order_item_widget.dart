@@ -221,9 +221,9 @@ class _OrderActionButton extends StatelessWidget {
                       .reorderProduct('${order.id}');
                   if (!context.mounted) return;
                   if (cartList != null && cartList.isNotEmpty) {
-                    showDialog(
-                      context: context,
-                      builder: (ctx) => const ReOrderDialogWidget(),
+                    ResponsiveHelper().showDialogOrBottomSheet(
+                      context,
+                      const ReOrderDialogWidget(),
                     );
                   }
                 }

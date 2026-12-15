@@ -1125,12 +1125,16 @@ class OrderProvider extends ChangeNotifier {
       trackOrder(orderId, null, Get.context!, false, isUpdate: true);
       getOrderDetails(orderID: orderId);
 
-      Navigator.of(Get.context!).pop();
+      if (Get.context != null && Navigator.canPop(Get.context!)) {
+        Navigator.of(Get.context!).pop();
+      }
       showCustomSnackBarHelper(
         getTranslated('payment_method_switched_successfully', Get.context!),
         isError: false,
       );
-    } else {}
+    } else {
+      ApiCheckerHelper.checkApi(apiResponse);
+    }
 
     _isLoading = false;
     notifyListeners();

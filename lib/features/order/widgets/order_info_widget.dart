@@ -1115,32 +1115,28 @@ class _OfflinePaymentInfoWidget extends StatelessWidget {
                             ),
                             onPressed: () {
                               if (configModel?.cashOnDelivery ?? false) {
-                                showDialog(
-                                  context: context,
-                                  barrierDismissible: false,
-                                  builder: (context) =>
-                                      SwitchPaymentConfirmationWidget(
-                                        orderID:
-                                            orderModel?.id.toString() ?? "",
-                                        paymentMethod: "cash_on_delivery",
-                                        callback:
-                                            (
-                                              String message,
-                                              bool isSuccess,
-                                              String orderID,
-                                            ) {
-                                              if (isSuccess) {
-                                                showCustomSnackBarHelper(
-                                                  '$message ${'order_id'.tr}: $orderID',
-                                                  isError: false,
-                                                );
-                                              } else {
-                                                showCustomSnackBarHelper(
-                                                  message,
-                                                );
-                                              }
-                                            },
-                                      ),
+                                ResponsiveHelper().showDialogOrBottomSheet(
+                                  context,
+                                  SwitchPaymentConfirmationWidget(
+                                    orderID: orderModel?.id.toString() ?? "",
+                                    paymentMethod: "cash_on_delivery",
+                                    callback:
+                                        (
+                                          String message,
+                                          bool isSuccess,
+                                          String orderID,
+                                        ) {
+                                          if (isSuccess) {
+                                            showCustomSnackBarHelper(
+                                              '$message ${'order_id'.tr}: $orderID',
+                                              isError: false,
+                                            );
+                                          } else {
+                                            showCustomSnackBarHelper(message);
+                                          }
+                                        },
+                                  ),
+                                  isDismissible: false,
                                 );
                               } else {
                                 showCustomSnackBarHelper(

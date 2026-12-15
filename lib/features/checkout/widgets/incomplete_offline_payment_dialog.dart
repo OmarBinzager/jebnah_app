@@ -57,329 +57,295 @@ class _IncompleteOfflinePaymentDialogState
       });
     }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Dimensions.paddingSizeSmall,
-      ),
-      decoration: BoxDecoration(
-        color: JebnahTokens.card(context),
-        borderRadius: BorderRadius.only(
-          topLeft: const Radius.circular(24),
-          topRight: const Radius.circular(24),
-          bottomLeft: ResponsiveHelper.isDesktop(context)
-              ? const Radius.circular(20)
-              : Radius.zero,
-          bottomRight: ResponsiveHelper.isDesktop(context)
-              ? const Radius.circular(20)
-              : Radius.zero,
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+        decoration: BoxDecoration(
+          color: JebnahTokens.card(context),
+          borderRadius: ResponsiveHelper.isDesktop(context)
+              ? BorderRadius.circular(20)
+              : const BorderRadius.vertical(top: Radius.circular(28)),
+          border: Border(
+            top: BorderSide(color: JebnahTokens.border(context)),
+          ),
         ),
-      ),
-      child: Consumer<OrderProvider>(
-        builder: (ctx, orderProvider, _) {
-          return SizedBox(
-            width: Dimensions.webScreenWidth / 2.5,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Dimensions.paddingSizeLarge,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
+        child: Consumer<OrderProvider>(
+          builder: (ctx, orderProvider, _) {
+            return SizedBox(
+              width: Dimensions.webScreenWidth / 2.5,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (!ResponsiveHelper.isDesktop(context)) ...[
+                    Container(
+                      height: 4,
+                      width: 42,
+                      decoration: BoxDecoration(
+                        color: JebnahTokens.border(context),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      const SizedBox(height: Dimensions.paddingSizeDefault),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Dimensions.paddingSizeSmall,
-                          vertical: Dimensions.paddingSizeLarge,
-                        ),
-                        child: Text(
-                          getTranslated("your_payment_was_incomplete", context),
-                          textAlign: TextAlign.center,
-                          style: poppinsBold.copyWith(
-                            fontSize: Dimensions.fontSizeDefault,
+                      InkWell(
+                        borderRadius: BorderRadius.circular(18),
+                        onTap: () => Navigator.of(context).pop(),
+                        child: Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: JebnahTokens.surfaceMuted(context),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.close_rounded,
+                            size: 18,
+                            color: JebnahTokens.textPrimary(context),
                           ),
                         ),
                       ),
-
-                      Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(
-                            Dimensions.radiusSizeDefault,
-                          ),
-                          color: Theme.of(
-                            context,
-                          ).hintColor.withValues(alpha: 0.05),
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          vertical: Dimensions.paddingSizeSmall,
-                          horizontal: Dimensions.paddingSizeDefault,
-                        ),
-
-                        child: Row(
-                          children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  getTranslated('order_id', context),
-                                  style: poppinsLight,
-                                ),
-                                const SizedBox(
-                                  height: Dimensions.paddingSizeExtraSmall,
-                                ),
-                                Text(
-                                  '#${widget.order?.id ?? ""}',
-                                  style: poppinsMedium,
-                                ),
-                              ],
-                            ),
-
-                            const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: isPartialPayment
-                                    ? CrossAxisAlignment.center
-                                    : CrossAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    getTranslated('amount', context),
-                                    style: poppinsLight,
-                                  ),
-                                  const SizedBox(
-                                    height: Dimensions.paddingSizeExtraSmall,
-                                  ),
-                                  Directionality(
-                                    textDirection: TextDirection.ltr,
-                                    child: Text(
-                                      PriceConverterHelper.convertPrice(
-                                        context,
-                                        bookingAmount ?? 0,
-                                      ),
-                                      style: poppinsMedium,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            if (isPartialPayment)
-                              const SizedBox(
-                                width: Dimensions.paddingSizeSmall,
-                              ),
-
-                            if (isPartialPayment)
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    getTranslated('due_amount', context),
-                                    style: poppinsLight,
-                                  ),
-                                  const SizedBox(
-                                    height: Dimensions.paddingSizeExtraSmall,
-                                  ),
-                                  Text(
-                                    PriceConverterHelper.convertPrice(
-                                      context,
-                                      dueAmount ?? 0,
-                                    ),
-                                    style: poppinsMedium,
-                                  ),
-                                ],
-                              ),
-                          ],
-                        ),
-                      ),
-
-                      Padding(
-                        padding: const EdgeInsets.all(
-                          Dimensions.paddingSizeDefault,
-                        ),
-                        child: Text(
-                          getTranslated(
-                            "your_payment_was_incomplete_please_pay",
-                            context,
-                          ),
-                          style: poppinsMedium.copyWith(
-                            fontSize: Dimensions.fontSizeSmall,
-                            color: Theme.of(context).textTheme.bodySmall?.color
-                                ?.withValues(alpha: 0.5),
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-
-                      const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                      CustomButtonWidget(
-                        buttonText: getTranslated(
-                          "confirm_payment_now",
-                          context,
-                        ),
-                        onPressed: () {
-                          Navigator.of(context).pop();
-
-                          ResponsiveHelper().showDialogOrBottomSheet(
-                            context,
-                            PaymentMethodBottomSheetWidget(
-                              totalPrice:
-                                  dueAmount ?? widget.order?.orderAmount ?? 0,
-                              orderId: widget.order?.id.toString(),
-                              isAlreadyPartialApplied: isPartialPayment,
-                            ),
-                            isScrollControlled: true,
-                          );
-                        },
-                      ),
-
-                      const SizedBox(height: Dimensions.paddingSizeLarge),
-                      configModel?.cashOnDelivery != false
-                          ? TextButton(
-                              onPressed: () async {
-                                Navigator.of(context).pop();
-
-                                showDialog(
-                                  context: context,
-                                  barrierDismissible: false,
-                                  builder: (context) =>
-                                      SwitchPaymentConfirmationWidget(
-                                        orderID:
-                                            widget.order?.id.toString() ?? "",
-                                        paymentMethod: "cash_on_delivery",
-                                        callback:
-                                            (
-                                              String message,
-                                              bool isSuccess,
-                                              String orderID,
-                                            ) {
-                                              if (isSuccess) {
-                                                showCustomSnackBarHelper(
-                                                  '$message ${'order_id'.tr}: $orderID',
-                                                  isError: false,
-                                                );
-                                              } else {
-                                                showCustomSnackBarHelper(
-                                                  message,
-                                                );
-                                              }
-                                            },
-                                      ),
-                                );
-                              },
-                              style: TextButton.styleFrom(
-                                backgroundColor: Theme.of(
-                                  context,
-                                ).colorScheme.primary.withValues(alpha: 0.1),
-                                minimumSize: const Size(
-                                  Dimensions.webScreenWidth,
-                                  45,
-                                ),
-                                padding: EdgeInsets.zero,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    Dimensions.radiusSizeSmall,
-                                  ),
-                                ),
-                              ),
-                              child: Text(
-                                getTranslated('switch_to_cas', context),
-                                textAlign: TextAlign.center,
-                                style: poppinsMedium.copyWith(
-                                  color: Theme.of(
-                                    context,
-                                  ).textTheme.bodyLarge!.color,
-                                  fontSize: Dimensions.fontSizeDefault,
-                                ),
-                              ),
-                            )
-                          : SizedBox(),
-
-                      SizedBox(
-                        height: configModel?.cashOnDelivery != false
-                            ? Dimensions.paddingSizeSmall
-                            : 0,
-                      ),
-
-                      TextButton(
-                        onPressed: () async {
-                          Navigator.of(context).pop();
-                          showDialog(
-                            context: context,
-                            barrierDismissible: false,
-                            builder: (context) => OrderCancelWidget(
-                              orderID: widget.order?.id.toString() ?? "",
-                              fromOrder: false,
-                              callback:
-                                  (
-                                    String message,
-                                    bool isSuccess,
-                                    String orderID,
-                                  ) {},
-                            ),
-                          );
-                        },
-                        style: TextButton.styleFrom(
-                          backgroundColor: Colors.transparent,
-                          minimumSize: const Size(
-                            Dimensions.webScreenWidth,
-                            45,
-                          ),
-                          padding: EdgeInsets.zero,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(
-                              Dimensions.radiusSizeSmall,
-                            ),
-                          ),
-                        ),
-                        child: Text(
-                          getTranslated('cancel_order', context),
-                          textAlign: TextAlign.center,
-                          style: poppinsMedium.copyWith(
-                            color: Theme.of(context).colorScheme.error,
-                            fontSize: Dimensions.fontSizeDefault,
-                          ),
-                        ),
-                      ),
-                      if (!ResponsiveHelper.isDesktop(context))
-                        const SizedBox(width: Dimensions.paddingSizeLarge),
-
-                      const SizedBox(height: Dimensions.paddingSizeExtraLarge),
                     ],
                   ),
-                ),
-
-                Positioned(
-                  top: 10,
-                  right: 0,
-                  child: InkWell(
-                    onTap: () => Navigator.of(context).pop(),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Theme.of(
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: JebnahTokens.rose.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.warning_amber_rounded,
+                      size: 28,
+                      color: JebnahTokens.rose,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    getTranslated("your_payment_was_incomplete", context),
+                    textAlign: TextAlign.center,
+                    style: poppinsBold.copyWith(
+                      fontSize: 17,
+                      color: JebnahTokens.textPrimary(context),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      color: JebnahTokens.surfaceMuted(context),
+                      border: Border.all(color: JebnahTokens.border(context)),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 12,
+                      horizontal: 14,
+                    ),
+                    child: Row(
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              getTranslated('order_id', context),
+                              style: poppinsRegular.copyWith(
+                                fontSize: Dimensions.fontSizeExtraSmall,
+                                color: JebnahTokens.textMuted(context),
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '#${widget.order?.id ?? ""}',
+                              style: poppinsBold.copyWith(
+                                color: JebnahTokens.textPrimary(context),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: isPartialPayment
+                                ? CrossAxisAlignment.center
+                                : CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                getTranslated('amount', context),
+                                style: poppinsRegular.copyWith(
+                                  fontSize: Dimensions.fontSizeExtraSmall,
+                                  color: JebnahTokens.textMuted(context),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Directionality(
+                                textDirection: TextDirection.ltr,
+                                child: Text(
+                                  PriceConverterHelper.convertPrice(
+                                    context,
+                                    bookingAmount ?? 0,
+                                  ),
+                                  style: poppinsBold.copyWith(
+                                    color: JebnahTokens.green,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (isPartialPayment) ...[
+                          const SizedBox(width: 12),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                getTranslated('due_amount', context),
+                                style: poppinsRegular.copyWith(
+                                  fontSize: Dimensions.fontSizeExtraSmall,
+                                  color: JebnahTokens.textMuted(context),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                PriceConverterHelper.convertPrice(
+                                  context,
+                                  dueAmount ?? 0,
+                                ),
+                                style: poppinsBold.copyWith(
+                                  color: JebnahTokens.textPrimary(context),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    getTranslated(
+                      "your_payment_was_incomplete_please_pay",
+                      context,
+                    ),
+                    style: poppinsRegular.copyWith(
+                      fontSize: Dimensions.fontSizeSmall,
+                      color: JebnahTokens.textMuted(context),
+                      height: 1.45,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 18),
+                  CustomButtonWidget(
+                    backgroundColor: JebnahTokens.green,
+                    borderRadius: 14,
+                    height: 48,
+                    buttonText: getTranslated("confirm_payment_now", context),
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      ResponsiveHelper().showDialogOrBottomSheet(
+                        context,
+                        PaymentMethodBottomSheetWidget(
+                          totalPrice:
+                              dueAmount ?? widget.order?.orderAmount ?? 0,
+                          orderId: widget.order?.id.toString(),
+                          isAlreadyPartialApplied: isPartialPayment,
+                        ),
+                        isScrollControlled: true,
+                      );
+                    },
+                  ),
+                  if (configModel?.cashOnDelivery != false) ...[
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 46,
+                      child: OutlinedButton(
+                        onPressed: () async {
+                          Navigator.of(context).pop();
+                          ResponsiveHelper().showDialogOrBottomSheet(
+                            context,
+                            SwitchPaymentConfirmationWidget(
+                              orderID: widget.order?.id.toString() ?? "",
+                              paymentMethod: "cash_on_delivery",
+                              callback: (
+                                String message,
+                                bool isSuccess,
+                                String orderID,
+                              ) {
+                                if (isSuccess) {
+                                  showCustomSnackBarHelper(
+                                    '$message ${'order_id'.tr}: $orderID',
+                                    isError: false,
+                                  );
+                                } else {
+                                  showCustomSnackBarHelper(message);
+                                }
+                              },
+                            ),
+                            isDismissible: false,
+                          );
+                        },
+                        style: OutlinedButton.styleFrom(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          side: const BorderSide(color: JebnahTokens.green),
+                        ),
+                        child: Text(
+                          getTranslated('switch_to_cas', context),
+                          textAlign: TextAlign.center,
+                          style: poppinsSemiBold.copyWith(
+                            color: JebnahTokens.green,
+                            fontSize: Dimensions.fontSizeDefault,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 6),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 44,
+                    child: TextButton(
+                      onPressed: () async {
+                        Navigator.of(context).pop();
+                        ResponsiveHelper().showDialogOrBottomSheet(
                           context,
-                        ).hintColor.withValues(alpha: 0.25),
+                          OrderCancelWidget(
+                            orderID: widget.order?.id.toString() ?? "",
+                            fromOrder: false,
+                            callback: (
+                              String message,
+                              bool isSuccess,
+                              String orderID,
+                            ) {},
+                          ),
+                          isDismissible: false,
+                        );
+                      },
+                      style: TextButton.styleFrom(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
-                      padding: const EdgeInsets.all(
-                        Dimensions.paddingSizeExtraSmall,
-                      ),
-                      child: const Icon(
-                        Icons.close,
-                        size: 20,
-                        color: Colors.white,
+                      child: Text(
+                        getTranslated('cancel_order', context),
+                        textAlign: TextAlign.center,
+                        style: poppinsSemiBold.copyWith(
+                          color: JebnahTokens.rose,
+                          fontSize: Dimensions.fontSizeDefault,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          );
-        },
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }

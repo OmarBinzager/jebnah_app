@@ -253,7 +253,7 @@ class _CustomAlertDialogShape extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  child,
+                  Flexible(child: child),
                 ],
               ),
             ),

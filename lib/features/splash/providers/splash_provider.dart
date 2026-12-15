@@ -323,19 +323,18 @@ class SplashProvider extends ChangeNotifier {
 
   Future<void> getOfflinePaymentMethod(bool isReload) async {
     if (_offlinePaymentModelList == null || isReload) {
-      _offlinePaymentModelList = null;
-    }
-    if (_offlinePaymentModelList == null) {
       ApiResponseModel apiResponse = await splashRepo!
           .getOfflinePaymentMethod();
       if (apiResponse.response != null &&
           apiResponse.response!.statusCode == 200) {
-        _offlinePaymentModelList = [];
+        final List<OfflinePaymentModel?> loadedList = [];
 
         apiResponse.response?.data.forEach((v) {
-          _offlinePaymentModelList?.add(OfflinePaymentModel.fromJson(v));
+          loadedList.add(OfflinePaymentModel.fromJson(v));
         });
+        _offlinePaymentModelList = loadedList;
       } else {
+        _offlinePaymentModelList ??= [];
         ApiCheckerHelper.checkApi(apiResponse);
       }
       notifyListeners();

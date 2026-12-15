@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../../common/enums/footer_type_enum.dart';
 import '../../../common/models/config_model.dart';
 import '../../../common/models/payment_response_model.dart';
+import '../../../common/widgets/custom_alert_dialog_widget.dart';
 import '../../../common/widgets/custom_app_bar_widget.dart';
 import '../../../common/widgets/custom_loader_widget.dart';
 import '../../../common/widgets/footer_web_widget.dart';
@@ -22,6 +23,7 @@ import '../../../features/order/widgets/order_amount_widget.dart';
 import '../../../features/order/widgets/order_details_button_view.dart';
 import '../../../features/order/widgets/order_info_widget.dart';
 import '../../../features/order/widgets/order_shared_cards.dart';
+import '../../../features/order/widgets/payment_info_widget.dart';
 import '../../../features/order/widgets/switch_payment_confirmation_widget.dart';
 import '../../../features/splash/providers/splash_provider.dart';
 import '../../../helper/custom_snackbar_helper.dart';
@@ -314,6 +316,18 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                 ),
                                 const SizedBox(height: 14),
 
+                                // Denied offline payment note if rejected
+                                if (track.offlinePayment != null &&
+                                    track.offlinePayment?.status == 2 &&
+                                    track.paymentMethod ==
+                                        'offline_payment') ...[
+                                  _OfflinePaymentDeniedNoteCard(
+                                    deniedNote:
+                                        track.offlinePayment?.deniedNote ?? '',
+                                  ),
+                                  const SizedBox(height: 14),
+                                ],
+
                                 // Switch to COD / Update offline payment if applicable
                                 if (track.paymentStatus == 'unpaid' &&
                                     track.paymentMethod == 'offline_payment' &&
@@ -475,9 +489,63 @@ class _OrderSummaryHeaderCard extends StatelessWidget {
 
           if (track.paymentMethod != null) ...[
             const SizedBox(height: 8),
-            _InfoRow(
-              label: getTranslated('payment_method', context),
-              value: getTranslated(track.paymentMethod!, context),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  getTranslated('payment_method', context),
+                  style: poppinsRegular.copyWith(
+                    fontSize: Dimensions.fontSizeSmall,
+                    color: JebnahTokens.textMuted(context),
+                  ),
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      getTranslated(track.paymentMethod!, context),
+                      style: poppinsSemiBold.copyWith(
+                        fontSize: Dimensions.fontSizeSmall,
+                        color: JebnahTokens.textPrimary(context),
+                      ),
+                    ),
+                    if (track.paymentMethod == 'offline_payment' &&
+                        track.offlinePaymentInformation != null) ...[
+                      const SizedBox(width: 8),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () {
+                          ResponsiveHelper().showDialogOrBottomSheet(
+                            context,
+                            CustomAlertDialogWidget(
+                              child: PaymentInfoWidget(
+                                deliveryAddress: track.deliveryAddress,
+                              ),
+                            ),
+                          );
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: JebnahTokens.greenTint(context),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            getTranslated('see_details', context),
+                            style: poppinsSemiBold.copyWith(
+                              fontSize: Dimensions.fontSizeExtraSmall,
+                              color: JebnahTokens.green,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
             ),
           ],
 
@@ -641,6 +709,70 @@ class _OrderNoteCard extends StatelessWidget {
   }
 }
 
+class _OfflinePaymentDeniedNoteCard extends StatelessWidget {
+  final String deniedNote;
+
+  const _OfflinePaymentDeniedNoteCard({required this.deniedNote});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: JebnahTokens.rose.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: JebnahTokens.rose.withValues(alpha: 0.35),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: JebnahTokens.rose.withValues(alpha: 0.14),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.error_outline_rounded,
+              size: 18,
+              color: JebnahTokens.rose,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  getTranslated('denied_note', context),
+                  style: poppinsBold.copyWith(
+                    fontSize: Dimensions.fontSizeSmall,
+                    color: JebnahTokens.rose,
+                  ),
+                ),
+                if (deniedNote.trim().isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    deniedNote,
+                    style: poppinsRegular.copyWith(
+                      fontSize: Dimensions.fontSizeSmall,
+                      color: JebnahTokens.textPrimary(context),
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _OfflinePaymentActionsCard extends StatelessWidget {
   final OrderModel orderModel;
   final ConfigModel? configModel;
@@ -660,10 +792,9 @@ class _OfflinePaymentActionsCard extends StatelessWidget {
           child: OutlinedButton(
             onPressed: () {
               if (configModel?.cashOnDelivery ?? false) {
-                showDialog(
-                  context: context,
-                  barrierDismissible: false,
-                  builder: (context) => SwitchPaymentConfirmationWidget(
+                ResponsiveHelper().showDialogOrBottomSheet(
+                  context,
+                  SwitchPaymentConfirmationWidget(
                     orderID: orderModel.id.toString(),
                     paymentMethod: 'cash_on_delivery',
                     callback: (String message, bool isSuccess, String orderID) {
@@ -675,6 +806,7 @@ class _OfflinePaymentActionsCard extends StatelessWidget {
                       );
                     },
                   ),
+                  isDismissible: false,
                 );
               } else {
                 showCustomSnackBarHelper(

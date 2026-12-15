@@ -4,6 +4,7 @@ import '../../../features/order/domain/models/order_details_model.dart';
 import '../../../features/order/domain/models/order_model.dart';
 import '../../../features/order/widgets/order_cancel_widget.dart';
 import '../../../helper/order_helper.dart';
+import '../../../helper/responsive_helper.dart';
 import '../../../helper/route_helper.dart';
 import '../../../localization/app_localization.dart';
 import '../../../features/order/providers/order_provider.dart';
@@ -67,10 +68,9 @@ class OrderDetailsButtonView extends StatelessWidget {
                                         ),
                                       ),
                                       onPressed: () {
-                                        showDialog(
-                                          context: context,
-                                          barrierDismissible: false,
-                                          builder: (context) =>
+                                        ResponsiveHelper()
+                                            .showDialogOrBottomSheet(
+                                              context,
                                               OrderCancelWidget(
                                                 orderID: orderProvider
                                                     .trackModel!
@@ -92,7 +92,8 @@ class OrderDetailsButtonView extends StatelessWidget {
                                                       }
                                                     },
                                               ),
-                                        );
+                                              isDismissible: false,
+                                            );
                                       },
                                       child: Text(
                                         'cancel_order'.tr,
