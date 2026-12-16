@@ -156,8 +156,7 @@ class _HomeHeroHeaderWidgetState extends State<HomeHeroHeaderWidget> {
                               Consumer<NotificationProvider>(
                                 builder: (context, notifProvider, _) {
                                   final bool hasNotif =
-                                      (notifProvider.notificationList?.isNotEmpty ??
-                                          false);
+                                      notifProvider.hasUnreadNotifications;
                                   return _HeaderActionIcon(
                                     icon: JebnahIcons.bellLine,
                                     showDot: hasNotif,

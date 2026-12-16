@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../../common/providers/cart_provider.dart';
 import '../../../common/providers/product_provider.dart';
 import '../../../common/widgets/jebnah_icon.dart';
 import '../../../common/widgets/wish_button_widget.dart';
+import '../../../features/splash/providers/splash_provider.dart';
 import '../../../helper/route_helper.dart';
 import '../../../theme/jebnah_design_tokens.dart';
 import '../../../utill/app_constants.dart';
@@ -100,12 +102,71 @@ class DetailsAppBarWidgetState extends State<DetailsAppBarWidget>
       ),
       title: Text(
         widget.title ?? '',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: poppinsBold.copyWith(
           fontSize: 16,
           color: JebnahTokens.textPrimary(context),
         ),
       ),
       actions: [
+        Consumer<CartProvider>(
+          builder: (context, cartProvider, _) {
+            final int qty = cartProvider.getTotalCartQuantity();
+            return IconButton(
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+              padding: const EdgeInsets.all(6),
+              onPressed: () {
+                Provider.of<SplashProvider>(
+                  context,
+                  listen: false,
+                ).setPageIndex(2);
+                RouteHelper.getCartScreen(
+                  action: RouteAction.pushNamedAndRemoveUntil,
+                );
+              },
+              icon: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  JebnahIcon(
+                    JebnahIcons.bagLine,
+                    size: 21,
+                    color: JebnahTokens.textPrimary(context),
+                  ),
+                  if (qty > 0)
+                    PositionedDirectional(
+                      top: -5,
+                      end: -5,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 1,
+                        ),
+                        constraints: const BoxConstraints(
+                          minWidth: 16,
+                          minHeight: 16,
+                        ),
+                        decoration: BoxDecoration(
+                          color: JebnahTokens.rose,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Center(
+                          child: Text(
+                            qty > 99 ? '99+' : '$qty',
+                            style: poppinsBold.copyWith(
+                              color: Colors.white,
+                              fontSize: 9.5,
+                              height: 1.1,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
         Consumer<ProductProvider>(
           builder: (context, productProvider, _) {
             final product = productProvider.product;
@@ -114,6 +175,11 @@ class DetailsAppBarWidgetState extends State<DetailsAppBarWidget>
               children: [
                 if (product != null)
                   IconButton(
+                    constraints: const BoxConstraints(
+                      minWidth: 36,
+                      minHeight: 36,
+                    ),
+                    padding: const EdgeInsets.all(6),
                     onPressed: () {
                       final url =
                           '${AppConstants.webHostUrl}/product-details/${product.id}';
@@ -123,7 +189,7 @@ class DetailsAppBarWidgetState extends State<DetailsAppBarWidget>
                     },
                     icon: JebnahIcon(
                       JebnahIcons.shareLine,
-                      size: 21,
+                      size: 20,
                       color: JebnahTokens.textPrimary(context),
                     ),
                   ),

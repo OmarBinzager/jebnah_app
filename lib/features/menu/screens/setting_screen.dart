@@ -159,8 +159,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     _buildMobileHeader(
                       context,
                       hasNotifications:
-                          (notificationProvider.notificationList?.isNotEmpty ??
-                          false),
+                          notificationProvider.hasUnreadNotifications,
                       cartCount: cartProvider.cartList.length,
                     ),
                     const SizedBox(height: 14),

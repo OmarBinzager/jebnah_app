@@ -174,7 +174,6 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen>
                                         child: Column(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            const SizedBox(height: 4),
                                             ProductImageWidget(
                                               productModel:
                                                   productProvider.product,

@@ -31,7 +31,7 @@ class _ProductImageWidgetState extends State<ProductImageWidget> {
     _lastSelectedIndex = cartProvider.productSelect;
     _pageController = PageController(
       initialPage: _lastSelectedIndex,
-      viewportFraction: 0.78,
+      viewportFraction: 1.0,
     );
   }
 
@@ -91,84 +91,107 @@ class _ProductImageWidgetState extends State<ProductImageWidget> {
         );
 
         final double galleryHeight = isDesktop
-            ? 350
-            : (MediaQuery.sizeOf(context).width * 0.74).clamp(240.0, 320.0);
+            ? 380
+            : (MediaQuery.sizeOf(context).width * 0.88).clamp(270.0, 380.0);
+        final int activePage = activeImages.isEmpty
+            ? 0
+            : cartProvider.productSelect.clamp(0, activeImages.length - 1);
 
         return SizedBox(
-          width: MediaQuery.sizeOf(context).width,
+          width: double.infinity,
           height: galleryHeight,
           child: activeImages.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 8,
-                  ),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: JebnahTokens.surfaceMuted(context),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(20),
-                      child: const CustomImageWidget(
-                        image: '',
-                        fit: BoxFit.contain,
-                      ),
-                    ),
+              ? Container(
+                  width: double.infinity,
+                  height: galleryHeight,
+                  color: JebnahTokens.surfaceMuted(context),
+                  child: const CustomImageWidget(
+                    image: '',
+                    fit: BoxFit.contain,
                   ),
                 )
-              : PageView.builder(
-                  controller: _pageController,
-                  itemCount: activeImages.length,
-                  onPageChanged: (index) {
-                    _lastSelectedIndex = index;
-                    Provider.of<CartProvider>(
-                      context,
-                      listen: false,
-                    ).onSelectProductStatus(index, true);
-                    Provider.of<ProductProvider>(
-                      context,
-                      listen: false,
-                    ).setImageSliderSelectedIndex(index);
-                  },
-                  itemBuilder: (context, index) {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 8,
-                      ),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(20),
-                        onTap: () => RouteHelper.getProductImagesRoute(
-                          widget.productModel?.name,
-                          jsonEncode(activeImages),
-                          splashProvider.baseUrls?.productImageUrl ?? '',
-                        ),
-                        child: Container(
-                          decoration: BoxDecoration(
+              : Stack(
+                  children: [
+                    PageView.builder(
+                      controller: _pageController,
+                      itemCount: activeImages.length,
+                      onPageChanged: (index) {
+                        _lastSelectedIndex = index;
+                        Provider.of<CartProvider>(
+                          context,
+                          listen: false,
+                        ).onSelectProductStatus(index, true);
+                        Provider.of<ProductProvider>(
+                          context,
+                          listen: false,
+                        ).setImageSliderSelectedIndex(index);
+                      },
+                      itemBuilder: (context, index) {
+                        return InkWell(
+                          onTap: () => RouteHelper.getProductImagesRoute(
+                            widget.productModel?.name,
+                            jsonEncode(activeImages),
+                            splashProvider.baseUrls?.productImageUrl ?? '',
+                          ),
+                          child: Container(
+                            width: double.infinity,
+                            height: galleryHeight,
                             color: isDark
                                 ? JebnahTokens.navyCardDark
-                                : JebnahTokens.surfaceLight,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: JebnahTokens.border(context)
-                                  .withValues(alpha: 0.65),
-                              width: 0.9,
-                            ),
-                            boxShadow: JebnahTokens.productImageShadow(context),
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(19),
+                                : JebnahTokens.surfaceMutedLight,
                             child: CustomImageWidget(
                               image:
                                   '${splashProvider.baseUrls?.productImageUrl}/${activeImages[index]}',
-                              fit: BoxFit.contain,
+                              width: double.infinity,
+                              height: galleryHeight,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    if (activeImages.length > 1)
+                      Positioned(
+                        bottom: 12,
+                        left: 0,
+                        right: 0,
+                        child: Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.35),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: List.generate(
+                                activeImages.length,
+                                (i) {
+                                  final bool isSelected = i == activePage;
+                                  return AnimatedContainer(
+                                    duration: const Duration(milliseconds: 200),
+                                    margin: const EdgeInsets.symmetric(
+                                      horizontal: 3,
+                                    ),
+                                    width: isSelected ? 16 : 6,
+                                    height: 6,
+                                    decoration: BoxDecoration(
+                                      color: isSelected
+                                          ? JebnahTokens.green
+                                          : Colors.white.withValues(alpha: 0.6),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                  );
+                                },
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    );
-                  },
+                  ],
                 ),
         );
       },

@@ -126,8 +126,7 @@ class JebnahSearchTopBar extends StatelessWidget {
 
                   Consumer<NotificationProvider>(
                     builder: (context, notifProvider, _) {
-                      final bool hasNotif =
-                          notifProvider.notificationList?.isNotEmpty ?? false;
+                      final bool hasNotif = notifProvider.hasUnreadNotifications;
                       return _TopFloatingIcon(
                         icon: JebnahIcons.bellLine,
                         showDot: hasNotif,

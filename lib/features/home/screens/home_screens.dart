@@ -275,8 +275,6 @@ class _HomeScreenState extends State<HomeScreen> {
                                                 productList: productProvider
                                                     .mostViewedProductModel
                                                     ?.products,
-                                                isGridLayout: true,
-                                                maxGridItems: 4,
                                               ),
                                               const SizedBox(height: 14),
                                             ],
@@ -305,8 +303,6 @@ class _HomeScreenState extends State<HomeScreen> {
                                       HomeItemWidget(
                                         productList: productProvider
                                             .dailyProductModel?.products,
-                                        isGridLayout: true,
-                                        maxGridItems: 4,
                                       ),
                                       const SizedBox(height: 14),
                                     ],

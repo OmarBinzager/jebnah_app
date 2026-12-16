@@ -501,73 +501,8 @@ class PlaceOrderButtonWidget extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                   child: Row(
+                    textDirection: TextDirection.rtl,
                     children: [
-                      InkWell(
-                        borderRadius: BorderRadius.circular(10),
-                        onTap: () {
-                          showModalBottomSheet(
-                            context: context,
-                            backgroundColor: JebnahTokens.card(context),
-                            shape: const RoundedRectangleBorder(
-                              borderRadius: BorderRadius.vertical(
-                                top: Radius.circular(24),
-                              ),
-                            ),
-                            builder: (_) => Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
-                              child: TotalAmountWidget(
-                                amount: checkOutData?.amount ?? 0,
-                                freeDelivery: CheckOutHelper.isFreeDeliveryCharge(
-                                  type: checkOutData?.freeDeliveryType,
-                                ),
-                                deliveryCharge:
-                                    orderProvider.deliveryCharge ?? 0,
-                                discount: discount,
-                                couponDiscount: effectiveCouponDiscount,
-                                tax: tax,
-                                weight: weight,
-                              ),
-                            ),
-                          );
-                        },
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  getTranslated('total', context),
-                                  style: poppinsRegular.copyWith(
-                                    fontSize: 12,
-                                    color: JebnahTokens.textMuted(context),
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                Icon(
-                                  Icons.keyboard_arrow_up_rounded,
-                                  size: 16,
-                                  color: JebnahTokens.textMuted(context),
-                                ),
-                              ],
-                            ),
-                            CustomDirectionalityWidget(
-                              child: Text(
-                                PriceConverterHelper.convertPrice(
-                                  context,
-                                  total + (weight ?? 0),
-                                ),
-                                style: poppinsExtraBold.copyWith(
-                                  fontSize: 18,
-                                  color: JebnahTokens.textPrimary(context),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 18),
                       Expanded(
                         child: SizedBox(
                           height: 48,
@@ -601,6 +536,72 @@ class PlaceOrderButtonWidget extends StatelessWidget {
                                     ),
                                   ),
                           ),
+                        ),
+                      ),
+                      const SizedBox(width: 18),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () {
+                          showModalBottomSheet(
+                            context: context,
+                            backgroundColor: JebnahTokens.card(context),
+                            shape: const RoundedRectangleBorder(
+                              borderRadius: BorderRadius.vertical(
+                                top: Radius.circular(24),
+                              ),
+                            ),
+                            builder: (_) => Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+                              child: TotalAmountWidget(
+                                amount: checkOutData?.amount ?? 0,
+                                freeDelivery: CheckOutHelper.isFreeDeliveryCharge(
+                                  type: checkOutData?.freeDeliveryType,
+                                ),
+                                deliveryCharge:
+                                    orderProvider.deliveryCharge ?? 0,
+                                discount: discount,
+                                couponDiscount: effectiveCouponDiscount,
+                                tax: tax,
+                                weight: weight,
+                              ),
+                            ),
+                          );
+                        },
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  getTranslated('total', context),
+                                  style: poppinsRegular.copyWith(
+                                    fontSize: 12,
+                                    color: JebnahTokens.textMuted(context),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Icon(
+                                  Icons.keyboard_arrow_up_rounded,
+                                  size: 16,
+                                  color: JebnahTokens.textMuted(context),
+                                ),
+                              ],
+                            ),
+                            CustomDirectionalityWidget(
+                              child: Text(
+                                PriceConverterHelper.convertPrice(
+                                  context,
+                                  total + (weight ?? 0),
+                                ),
+                                style: poppinsExtraBold.copyWith(
+                                  fontSize: 18,
+                                  color: JebnahTokens.textPrimary(context),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],

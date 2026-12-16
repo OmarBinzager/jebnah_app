@@ -30,8 +30,6 @@ class NotificationScreen extends StatefulWidget {
 
 class _NotificationScreenState extends State<NotificationScreen> {
   _NotificationFilter _filter = _NotificationFilter.all;
-  final Set<int?> _readIds = {};
-  final Set<int?> _deletedIds = {};
 
   @override
   void initState() {
@@ -91,13 +89,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                     isCenter: false,
                     titleBadge: Consumer<NotificationProvider>(
                       builder: (context, np, _) {
-                        final int unread = (np.notificationList ?? [])
-                            .where(
-                              (n) =>
-                                  !_deletedIds.contains(n.id) &&
-                                  !_readIds.contains(n.id),
-                            )
-                            .length;
+                        final int unread = np.unreadCount;
                         return Container(
                           width: 24,
                           height: 24,
@@ -135,12 +127,11 @@ class _NotificationScreenState extends State<NotificationScreen> {
             builder: (context, notificationProvider, child) {
               final List<NotificationModel>? rawList =
                   notificationProvider.notificationList;
-              final List<NotificationModel> available = (rawList ?? [])
-                  .where((n) => !_deletedIds.contains(n.id))
-                  .toList();
+              final List<NotificationModel> available =
+                  notificationProvider.availableNotifications;
 
               final List<NotificationModel> filtered = available.where((n) {
-                final isRead = _readIds.contains(n.id);
+                final isRead = notificationProvider.isRead(n.id);
                 switch (_filter) {
                   case _NotificationFilter.all:
                     return true;
@@ -284,16 +275,13 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                               context,
                                               originalDateTime,
                                             ),
-                                            isRead: _readIds.contains(notif.id),
-                                            onMarkRead: () {
-                                              if (!_readIds.contains(
-                                                notif.id,
-                                              )) {
-                                                setState(() {
-                                                  _readIds.add(notif.id);
-                                                });
-                                              }
-                                            },
+                                            isRead: notificationProvider.isRead(
+                                              notif.id,
+                                            ),
+                                            onMarkRead: () =>
+                                                notificationProvider.markAsRead(
+                                                  notif.id,
+                                                ),
                                           );
                                         },
                                       ),
@@ -486,9 +474,10 @@ class _NotificationScreenState extends State<NotificationScreen> {
                 subtitle: getTranslated('delete_all_sub', context),
                 onTap: () {
                   Navigator.pop(ctx);
-                  setState(() {
-                    _deletedIds.addAll(available.map((e) => e.id));
-                  });
+                  Provider.of<NotificationProvider>(
+                    context,
+                    listen: false,
+                  ).deleteAll();
                 },
               ),
               Divider(height: 1, color: JebnahTokens.border(context)),
@@ -498,9 +487,10 @@ class _NotificationScreenState extends State<NotificationScreen> {
                 subtitle: getTranslated('delete_read_sub', context),
                 onTap: () {
                   Navigator.pop(ctx);
-                  setState(() {
-                    _deletedIds.addAll(_readIds);
-                  });
+                  Provider.of<NotificationProvider>(
+                    context,
+                    listen: false,
+                  ).deleteRead();
                 },
               ),
               Divider(height: 1, color: JebnahTokens.border(context)),
@@ -510,9 +500,10 @@ class _NotificationScreenState extends State<NotificationScreen> {
                 subtitle: getTranslated('mark_all_as_read_sub', context),
                 onTap: () {
                   Navigator.pop(ctx);
-                  setState(() {
-                    _readIds.addAll(available.map((e) => e.id));
-                  });
+                  Provider.of<NotificationProvider>(
+                    context,
+                    listen: false,
+                  ).markAllAsRead();
                 },
               ),
             ],

@@ -6,7 +6,9 @@ import 'package:image_picker/image_picker.dart';
 import '../../../common/models/config_model.dart';
 import '../../../common/widgets/custom_image_widget.dart';
 import '../../../common/widgets/jebnah_icon.dart';
+import '../../../features/auth/providers/auth_provider.dart';
 import '../../../features/order/domain/models/offline_payment_model.dart';
+import '../../../features/profile/providers/profile_provider.dart';
 import '../../../features/splash/providers/splash_provider.dart';
 import '../../../theme/jebnah_design_tokens.dart';
 import '../../../helper/checkout_helper.dart';
@@ -169,17 +171,31 @@ class PaymentSectionWidget extends StatelessWidget {
     final bool isDark = JebnahTokens.isDark(context);
     final SplashProvider splashProvider =
         Provider.of<SplashProvider>(context, listen: false);
+    final AuthProvider authProvider =
+        Provider.of<AuthProvider>(context, listen: false);
     final ConfigModel configModel = splashProvider.configModel ?? ConfigModel();
 
-    return Consumer<OrderProvider>(
-      builder: (context, orderProvider, _) {
+    return Consumer2<OrderProvider, ProfileProvider>(
+      builder: (context, orderProvider, profileProvider, _) {
+        final double walletBalance =
+            profileProvider.userInfoModel?.walletBalance ?? 0;
+        final bool canUseWallet = (configModel.walletStatus ?? false) &&
+            authProvider.isLoggedIn() &&
+            walletBalance > 0;
+        final bool isPartialWallet = total > walletBalance;
+        final bool isWalletApplied = isPartialWallet
+            ? (orderProvider.partialAmount != null &&
+                orderProvider.partialAmount! > 0)
+            : orderProvider.selectedPaymentMethod?.getWay == 'wallet_payment';
+        final bool isFullWalletSelected = !isPartialWallet && isWalletApplied;
+
         final selected = orderProvider.selectedPaymentMethod;
         final String? selectedWay = selected?.getWay;
-        final bool isCodSelected = selectedWay == 'cash_on_delivery';
-        final bool isOfflineSelected = selectedWay == 'offline_payment' ||
-            orderProvider.selectedOfflineMethod != null;
-        final bool isOtherSelected =
-            selectedWay != null && !isCodSelected && !isOfflineSelected;
+        final bool isCodSelected =
+            !isFullWalletSelected && selectedWay == 'cash_on_delivery';
+        final bool isOfflineSelected = !isFullWalletSelected &&
+            (selectedWay == 'offline_payment' ||
+                orderProvider.selectedOfflineMethod != null);
 
         final List<OfflinePaymentModel> offlineMethods =
             (splashProvider.offlinePaymentModelList ?? [])
@@ -212,58 +228,80 @@ class PaymentSectionWidget extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header: "طريقة الدفع" + "عرض الكل <"
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    getTranslated('payment_method', context),
-                    style: poppinsBold.copyWith(
-                      fontSize: 16,
-                      color: JebnahTokens.textPrimary(context),
-                    ),
-                  ),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(20),
-                    onTap: () => openDialog(context),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? JebnahTokens.navyCardDark
-                            : JebnahTokens.surface(context),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: JebnahTokens.border(context)
-                              .withValues(alpha: 0.6),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            getTranslated('view_all', context),
-                            style: poppinsMedium.copyWith(
-                              fontSize: 12,
-                              color: JebnahTokens.textPrimary(context),
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Icon(
-                            Icons.arrow_forward_ios_rounded,
-                            size: 11,
-                            color: JebnahTokens.textPrimary(context),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+              // Header: "طريقة الدفع"
+              Text(
+                getTranslated('payment_method', context),
+                style: poppinsBold.copyWith(
+                  fontSize: 16,
+                  color: JebnahTokens.textPrimary(context),
+                ),
               ),
               const SizedBox(height: 12),
+
+              // 0. Inline Wallet Payment Card ("استخدام أموال المحفظة")
+              if (canUseWallet) ...[
+                _PaymentOptionTile(
+                  title: getTranslated('pay_via_wallet', context),
+                  subtitle: isWalletApplied && isPartialWallet
+                      ? '${getTranslated('paid_by_wallet', context)}: ${PriceConverterHelper.convertPrice(context, walletBalance)} • ${getTranslated('remaining_bill', context)}: ${PriceConverterHelper.convertPrice(context, (total - walletBalance).clamp(0, total))}'
+                      : '${getTranslated('wallet_balance', context)}: ${PriceConverterHelper.convertPrice(context, walletBalance)}',
+                  icon: JebnahIcons.walletLine,
+                  isSelected: isWalletApplied,
+                  onTap: () {
+                    if (isWalletApplied) {
+                      // Toggle off wallet
+                      if (isPartialWallet) {
+                        orderProvider.savePaymentMethod(
+                          index: orderProvider.paymentMethodIndex,
+                          method: selected,
+                          partialAmount: null,
+                          selectedOfflineMethod:
+                              orderProvider.selectedOfflineMethod,
+                        );
+                      } else {
+                        orderProvider.changePaymentMethod(isClear: true);
+                        if (configModel.cashOnDelivery ?? false) {
+                          orderProvider.savePaymentMethod(
+                            index: null,
+                            method: PaymentMethod(
+                              getWay: 'cash_on_delivery',
+                              getWayTitle: 'cash_on_delivery',
+                            ),
+                          );
+                        }
+                      }
+                    } else {
+                      // Apply wallet (full or partial)
+                      if (isPartialWallet) {
+                        orderProvider.savePaymentMethod(
+                          index: 0,
+                          method: selected ??
+                              ((configModel.cashOnDelivery ?? false)
+                                  ? PaymentMethod(
+                                      getWay: 'cash_on_delivery',
+                                      getWayTitle: 'cash_on_delivery',
+                                    )
+                                  : null),
+                          partialAmount: walletBalance,
+                          selectedOfflineMethod:
+                              orderProvider.selectedOfflineMethod,
+                        );
+                      } else {
+                        orderProvider.changePaymentMethod(isClear: true);
+                        orderProvider.savePaymentMethod(
+                          index: 0,
+                          method: PaymentMethod(
+                            getWay: 'wallet_payment',
+                            getWayTitle: 'wallet_payment',
+                          ),
+                          partialAmount: null,
+                        );
+                      }
+                    }
+                  },
+                ),
+                const SizedBox(height: 10),
+              ],
 
               // 1. Cash on Delivery Card
               if (configModel.cashOnDelivery ?? false) ...[
@@ -280,6 +318,7 @@ class PaymentSectionWidget extends StatelessWidget {
                         getWay: 'cash_on_delivery',
                         getWayTitle: 'cash_on_delivery',
                       ),
+                      partialAmount: isPartialWallet ? orderProvider.partialAmount : null,
                     );
                   },
                 ),
@@ -326,6 +365,7 @@ class PaymentSectionWidget extends StatelessWidget {
                               getWayTitle: chosen.methodName ?? 'offline_payment',
                             ),
                             selectedOfflineMethod: chosen,
+                            partialAmount: isPartialWallet ? orderProvider.partialAmount : null,
                           );
                         },
                         child: Padding(
@@ -838,22 +878,6 @@ class PaymentSectionWidget extends StatelessWidget {
                     ],
                   ),
                 ),
-
-              // 3. Other Digital/Wallet Method Selected via "عرض الكل"
-              if (isOtherSelected) ...[
-                const SizedBox(height: 10),
-                _PaymentOptionTile(
-                  title: selected?.getWayTitle?.trim().isNotEmpty == true
-                      ? selected!.getWayTitle!
-                      : getTranslated(selectedWay, context),
-                  subtitle: getTranslated('change', context),
-                  icon: selectedWay == 'wallet_payment'
-                      ? JebnahIcons.walletLine
-                      : JebnahIcons.cardLine,
-                  isSelected: true,
-                  onTap: () => openDialog(context),
-                ),
-              ],
             ],
           ),
         );

@@ -155,6 +155,8 @@ class AppConstants {
   static const String currency = 'currency_code';
   static const String lastIncompleteOfflineBookingId =
       'last_incomplete_offline_order_id';
+  static const String readNotificationIds = 'read_notification_ids';
+  static const String deletedNotificationIds = 'deleted_notification_ids';
 
   static List<LanguageModel> languages = [
     LanguageModel(

@@ -114,7 +114,9 @@ Future<void> init() async {
   sl.registerLazySingleton(
     () => SellerRepo(dioClient: sl(), sharedPreferences: sl()),
   );
-  sl.registerLazySingleton(() => NotificationRepo(dioClient: sl()));
+  sl.registerLazySingleton(
+    () => NotificationRepo(dioClient: sl(), sharedPreferences: sl()),
+  );
   sl.registerLazySingleton(() => LanguageRepo(dioClient: sl()));
   sl.registerLazySingleton(() => NewsLetterRepo(dioClient: sl()));
   sl.registerLazySingleton(

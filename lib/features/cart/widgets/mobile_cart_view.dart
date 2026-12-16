@@ -165,33 +165,8 @@ class MobileCartView extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
                     child: Row(
+                      textDirection: TextDirection.rtl,
                       children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              getTranslated('total', context),
-                              style: poppinsRegular.copyWith(
-                                fontSize: 12,
-                                color: JebnahTokens.textMuted(context),
-                              ),
-                            ),
-                            CustomDirectionalityWidget(
-                              child: Text(
-                                PriceConverterHelper.convertPrice(
-                                  context,
-                                  hasItems ? total : 0.0,
-                                ),
-                                style: poppinsExtraBold.copyWith(
-                                  fontSize: 18,
-                                  color: JebnahTokens.textPrimary(context),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(width: 18),
                         Expanded(
                           child: SizedBox(
                             height: 48,
@@ -225,6 +200,32 @@ class MobileCartView extends StatelessWidget {
                               ),
                             ),
                           ),
+                        ),
+                        const SizedBox(width: 18),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              getTranslated('total', context),
+                              style: poppinsRegular.copyWith(
+                                fontSize: 12,
+                                color: JebnahTokens.textMuted(context),
+                              ),
+                            ),
+                            CustomDirectionalityWidget(
+                              child: Text(
+                                PriceConverterHelper.convertPrice(
+                                  context,
+                                  hasItems ? total : 0.0,
+                                ),
+                                style: poppinsExtraBold.copyWith(
+                                  fontSize: 18,
+                                  color: JebnahTokens.textPrimary(context),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),

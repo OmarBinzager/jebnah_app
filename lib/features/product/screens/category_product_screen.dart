@@ -297,8 +297,7 @@ class _CategoryProductScreenState extends State<CategoryProductScreen> {
                                     Consumer<NotificationProvider>(
                                       builder: (context, notifProvider, _) {
                                         final bool hasNotif = notifProvider
-                                                .notificationList?.isNotEmpty ??
-                                            false;
+                                            .hasUnreadNotifications;
                                         return IconButton(
                                           onPressed: () => RouteHelper
                                               .getNotificationScreen(),
