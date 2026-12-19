@@ -48,6 +48,7 @@ class SplashProvider extends ChangeNotifier {
   BaseUrls? _baseUrls;
   int _pageIndex = 0;
   bool _fromSetting = false;
+  Future<ConfigModel?>? _inFlightClientConfig;
   bool _firstTimeConnectionCheck = true;
   bool _cookiesShow = true;
   List<OfflinePaymentModel?>? _offlinePaymentModelList;
@@ -79,6 +80,7 @@ class SplashProvider extends ChangeNotifier {
     BuildContext context, {
     bool fromNotification = false,
     DataSourceEnum source = DataSourceEnum.local,
+    bool allowRemoteFallback = true,
   }) async {
     if (source == DataSourceEnum.local) {
       ApiResponseModel<CacheResponseData> responseModel = await splashRepo!
@@ -91,14 +93,16 @@ class SplashProvider extends ChangeNotifier {
             _configModel = ConfigModel.fromJson(decoded);
             _baseUrls = _configModel?.baseUrls;
             if (context.mounted) {
-              _onConfigAction(context, fromNotification);
+              await _onConfigAction(context, fromNotification);
             }
 
             if (context.mounted) {
-              initConfig(
-                context,
-                fromNotification: fromNotification,
-                source: DataSourceEnum.client,
+              unawaited(
+                initConfig(
+                  context,
+                  fromNotification: fromNotification,
+                  source: DataSourceEnum.client,
+                ),
               );
             }
             return _configModel;
@@ -115,8 +119,7 @@ class SplashProvider extends ChangeNotifier {
             print('SplashProvider: Failed to parse local cache config: $e');
           }
         }
-        // Fall through to fresh API fetch if local parse failed
-        if (context.mounted) {
+        if (allowRemoteFallback && context.mounted) {
           return await initConfig(
             context,
             fromNotification: fromNotification,
@@ -124,7 +127,7 @@ class SplashProvider extends ChangeNotifier {
           );
         }
       } else {
-        if (context.mounted) {
+        if (allowRemoteFallback && context.mounted) {
           return await initConfig(
             context,
             fromNotification: fromNotification,
@@ -132,35 +135,49 @@ class SplashProvider extends ChangeNotifier {
           );
         }
       }
+      return _configModel;
+    }
 
-    } else {
-      ApiResponseModel<Response> apiResponseModel = await splashRepo!.getConfig(
-        source: DataSourceEnum.client,
-      );
+    // Coalesce concurrent client config fetches during cold startup so we don't
+    // race Drift cache inserts or duplicate guest/token initialization.
+    _inFlightClientConfig ??= _fetchClientConfig(
+      context,
+      fromNotification: fromNotification,
+    ).whenComplete(() {
+      _inFlightClientConfig = null;
+    });
+    return _inFlightClientConfig!;
+  }
 
-      if (apiResponseModel.isSuccess) {
-        // Guard against the server returning an HTML page instead of JSON.
-        // If the response data is not a Map, we cannot parse it as a config.
-        final responseData = apiResponseModel.response?.data;
-        if (responseData is Map<String, dynamic>) {
-          _configModel = ConfigModel.fromJson(responseData);
-          _baseUrls = _configModel?.baseUrls;
+  Future<ConfigModel?> _fetchClientConfig(
+    BuildContext context, {
+    required bool fromNotification,
+  }) async {
+    ApiResponseModel<Response> apiResponseModel = await splashRepo!.getConfig(
+      source: DataSourceEnum.client,
+    );
 
-          if (context.mounted) {
-            await _onConfigAction(context, fromNotification);
-          }
-        } else {
-          if (kDebugMode) {
-            print(
-              'SplashProvider.initConfig: Unexpected response type '
-              '(${responseData.runtimeType}) from config API. '
-              'Expected Map<String, dynamic>. The server may have returned an HTML page.',
-            );
-          }
+    if (apiResponseModel.isSuccess) {
+      // Guard against the server returning an HTML page instead of JSON.
+      // If the response data is not a Map, we cannot parse it as a config.
+      final responseData = apiResponseModel.response?.data;
+      if (responseData is Map<String, dynamic>) {
+        _configModel = ConfigModel.fromJson(responseData);
+        _baseUrls = _configModel?.baseUrls;
+
+        if (context.mounted) {
+          await _onConfigAction(context, fromNotification);
+        }
+      } else {
+        if (kDebugMode) {
+          print(
+            'SplashProvider.initConfig: Unexpected response type '
+            '(${responseData.runtimeType}) from config API. '
+            'Expected Map<String, dynamic>. The server may have returned an HTML page.',
+          );
         }
       }
     }
-
 
     return _configModel;
   }
@@ -214,16 +231,12 @@ class SplashProvider extends ChangeNotifier {
       );
 
       if (authProvider.getGuestId() == null && !authProvider.isLoggedIn()) {
-        authProvider.addOrUpdateGuest();
+        unawaited(authProvider.addOrUpdateGuest().catchError((_) {}));
       }
 
-      if (!kIsWeb) {
-        if (!Provider.of<AuthProvider>(context, listen: false).isLoggedIn()) {
-          await Provider.of<AuthProvider>(
-            context,
-            listen: false,
-          ).updateFirebaseToken();
-        }
+      if (!kIsWeb && !authProvider.isLoggedIn()) {
+        // Do not block startup config completion on iOS APNs token polling.
+        unawaited(authProvider.updateFirebaseToken().catchError((_) {}));
       }
       initializeScreenList();
 

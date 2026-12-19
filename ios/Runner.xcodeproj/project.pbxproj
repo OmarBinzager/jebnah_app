@@ -16,6 +16,7 @@
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		2D0010012A00000100000001 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 2D0010022A00000100000001 /* GoogleService-Info.plist */; };
 		2D0010042A00000100000001 /* notification.wav in Resources */ = {isa = PBXBuildFile; fileRef = 2D0010052A00000100000001 /* notification.wav */; };
+		2D0010062A00000100000001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 2D0010072A00000100000001 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -60,6 +61,7 @@
 		2D0010022A00000100000001 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		2D0010032A00000100000001 /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 		2D0010052A00000100000001 /* notification.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "notification.wav"; sourceTree = "<group>"; };
+		2D0010072A00000100000001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -125,6 +127,7 @@
 				2D0010022A00000100000001 /* GoogleService-Info.plist */,
 				2D0010032A00000100000001 /* Runner.entitlements */,
 				2D0010052A00000100000001 /* notification.wav */,
+				2D0010072A00000100000001 /* PrivacyInfo.xcprivacy */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -226,6 +229,7 @@
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
 				2D0010012A00000100000001 /* GoogleService-Info.plist in Resources */,
 				2D0010042A00000100000001 /* notification.wav in Resources */,
+				2D0010062A00000100000001 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

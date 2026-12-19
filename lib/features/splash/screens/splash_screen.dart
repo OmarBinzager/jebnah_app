@@ -139,21 +139,25 @@ class _SplashScreenState extends State<SplashScreen> {
       configModel = await splashProvider
           .initConfig(context, source: DataSourceEnum.client)
           .timeout(const Duration(seconds: 4), onTimeout: () => null);
+      configModel ??= splashProvider.configModel;
       if (configModel == null && mounted) {
         configModel = await splashProvider.initConfig(
           context,
           source: DataSourceEnum.local,
+          allowRemoteFallback: false,
         );
       }
     } catch (e) {
       if (kDebugMode) {
         print('Error loading config during splash: $e');
       }
+      configModel ??= splashProvider.configModel;
       if (mounted && configModel == null) {
         try {
           configModel = await splashProvider.initConfig(
             context,
             source: DataSourceEnum.local,
+            allowRemoteFallback: false,
           );
         } catch (_) {}
       }

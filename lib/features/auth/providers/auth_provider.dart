@@ -551,7 +551,19 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-  Future<void> addOrUpdateGuest() async {
+  Future<void>? _guestInitFuture;
+
+  Future<void> addOrUpdateGuest() {
+    if (_guestInitFuture != null) {
+      return _guestInitFuture!;
+    }
+    _guestInitFuture = _performAddOrUpdateGuest().whenComplete(() {
+      _guestInitFuture = null;
+    });
+    return _guestInitFuture!;
+  }
+
+  Future<void> _performAddOrUpdateGuest() async {
     String? fcmToken = await authRepo?.getDeviceToken();
     if (fcmToken == '@') {
       fcmToken = null;
@@ -561,7 +573,8 @@ class AuthProvider with ChangeNotifier {
     if (apiResponse.response != null &&
         apiResponse.response!.statusCode == 200 &&
         apiResponse.response?.data != null &&
-        apiResponse.response?.data.isNotEmpty &&
+        apiResponse.response?.data is Map &&
+        apiResponse.response?.data['guest'] is Map &&
         apiResponse.response?.data['guest']['id'] != null) {
       authRepo?.saveGuestId(
         '${apiResponse.response?.data['guest']['id'].toString()}',
