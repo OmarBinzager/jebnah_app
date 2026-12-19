@@ -239,23 +239,17 @@ class _ProductWidgetState extends State<ProductWidget> {
     final Product product = widget.product;
     final String productType = widget.productType;
 
-    // 1. Compute base starting price from variations or product price
-    double? startingPrice;
-    if (product.variations?.isNotEmpty ?? false) {
-      final List<double> priceList = [];
+    // 1. Use default product price (fallback to first variation price only if default price is 0/null)
+    double? startingPrice = (product.price != null && product.price! > 0)
+        ? product.price
+        : null;
+    if (startingPrice == null && (product.variations?.isNotEmpty ?? false)) {
       for (final variation in product.variations!) {
         if (variation.price != null && variation.price! > 0) {
-          priceList.add(variation.price!);
+          startingPrice = variation.price;
+          break;
         }
       }
-      if (priceList.isNotEmpty) {
-        priceList.sort((a, b) => a.compareTo(b));
-        startingPrice = priceList.first;
-      } else {
-        startingPrice = product.price;
-      }
-    } else {
-      startingPrice = product.price;
     }
     final double basePrice = startingPrice ?? product.price ?? 0;
 
