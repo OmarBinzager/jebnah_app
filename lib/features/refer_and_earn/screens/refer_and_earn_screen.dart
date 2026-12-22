@@ -6,13 +6,11 @@ import '../../../common/models/config_model.dart';
 import '../../../common/widgets/custom_pop_scope_handel_deep_link_widget.dart';
 import '../../../features/refer_and_earn/helper/refer_helper.dart';
 import '../../../helper/responsive_helper.dart';
-import '../../../helper/route_helper.dart';
 import '../../../localization/app_localization.dart';
 import '../../../localization/language_constraints.dart';
 import '../../../features/auth/providers/auth_provider.dart';
 import '../../../features/profile/providers/profile_provider.dart';
 import '../../../features/splash/providers/splash_provider.dart';
-import '../../../utill/app_constants.dart';
 import '../../../utill/dimensions.dart';
 import '../../../utill/images.dart';
 import '../../../utill/styles.dart';
@@ -302,16 +300,15 @@ class DetailsView extends StatelessWidget {
 
                   InkWell(
                     borderRadius: BorderRadius.circular(10),
-                    onTap: () => SharePlus.instance.share(
-                      ShareParams(
-                        title: ReferHelper.getSignUpLink(
-                          profileProvider.userInfoModel!.referCode!,
+                    onTap: () {
+                      final String referCode =
+                          profileProvider.userInfoModel?.referCode ?? '';
+                      SharePlus.instance.share(
+                        ShareParams(
+                          text: ReferHelper.getSignUpLink(referCode),
                         ),
-                        uri: Uri.tryParse(
-                          '${AppConstants.webHostUrl}${RouteHelper.createAccount}?referral_code=${profileProvider.userInfoModel?.referCode ?? ''}',
-                        ),
-                      ),
-                    ),
+                      );
+                    },
                     child: Container(
                       margin: const EdgeInsets.symmetric(
                         horizontal: Dimensions.paddingSizeExtraSmall,
