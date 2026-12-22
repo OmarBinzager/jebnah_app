@@ -213,4 +213,34 @@ class WalletAndLoyaltyProvider with ChangeNotifier {
 
     return selectedUrl;
   }
+
+  Future<(bool, String)> submitOfflineAddFund({
+    required double amount,
+    required int offlinePaymentId,
+    required Map<String, dynamic> paymentInfo,
+  }) async {
+    _isLoading = true;
+    notifyListeners();
+
+    bool isSuccess = false;
+    String message = '';
+
+    final ApiResponseModel apiResponse = await walletRepo!.submitOfflineAddFund(
+      amount: amount,
+      offlinePaymentId: offlinePaymentId,
+      paymentInfo: paymentInfo,
+    );
+
+    if (apiResponse.response?.statusCode == 200) {
+      isSuccess = true;
+      message = apiResponse.response?.data?['message']?.toString() ?? '';
+    } else {
+      ApiCheckerHelper.checkApi(apiResponse);
+      message = apiResponse.error?.toString() ?? '';
+    }
+
+    _isLoading = false;
+    notifyListeners();
+    return (isSuccess, message);
+  }
 }

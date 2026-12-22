@@ -82,4 +82,24 @@ class WalletRepo {
       return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
     }
   }
+
+  Future<ApiResponseModel> submitOfflineAddFund({
+    required double amount,
+    required int offlinePaymentId,
+    required Map<String, dynamic> paymentInfo,
+  }) async {
+    try {
+      final response = await dioClient!.post(
+        AppConstants.offlineAddFundWallet,
+        data: {
+          'amount': amount,
+          'offline_payment_id': offlinePaymentId,
+          'payment_info': paymentInfo,
+        },
+      );
+      return ApiResponseModel.withSuccess(response);
+    } catch (e) {
+      return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
+    }
+  }
 }

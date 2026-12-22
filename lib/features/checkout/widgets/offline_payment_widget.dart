@@ -16,6 +16,7 @@ import '../../../features/coupon/providers/coupon_provider.dart';
 import '../../../features/order/domain/models/offline_payment_model.dart';
 import '../../../features/order/domain/models/order_model.dart';
 import '../../../features/profile/providers/profile_provider.dart';
+import '../../../features/wallet_and_loyalty/providers/wallet_provider.dart';
 import '../../../helper/cart_helper.dart';
 import '../../../helper/checkout_helper.dart';
 import '../../../helper/custom_snackbar_helper.dart';
@@ -42,6 +43,7 @@ class OfflinePaymentWidget extends StatefulWidget {
   final double? partialAmount;
   final String? orderId;
   final bool fromCheckout;
+  final bool isWalletAddFund;
   final void Function({List<Map<String, String>>? selectedOfflineValue})?
   callBack;
   const OfflinePaymentWidget({
@@ -53,6 +55,7 @@ class OfflinePaymentWidget extends StatefulWidget {
     this.orderId,
     this.orderOfflineData,
     this.fromCheckout = false,
+    this.isWalletAddFund = false,
   });
 
   @override
@@ -704,7 +707,10 @@ class _OfflinePaymentWidgetState extends State<OfflinePaymentWidget> {
 
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                    child: orderProvider.isLoading
+                    child: (orderProvider.isLoading ||
+                            (widget.isWalletAddFund &&
+                                Provider.of<WalletAndLoyaltyProvider>(context)
+                                    .isLoading))
                         ? const CustomLoaderWidget(color: JebnahTokens.green)
                         : CustomButtonWidget(
                             borderRadius: 14,
@@ -751,7 +757,16 @@ class _OfflinePaymentWidgetState extends State<OfflinePaymentWidget> {
                                                 orderProvider.receiptBase64,
                                           );
 
-                                      if (widget.orderId != null &&
+                                      if (widget.isWalletAddFund) {
+                                        _submitWalletAddFund(
+                                          context: context,
+                                          activeMethod: activeMethod,
+                                          collectedData: collectedData,
+                                          typedNote: typedNote,
+                                          receiptBase64:
+                                              orderProvider.receiptBase64,
+                                        );
+                                      } else if (widget.orderId != null &&
                                           widget.orderId != "null" &&
                                           widget.orderId!.trim().isNotEmpty) {
                                         orderProvider.storeOfflineData(
@@ -934,6 +949,83 @@ class _OfflinePaymentWidgetState extends State<OfflinePaymentWidget> {
       },
       context: context,
     );
+  }
+
+  Future<void> _submitWalletAddFund({
+    required BuildContext context,
+    required OfflinePaymentModel activeMethod,
+    required List<Map<String, String>> collectedData,
+    required String typedNote,
+    String? receiptBase64,
+  }) async {
+    final WalletAndLoyaltyProvider walletProvider =
+        Provider.of<WalletAndLoyaltyProvider>(context, listen: false);
+    final ProfileProvider profileProvider = Provider.of<ProfileProvider>(
+      context,
+      listen: false,
+    );
+
+    String senderName = '';
+    String transactionRef = '';
+
+    for (final entry in collectedData) {
+      if (entry.isEmpty) continue;
+      final String k = entry.keys.first.toLowerCase();
+      final String v = entry.values.first.trim();
+      if (v.isEmpty) continue;
+      if (senderName.isEmpty &&
+          (k.contains('name') || k.contains('اسم') || k.contains('مرسل'))) {
+        senderName = v;
+      } else if (transactionRef.isEmpty &&
+          (k.contains('ref') ||
+              k.contains('trans') ||
+              k.contains('رقم') ||
+              k.contains('حوال') ||
+              k.contains('اشعار') ||
+              k.contains('إشعار'))) {
+        transactionRef = v;
+      }
+    }
+
+    if (senderName.isEmpty) {
+      final user = profileProvider.userInfoModel;
+      senderName =
+          '${user?.fName ?? ''} ${user?.lName ?? ''}'.trim();
+    }
+    if (transactionRef.isEmpty) {
+      transactionRef = typedNote.isNotEmpty ? typedNote : 'غير متوفر';
+    }
+
+    final Map<String, dynamic> paymentInfo = {
+      'payment_name': activeMethod.methodName ?? 'تحويل بنكي',
+      'sender_name': senderName,
+      'transaction_ref': transactionRef,
+      'method_information': collectedData,
+      if (typedNote.isNotEmpty) 'payment_note': typedNote,
+      if (receiptBase64 != null && receiptBase64.isNotEmpty)
+        'customer_receipt_base64': receiptBase64,
+    };
+
+    final (bool isSuccess, String message) = await walletProvider
+        .submitOfflineAddFund(
+          amount: widget.totalAmount,
+          offlinePaymentId: activeMethod.id ?? 0,
+          paymentInfo: paymentInfo,
+        );
+
+    if (!context.mounted) return;
+    if (isSuccess) {
+      walletProvider.getLoyaltyTransactionList('1', false, true);
+      Navigator.of(context).pop();
+      showCustomSnackBarHelper(
+        message.isNotEmpty
+            ? message
+            : getTranslated('now_wait_for_your_payment_to_be_verified', context),
+        isError: false,
+      );
+    } else if (message.isNotEmpty) {
+      showCustomSnackBarHelper(message, isError: true);
+    }
   }
 
   void _callback(

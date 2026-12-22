@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../common/models/config_model.dart';
 import '../../../common/providers/localization_provider.dart';
+import '../../../features/checkout/widgets/offline_payment_widget.dart';
 import '../../../features/order/domain/models/offline_payment_model.dart';
 import '../../../helper/responsive_helper.dart';
 import '../../../helper/route_helper.dart';
@@ -33,10 +34,15 @@ class AddFundDialogueWidget extends StatefulWidget {
 class _AddFundDialogueWidgetState extends State<AddFundDialogueWidget> {
   final TextEditingController inputAmountController = TextEditingController();
   final FocusNode focusNode = FocusNode();
+  OfflinePaymentModel? _selectedOfflineMethod;
 
   @override
   void initState() {
     super.initState();
+    Provider.of<SplashProvider>(
+      context,
+      listen: false,
+    ).getOfflinePaymentMethod(false);
     Provider.of<OrderProvider>(
       context,
       listen: false,
@@ -50,6 +56,17 @@ class _AddFundDialogueWidgetState extends State<AddFundDialogueWidget> {
       context,
       listen: false,
     ).configModel;
+
+    final List<PaymentMethod> paymentList = [
+      ...(configModel?.activePaymentMethodList ?? []),
+      if (configModel?.isOfflinePayment == true)
+        PaymentMethod(
+          getWay: 'offline',
+          getWayTitle: getTranslated('offline', context),
+          type: 'offline',
+          getWayImage: Images.offlinePayment,
+        ),
+    ];
 
     return SingleChildScrollView(
       child: Column(
@@ -214,19 +231,35 @@ class _AddFundDialogueWidgetState extends State<AddFundDialogueWidget> {
 
                         if (inputAmountController.text.isNotEmpty)
                           Flexible(
-                            child: PaymentMethodView(
-                              onTap: (index) =>
+                            child: SingleChildScrollView(
+                              child: PaymentMethodView(
+                                onTap: (index) {
+                                  setState(() {
+                                    _selectedOfflineMethod = null;
+                                  });
                                   orderProvider.changePaymentMethod(
-                                    digitalMethod: configModel
-                                        ?.activePaymentMethodList![index],
-                                  ),
-                              paymentList:
-                                  configModel?.activePaymentMethodList ?? [],
-                              selectedPaymentMethod:
-                                  orderProvider.paymentMethod?.getWayTitle,
-                              hideDigital: false,
-                              hideOffline: false,
-                              isFromAddFund: true,
+                                    digitalMethod: paymentList[index],
+                                  );
+                                },
+                                paymentList: paymentList,
+                                selectedPaymentMethod:
+                                    orderProvider.paymentMethod?.getWay ??
+                                    orderProvider.paymentMethod?.getWayTitle,
+                                selectedOfflineMethod: _selectedOfflineMethod,
+                                callBack: ({
+                                  OfflinePaymentModel? offlinePaymentModel,
+                                  List<Map<String, String>>?
+                                      selectedOfflineValue,
+                                }) {
+                                  setState(() {
+                                    _selectedOfflineMethod =
+                                        offlinePaymentModel;
+                                  });
+                                },
+                                hideDigital: false,
+                                hideOffline: false,
+                                isFromAddFund: true,
+                              ),
                             ),
                           ),
                         const SizedBox(height: Dimensions.paddingSizeLarge),
@@ -269,6 +302,31 @@ class _AddFundDialogueWidgetState extends State<AddFundDialogueWidget> {
                                 return;
                               }
 
+                              if (orderProvider.paymentMethod?.type == 'offline') {
+                                if (_selectedOfflineMethod == null) {
+                                  showCustomSnackBarHelper(
+                                    getTranslated(
+                                      'please_select_payment_method',
+                                      context,
+                                    ),
+                                  );
+                                  return;
+                                }
+                                final OfflinePaymentModel chosenMethod =
+                                    _selectedOfflineMethod!;
+                                Navigator.of(context).pop();
+                                ResponsiveHelper().showDialogOrBottomSheet(
+                                  context,
+                                  isScrollControlled: true,
+                                  OfflinePaymentWidget(
+                                    totalAmount: amount,
+                                    selectedOfflineMethod: chosenMethod,
+                                    isWalletAddFund: true,
+                                  ),
+                                );
+                                return;
+                              }
+
                               final String? hostname =
                                   html.window.location.hostname;
                               final String protocol =
@@ -295,11 +353,12 @@ class _AddFundDialogueWidgetState extends State<AddFundDialogueWidget> {
 
                                   html.window.open(paymentUrl, "_self");
                                 } else {
-                                  if (context.mounted)
+                                  if (context.mounted) {
                                     RouteHelper.getPaymentRoute(
                                       url: paymentUrl,
                                       action: RouteAction.pushReplacement,
                                     );
+                                  }
                                 }
                               }
                             }

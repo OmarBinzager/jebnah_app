@@ -120,6 +120,7 @@ class AppConstants {
       '/api/v1/customer/order/switch-digital-payment-response';
 
   static const String addFundWallet = '/api/v1/customer/add-fund-wallet';
+  static const String offlineAddFundWallet = '/api/v1/customer/wallet/offline-add-fund';
 
   //MESSAGING
   static const String getDeliveryManMessageUri =
