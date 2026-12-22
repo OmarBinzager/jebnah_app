@@ -162,6 +162,14 @@ class CategoryProvider extends ChangeNotifier {
   bool? get hasData => _hasData;
   String? _activeCategoryProductId;
   String? get activeCategoryProductId => _activeCategoryProductId;
+  bool _isLoadingAllCategoryProducts = false;
+  bool get isLoadingAllCategoryProducts => _isLoadingAllCategoryProducts;
+
+  bool get hasMoreCategoryProducts {
+    final int total = _subCategoryProductList?.totalSize ?? 0;
+    final int loaded = _subCategoryProductList?.products?.length ?? 0;
+    return loaded < total;
+  }
 
   void initCategoryProductList(String id, int offset) async {
     _activeCategoryProductId = id;
@@ -218,6 +226,57 @@ class CategoryProvider extends ChangeNotifier {
       ApiCheckerHelper.checkApi(apiResponse);
     }
     notifyListeners();
+  }
+
+  Future<void> ensureAllCategoryProductsLoaded(String id) async {
+    if (_isLoadingAllCategoryProducts || _activeCategoryProductId != id) {
+      return;
+    }
+    if (!hasMoreCategoryProducts) return;
+
+    _isLoadingAllCategoryProducts = true;
+    notifyListeners();
+
+    try {
+      int nextOffset = (_subCategoryProductList?.offset ?? 1) + 1;
+      while (_activeCategoryProductId == id && hasMoreCategoryProducts) {
+        final ApiResponseModel apiResponse = await productRepo
+            .getBrandOrCategoryProductList(id, nextOffset);
+
+        if (_activeCategoryProductId != id) break;
+
+        if (apiResponse.response != null &&
+            apiResponse.response!.statusCode == 200) {
+          final newModel = CategoryProductModel.fromJson(
+            apiResponse.response!.data,
+          );
+          final newProducts = newModel.products ?? [];
+          if (newProducts.isEmpty) break;
+
+          final existingIds =
+              _subCategoryProductList?.products?.map((p) => p.id).toSet() ?? {};
+          int addedCount = 0;
+          for (final product in newProducts) {
+            if (!existingIds.contains(product.id)) {
+              _subCategoryProductList?.products?.add(product);
+              existingIds.add(product.id);
+              addedCount++;
+            }
+          }
+          _subCategoryProductList?.offset = newModel.offset ?? nextOffset;
+          _subCategoryProductList?.totalSize = newModel.totalSize;
+
+          if (addedCount == 0) break;
+          nextOffset++;
+          notifyListeners();
+        } else {
+          break;
+        }
+      }
+    } finally {
+      _isLoadingAllCategoryProducts = false;
+      notifyListeners();
+    }
   }
 
   void sortCategoryProduct(int filterIndex) {

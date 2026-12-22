@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../common/models/cart_model.dart';
+import '../../../common/models/product_model.dart';
 import '../../../common/providers/cart_provider.dart';
 import '../../../common/providers/theme_provider.dart';
 import '../../../common/widgets/custom_directionality_widget.dart';
@@ -11,6 +12,7 @@ import '../../../features/cart/widgets/discounted_price_widget.dart';
 import '../../../features/coupon/providers/coupon_provider.dart';
 import '../../../features/product/widgets/variation_widget.dart';
 import '../../../features/splash/providers/splash_provider.dart';
+import '../../../helper/color_name_helper.dart';
 import '../../../helper/custom_snackbar_helper.dart';
 import '../../../helper/price_converter_helper.dart';
 import '../../../helper/responsive_helper.dart';
@@ -38,7 +40,7 @@ class CartItemWidget extends StatelessWidget {
       context,
       listen: false,
     );
-    String? variationText = _getVariationValue();
+    String? variationText = _getVariationValue(context);
 
     if (!ResponsiveHelper.isDesktop(context)) {
       return _buildMobileCartItem(context, cartProvider, variationText);
@@ -500,24 +502,123 @@ class CartItemWidget extends StatelessWidget {
     );
   }
 
-  String? _getVariationValue() {
-    final String varType = cart.variation?.type?.trim() ?? '';
-    final String colorLabel = cart.colorName?.trim() ?? '';
-    if (varType.isEmpty) {
-      return colorLabel.isNotEmpty && colorLabel != cart.colorCode ? colorLabel : null;
-    }
-
-    final List<String> variationTypes = varType.split('-');
-    final choices = cart.product?.choiceOptions ?? [];
-    if (variationTypes.isNotEmpty && variationTypes.length == choices.length) {
-      final List<String> parts = [];
-      for (int i = 0; i < choices.length; i++) {
-        parts.add('${choices[i].title} - ${variationTypes[i]}');
+  String _resolveOptionDisplay(ChoiceOptions choice, String rawValue) {
+    final String trimmedRaw = rawValue.trim();
+    final List<String> options = choice.options ?? const [];
+    final String normSpace = Product.normalizeVariantKey(trimmedRaw);
+    for (final opt in options) {
+      if (Product.normalizeVariantKey(opt) == normSpace) {
+        return opt.trim();
       }
-      return parts.join(', ');
+    }
+    final String normHyphen = trimmedRaw
+        .replaceAll(RegExp(r'[\s-]+'), '')
+        .toLowerCase();
+    for (final opt in options) {
+      final String optNorm = opt
+          .trim()
+          .replaceAll(RegExp(r'[\s-]+'), '')
+          .toLowerCase();
+      if (optNorm == normHyphen) {
+        return opt.trim();
+      }
+    }
+    return trimmedRaw;
+  }
+
+  String? _getVariationValue(BuildContext context) {
+    String rawColorName = cart.colorName?.trim() ?? '';
+    if ((rawColorName.isEmpty || rawColorName == cart.colorCode) &&
+        (cart.colorCode?.isNotEmpty ?? false)) {
+      for (final cv in (cart.product?.resolvedColorVariants ?? const [])) {
+        if (cv.code == Product.normalizeHexColor(cart.colorCode) &&
+            (cv.name?.isNotEmpty ?? false) &&
+            cv.name != cv.code) {
+          rawColorName = cv.name!.trim();
+          break;
+        }
+      }
+    }
+    if (rawColorName == cart.colorCode) {
+      rawColorName = '';
     }
 
-    return varType;
+    String varType = cart.variation?.type?.trim() ?? '';
+    if (rawColorName.isEmpty && varType.contains('-')) {
+      final String firstSeg = varType.split('-').first.trim();
+      if (ColorNameHelper.isKnownEnglishColor(firstSeg)) {
+        rawColorName = firstSeg;
+      }
+    }
+
+    final String localizedColor = ColorNameHelper.localize(context, rawColorName);
+    final List<ChoiceOptions> choices = cart.product?.choiceOptions ?? [];
+    final List<String> parts = [];
+
+    final Map<String, String>? varOptions = cart.variation?.options;
+    if (varOptions != null && varOptions.isNotEmpty) {
+      for (final entry in varOptions.entries) {
+        ChoiceOptions? matchedChoice;
+        for (final c in choices) {
+          if (c.name == entry.key || c.title == entry.key) {
+            matchedChoice = c;
+            break;
+          }
+        }
+        final String title = (matchedChoice?.title?.trim().isNotEmpty ?? false)
+            ? matchedChoice!.title!.trim()
+            : entry.key.trim();
+        final String val = matchedChoice != null
+            ? _resolveOptionDisplay(matchedChoice, entry.value)
+            : entry.value.trim();
+        if (val.isNotEmpty) {
+          parts.add(title.isNotEmpty ? '$title - $val' : val);
+        }
+      }
+    } else if (varType.isNotEmpty) {
+      String remaining = varType;
+      if (rawColorName.isNotEmpty) {
+        final String prefix = '$rawColorName-';
+        if (remaining.toLowerCase().startsWith(prefix.toLowerCase())) {
+          remaining = remaining.substring(prefix.length).trim();
+        }
+      }
+      if (remaining.startsWith('-')) {
+        remaining = remaining.substring(1).trim();
+      }
+
+      if (remaining.isNotEmpty) {
+        if (choices.length == 1) {
+          final String title = choices[0].title?.trim() ?? '';
+          final String val = _resolveOptionDisplay(choices[0], remaining);
+          parts.add(title.isNotEmpty ? '$title - $val' : val);
+        } else if (choices.length > 1) {
+          final List<String> segments = remaining.split('-');
+          if (segments.length == choices.length) {
+            for (int i = 0; i < choices.length; i++) {
+              final String title = choices[i].title?.trim() ?? '';
+              final String val = _resolveOptionDisplay(choices[i], segments[i]);
+              parts.add(title.isNotEmpty ? '$title - $val' : val);
+            }
+          } else {
+            parts.add(remaining);
+          }
+        } else {
+          parts.add(remaining);
+        }
+      }
+    }
+
+    if (localizedColor.isNotEmpty && parts.isNotEmpty) {
+      return '$localizedColor · ${parts.join(' · ')}';
+    }
+    if (parts.isNotEmpty) {
+      return parts.join(' · ');
+    }
+    if (localizedColor.isNotEmpty) {
+      return localizedColor;
+    }
+    return null;
   }
 
   Widget _buildMobileCartItem(

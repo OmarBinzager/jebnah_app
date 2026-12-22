@@ -156,6 +156,23 @@ class _CategoryProductScreenState extends State<CategoryProductScreen> {
                       includeLocalCatalogFilters: true,
                     );
 
+              if (!isLoading &&
+                  searchProvider.activeFiltersCount > 0 &&
+                  categoryProvider.hasMoreCategoryProducts &&
+                  !categoryProvider.isLoadingAllCategoryProducts) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) {
+                    categoryProvider.ensureAllCategoryProductsLoaded(
+                      activeCategoryId,
+                    );
+                  }
+                });
+              }
+
+              final bool showLoadingGrid = isLoading ||
+                  (filteredProducts.isEmpty &&
+                      categoryProvider.isLoadingAllCategoryProducts);
+
               final bool isAllQuick = !searchProvider.discountOnly &&
                   !searchProvider.inStockOnly &&
                   searchProvider.minRating == null;
@@ -611,7 +628,7 @@ class _CategoryProductScreenState extends State<CategoryProductScreen> {
                             const SizedBox(height: 12),
 
                             // 5. Products Grid / Shimmer / Empty State
-                            if (isLoading)
+                            if (showLoadingGrid)
                               GridView.builder(
                                 shrinkWrap: true,
                                 physics: const NeverScrollableScrollPhysics(),

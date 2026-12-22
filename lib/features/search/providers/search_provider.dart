@@ -286,6 +286,18 @@ class SearchProvider with ChangeNotifier {
     } catch (_) {}
   }
 
+  bool _hasDiscount(Product p) {
+    if ((p.discount ?? 0) > 0) return true;
+    if ((p.categoryDiscount?.discountAmount ?? 0) > 0) return true;
+    return false;
+  }
+
+  double _effectiveDiscountValue(Product p) {
+    final double prodDisc = p.discount ?? 0;
+    final double catDisc = p.categoryDiscount?.discountAmount ?? 0;
+    return prodDisc >= catDisc ? prodDisc : catDisc;
+  }
+
   /// Applies client-side filters (inStock, discount, rating, attributes, and optional local color/brand/price/sort)
   List<Product> applyLocalFilters(
     List<Product> raw, {
@@ -293,7 +305,7 @@ class SearchProvider with ChangeNotifier {
   }) {
     final filtered = raw.where((p) {
       if (_inStockOnly && (p.totalStock ?? 0) <= 0) return false;
-      if (_discountOnly && (p.discount ?? 0) <= 0) return false;
+      if (_discountOnly && !_hasDiscount(p)) return false;
       if (_minRating != null) {
         final avg =
             double.tryParse('${p.rating?.firstOrNull?.average ?? 0}') ?? 0;
@@ -380,7 +392,8 @@ class SearchProvider with ChangeNotifier {
           break;
         case 'highest_discount':
           filtered.sort(
-            (a, b) => (b.discount ?? 0).compareTo(a.discount ?? 0),
+            (a, b) => _effectiveDiscountValue(b)
+                .compareTo(_effectiveDiscountValue(a)),
           );
           break;
         case 'ascending':

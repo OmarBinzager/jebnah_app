@@ -219,13 +219,10 @@ class _WalletScreenState extends State<WalletScreen> {
                                         const SizedBox(height: 12),
                                         const WalletHistoryListWidget(),
                                         SizedBox(
-                                          height: isInsideMainScreen
-                                              ? (MediaQuery.paddingOf(
-                                                          context,
-                                                        ).bottom +
-                                                        28)
-                                                    .clamp(100.0, 200.0)
-                                              : 28,
+                                          height:
+                                              MediaQuery.paddingOf(context)
+                                                  .bottom +
+                                              28,
                                         ),
                                       ],
                                     );

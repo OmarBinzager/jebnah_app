@@ -40,11 +40,11 @@ class CartHelper {
             variationIndexList[index] >= 0 &&
             variationIndexList[index] < options.length) {
           variationList.add(
-            options[variationIndexList[index]].replaceAll(' ', ''),
+            options[variationIndexList[index]].trim(),
           );
         } else {
           variationList.add(
-            options[0].replaceAll(' ', ''),
+            options[0].trim(),
           );
         }
       }

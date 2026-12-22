@@ -132,7 +132,15 @@ class HtmlViewerScreen extends StatelessWidget {
                   width: 1170,
                   color: Theme.of(context).canvasColor,
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+                    padding: EdgeInsets.fromLTRB(
+                      Dimensions.paddingSizeSmall,
+                      Dimensions.paddingSizeSmall,
+                      Dimensions.paddingSizeSmall,
+                      ResponsiveHelper.isDesktop(context)
+                          ? Dimensions.paddingSizeSmall
+                          : MediaQuery.paddingOf(context).bottom +
+                                Dimensions.paddingSizeDefault,
+                    ),
                     physics: const BouncingScrollPhysics(),
                     child: Column(
                       children: [

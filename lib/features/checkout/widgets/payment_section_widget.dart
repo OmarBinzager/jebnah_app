@@ -242,9 +242,22 @@ class PaymentSectionWidget extends StatelessWidget {
               if (canUseWallet) ...[
                 _PaymentOptionTile(
                   title: getTranslated('pay_via_wallet', context),
-                  subtitle: isWalletApplied && isPartialWallet
-                      ? '${getTranslated('paid_by_wallet', context)}: ${PriceConverterHelper.convertPrice(context, walletBalance)} • ${getTranslated('remaining_bill', context)}: ${PriceConverterHelper.convertPrice(context, (total - walletBalance).clamp(0, total))}'
+                  subtitle: isWalletApplied
+                      ? '${getTranslated('paid_by_wallet', context)}: ${PriceConverterHelper.convertPrice(context, isPartialWallet ? walletBalance : total)}'
                       : '${getTranslated('wallet_balance', context)}: ${PriceConverterHelper.convertPrice(context, walletBalance)}',
+                  subtitleMaxLines: 2,
+                  extraContent: isWalletApplied
+                      ? Padding(
+                          padding: const EdgeInsets.only(top: 3),
+                          child: Text(
+                            '${getTranslated('remaining_bill', context)}: ${PriceConverterHelper.convertPrice(context, isPartialWallet ? (total - walletBalance).clamp(0, total) : 0.0)}',
+                            style: poppinsSemiBold.copyWith(
+                              fontSize: 12,
+                              color: JebnahTokens.green,
+                            ),
+                          ),
+                        )
+                      : null,
                   icon: JebnahIcons.walletLine,
                   isSelected: isWalletApplied,
                   onTap: () {
@@ -892,6 +905,8 @@ class _PaymentOptionTile extends StatelessWidget {
   final String icon;
   final bool isSelected;
   final VoidCallback onTap;
+  final int subtitleMaxLines;
+  final Widget? extraContent;
 
   const _PaymentOptionTile({
     required this.title,
@@ -899,6 +914,8 @@ class _PaymentOptionTile extends StatelessWidget {
     required this.icon,
     required this.isSelected,
     required this.onTap,
+    this.subtitleMaxLines = 1,
+    this.extraContent,
   });
 
   @override
@@ -960,13 +977,14 @@ class _PaymentOptionTile extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    maxLines: 1,
+                    maxLines: subtitleMaxLines,
                     overflow: TextOverflow.ellipsis,
                     style: poppinsRegular.copyWith(
                       fontSize: 11.5,
                       color: JebnahTokens.textMuted(context),
                     ),
                   ),
+                  ?extraContent,
                 ],
               ),
             ),

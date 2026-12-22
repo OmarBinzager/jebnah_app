@@ -29,6 +29,12 @@ class MainScreen extends StatefulWidget {
     this.fromIntro = false,
   });
 
+  static const Set<int> _bottomNavPageIndices = {0, 1, 2, 3, 4, 8, 12};
+
+  static bool shouldShowBottomNav(int pageIndex) {
+    return _bottomNavPageIndices.contains(pageIndex);
+  }
+
   @override
   State<MainScreen> createState() => _MainScreenState();
 }
@@ -63,6 +69,10 @@ class _MainScreenState extends State<MainScreen> {
             splash.pageIndex == 3 ||
             splash.pageIndex == 4 ||
             splash.pageIndex == 12;
+        final bool showBottomNav =
+            !kIsWeb &&
+            !isDesktop &&
+            MainScreen.shouldShowBottomNav(splash.pageIndex);
 
         return CustomPopScopeWidget(
           child: Consumer<ProfileProvider>(
@@ -77,7 +87,7 @@ class _MainScreenState extends State<MainScreen> {
                     }
                   },
                   child: Scaffold(
-                    extendBody: true,
+                    extendBody: showBottomNav,
                     backgroundColor: JebnahTokens.background(context),
                     // Home & Categories render their own custom top header on mobile
                     appBar: (isDesktop || kIsWeb || hasCustomHeader)
@@ -102,7 +112,9 @@ class _MainScreenState extends State<MainScreen> {
                                 size: 19,
                               ),
                               onPressed: () {
-                                splash.popPageIndex();
+                                if (!splash.popPageIndex()) {
+                                  splash.setPageIndex(0);
+                                }
                               },
                             ),
                             title: Text(
@@ -198,7 +210,7 @@ class _MainScreenState extends State<MainScreen> {
                               ),
                             ],
                           ),
-                    bottomNavigationBar: (!kIsWeb && !isDesktop)
+                    bottomNavigationBar: showBottomNav
                         ? _buildBottomNavigationBar(splash, isDark)
                         : null,
                     body: splash.screenList[splash.pageIndex].screen,

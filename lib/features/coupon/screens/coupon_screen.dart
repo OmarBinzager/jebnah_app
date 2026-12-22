@@ -128,7 +128,10 @@ class _CouponScreenState extends State<CouponScreen> {
                                   16,
                                   isDesktop ? 24 : 14,
                                   16,
-                                  isDesktop ? 32 : 100,
+                                  isDesktop
+                                      ? 32
+                                      : (MediaQuery.paddingOf(context).bottom +
+                                            24),
                                 ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,

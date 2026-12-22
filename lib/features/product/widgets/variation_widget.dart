@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../common/models/product_model.dart';
 import '../../../common/providers/cart_provider.dart';
 import '../../../common/providers/product_provider.dart';
+import '../../../helper/color_name_helper.dart';
 import '../../../helper/responsive_helper.dart';
 import '../../../theme/jebnah_design_tokens.dart';
 import '../../../utill/dimensions.dart';
@@ -79,7 +80,7 @@ class VariationWidget extends StatelessWidget {
                         selectedColorName != selectedColorCode) ...[
                       const SizedBox(width: 6),
                       Text(
-                        selectedColorName,
+                        ColorNameHelper.localize(context, selectedColorName),
                         style: poppinsRegular.copyWith(
                           fontSize: Dimensions.fontSizeDefault,
                           color: Theme.of(context).primaryColor,

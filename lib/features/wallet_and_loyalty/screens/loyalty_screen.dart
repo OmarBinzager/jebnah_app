@@ -269,13 +269,8 @@ class _LoyaltyScreenState extends State<LoyaltyScreen> {
                                   16,
                                   isDesktop
                                       ? 32
-                                      : (isInsideMainScreen
-                                            ? (MediaQuery.paddingOf(
-                                                        context,
-                                                      ).bottom +
-                                                      64)
-                                                  .clamp(140.0, 240.0)
-                                            : 28),
+                                      : (MediaQuery.paddingOf(context).bottom +
+                                            28),
                                 ),
                                 child: walletProvider.selectedTabButtonIndex == 0
                                     ? const ConvertMoneyWidget()

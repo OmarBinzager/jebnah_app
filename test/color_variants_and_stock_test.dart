@@ -9,6 +9,8 @@ import 'package:jebnah/common/providers/product_provider.dart';
 import 'package:jebnah/common/reposotories/cart_repo.dart';
 import 'package:jebnah/common/widgets/custom_image_widget.dart';
 import 'package:jebnah/common/widgets/product_widget.dart';
+import 'package:jebnah/features/category/domain/models/category_model.dart';
+import 'package:jebnah/features/category/providers/category_provider.dart';
 import 'package:jebnah/features/order/domain/models/order_details_model.dart';
 import 'package:jebnah/features/product/widgets/variation_widget.dart';
 import 'package:jebnah/features/splash/providers/splash_provider.dart';
@@ -22,6 +24,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _FakeProductProvider extends ChangeNotifier implements ProductProvider {
   @override
   void setImageSliderSelectedIndex(int? index) {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeCategoryProvider extends ChangeNotifier implements CategoryProvider {
+  @override
+  List<CategoryModel>? get categoryList => null;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -452,6 +462,7 @@ void main() {
         MultiProvider(
           providers: [
             ChangeNotifierProvider<CartProvider>.value(value: cartProvider),
+            ChangeNotifierProvider<CategoryProvider>(create: (_) => _FakeCategoryProvider()),
             ChangeNotifierProvider<SplashProvider>.value(value: fakeSplash),
             ChangeNotifierProvider<WishListProvider>(
               create: (_) => WishListProvider(wishListRepo: null),

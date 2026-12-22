@@ -93,13 +93,8 @@ class _AddressListScreenState extends State<AddressListScreen> {
                                   16,
                                   isDesktop
                                       ? 32
-                                      : (isInsideMainScreen
-                                            ? (MediaQuery.paddingOf(
-                                                        context,
-                                                      ).bottom +
-                                                      24)
-                                                  .clamp(100.0, 200.0)
-                                            : 28),
+                                      : (MediaQuery.paddingOf(context).bottom +
+                                            24),
                                 ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,

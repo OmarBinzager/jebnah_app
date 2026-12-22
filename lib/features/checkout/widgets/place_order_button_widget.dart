@@ -589,17 +589,59 @@ class PlaceOrderButtonWidget extends StatelessWidget {
                                 ),
                               ],
                             ),
-                            CustomDirectionalityWidget(
-                              child: Text(
-                                PriceConverterHelper.convertPrice(
-                                  context,
-                                  total + (weight ?? 0),
-                                ),
-                                style: poppinsExtraBold.copyWith(
-                                  fontSize: 18,
-                                  color: JebnahTokens.textPrimary(context),
-                                ),
-                              ),
+                            Builder(
+                              builder: (_) {
+                                final double fullTotal = total + (weight ?? 0);
+                                final double walletDeducted =
+                                    orderProvider.selectedPaymentMethod?.getWay ==
+                                            'wallet_payment'
+                                        ? fullTotal
+                                        : ((orderProvider.partialAmount ?? 0) > 0
+                                            ? (orderProvider.partialAmount! >
+                                                    fullTotal
+                                                ? fullTotal
+                                                : orderProvider.partialAmount!)
+                                            : 0.0);
+                                final double payableTotal =
+                                    (fullTotal - walletDeducted)
+                                        .clamp(0.0, fullTotal);
+
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    CustomDirectionalityWidget(
+                                      child: Text(
+                                        PriceConverterHelper.convertPrice(
+                                          context,
+                                          payableTotal,
+                                        ),
+                                        style: poppinsExtraBold.copyWith(
+                                          fontSize: 18,
+                                          color:
+                                              JebnahTokens.textPrimary(context),
+                                        ),
+                                      ),
+                                    ),
+                                    if (walletDeducted > 0)
+                                      CustomDirectionalityWidget(
+                                        child: Text(
+                                          PriceConverterHelper.convertPrice(
+                                            context,
+                                            fullTotal,
+                                          ),
+                                          style: poppinsMedium.copyWith(
+                                            fontSize: 12,
+                                            decoration:
+                                                TextDecoration.lineThrough,
+                                            color:
+                                                JebnahTokens.textMuted(context),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                );
+                              },
                             ),
                           ],
                         ),
